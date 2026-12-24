@@ -250,10 +250,10 @@ a.ic{color:inherit}
 #nav [data-n]:not([data-n=""])::after,#bar [data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:2px;right:-2px;min-width:16px;padding:0 3px;font:16px/16px var(--t);-webkit-text-stroke:0;text-align:center;background:var(--i);color:var(--g);outline:2px solid var(--g)}
 .ic[data-go="chat"]{position:relative}a.btn{text-decoration:none}.note a{color:inherit}
 /* messages */
-.pal img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
+.pal img{border:2px solid var(--i);width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
 .chat{height:100%;display:flex;flex-direction:column;max-width:460px;margin:auto}.chat .swap .who{flex:1}.log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:6px 14px 10px}.log .card:first-child{margin-top:auto}
 .card{position:relative;display:block;width:100%;flex:none;text-align:left;border:3px solid var(--h);background:repeating-linear-gradient(transparent 0 21px,color-mix(in srgb,var(--h) 45%,color-mix(in srgb,var(--i) 25%,var(--g))) 21px 22px);aspect-ratio:224/72;overflow:hidden}
-.card.words{aspect-ratio:auto;min-height:50px}.card b{float:left;background:var(--h);color:var(--hi);font-family:var(--t);font-weight:400;font-size:21px;line-height:22px;padding:0 10px 2px 7px;margin-right:9px;position:relative;z-index:1}.card p{font-size:20px;line-height:22px;overflow-wrap:anywhere;padding-right:8px;pointer-events:none}.card canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.card.words{aspect-ratio:auto;min-height:50px}.card b{float:left;background:var(--h);color:var(--hi);font-family:var(--t);font-weight:400;font-size:21px;line-height:22px;padding:0 10px 0 7px;margin-right:9px;position:relative;z-index:1}.card p{font-size:20px;line-height:22px;overflow-wrap:anywhere;padding-right:8px;pointer-events:none}.card canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .card,.kit button{box-shadow:0 0 0 1px color-mix(in srgb,var(--i) 30%,var(--g))}.chat form{padding:8px 14px 12px;border-top:2px solid var(--i);display:grid;gap:8px;flex:none}.card.mine{--h:var(--i);--hi:var(--g)}.card.mine canvas{touch-action:none;cursor:crosshair;z-index:2}
 .kit{display:flex;gap:6px}.kit button{flex:1;height:40px;font-size:19px;padding:0 2px}.kit [aria-pressed=true]{background:var(--i);color:var(--g)}.kit .rain[aria-pressed=true]{background:linear-gradient(90deg,#f33,#fb0,#3c3,#39f,#c3f);color:#000}
 .say2{display:flex;gap:10px;align-items:center}.say2 .in{flex:1;min-width:0;min-height:46px}.told{width:100%;aspect-ratio:224/72;image-rendering:pixelated;border:2px solid var(--i);margin-top:8px}
@@ -261,3 +261,4 @@ a.ic{color:inherit}
 /* the opening, drawn in intro.js. If a script ever fails, the void still lifts by itself */
 #intro{position:fixed;inset:0;z-index:99;cursor:pointer;animation:lift 0s 12s forwards}#intro canvas{position:absolute;inset:0;width:100%;height:100%}#intro p{position:absolute;left:0;right:0;text-align:center;color:#fff;font-family:var(--t);line-height:1.12;letter-spacing:0}#intro span{display:block}#intro b{font-weight:400}#intro i{visibility:hidden;font-style:normal}@keyframes lift{to{visibility:hidden}}
 #intro span+span{font-size:1.45em}
+.chat .swap .who img{border:2px solid var(--i)}

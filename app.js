@@ -55,6 +55,7 @@ const newRoom = () => ({ wall: '', floor: '', v: 2, items: Room.START() });
 const acct = (id, name, hex, look, x = {}) => ({ id, name, tag: '', hex, bio: '', forms: [], look, face: '', pet: newPet(), room: newRoom(), frat: null, strikes: 0, banned: false, likes: {}, saves: {}, follows: {}, taste: {}, ...x });
 const HERO_O = { face: 'img/mozow-o.jpg', tag: 'O', forms: ['Photography', 'Comedy', 'Cooking'], bio: 'Minimize pain.', frat: { id: 'moz', br: '' } }, HERO_II = { face: 'img/mozow-ii.jpg', tag: 'II', forms: ['Painting', 'Drawing', 'Animation'], bio: 'Maximize pleasure.', frat: { id: 'moz', br: '' } };
 SAMPLES.push({ ...acct('black', 'MOZOW', '#000000', LOOK_O, HERO_O), sample: true }, { ...acct('white', 'MOZOW', '#FFFFFF', LOOK_II, HERO_II), sample: true });
+const DIITO = { ...acct('diito', 'DIITO', '#000000', Sprite.PLAIN, { face: 'img/diito.png' }), sample: true }; // only ever writes the welcome message
 const GUEST = acct('guest', 'GUEST', '#111111', Sprite.PLAIN);
 let S = cloud ? { active: '', accounts: [], comments: {} } : { active: 'black', accounts: [acct('black', 'MOZOW', '#000000', LOOK_O, HERO_O), acct('white', 'MOZOW', '#FFFFFF', LOOK_II, HERO_II)], comments: {} };
 const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, str = (v, n) => String(v ?? '').slice(0, n);
@@ -81,7 +82,7 @@ const full = a => a.tag ? `${a.name} • ${a.tag}` : a.name;
 const frats = () => [...(clubs.some(c => c.id === 'moz') ? [] : [MOZ]), ...clubs], fratOf = id => frats().find(f => f.id === id), SAME = 'ΑAΒBΕEΖZΗHΙIΚKΜMΝNΟOΡPΤTΥYΧX', greek = f => f.letters.map(l => { const g = GREEK[l] || '', i = SAME.indexOf(g); return g && i >= 0 && i % 2 === 0 ? SAME[i + 1] : g; }).join('') /* letters that look alike use the display face */, words = f => f.letters.join(' • ');
 const greekH = f => esc(greek(f)).replace(/[Α-Ω]+/g, m => `<span class="gk">${m}</span>`); // letters only Greek has come from a second face, set smaller to match
 const real = () => [...S.accounts, ...others.flatMap(o => o.accounts || [])], everyone = () => { const L = real(); return [...L, ...SAMPLES.filter(s => !L.some(p => p.id === s.id || full(p) === full(s)))]; };
-const person = id => real().find(p => p.id === id) || SAMPLES.find(p => p.id === id);
+const person = id => id === 'diito' ? DIITO : real().find(p => p.id === id) || SAMPLES.find(p => p.id === id);
 // once MOZOW has joined, the pieces that came with the app belong to those heroes. Nobody else can take that name
 const heir = by => { const s = SAMPLES.find(q => q.id === by && q.name === 'MOZOW'), h = s && real().find(q => full(q) === full(s)); return h ? h.id : by; };
 const all = () => [...posts, ...SPOSTS.map(p => ({ ...p, by: heir(p.by) }))].filter(p => !obj(S.blocked)[p.by]);
@@ -418,6 +419,7 @@ async function saveProfile(id) {
   if (!/^[A-Z]{2,14}$/.test(name)) return err('Your hero name needs 2 to 14 letters and nothing else.');
   if (!/^#[0-9A-F]{6}$/.test(hex)) return err('A hex code is # and six characters, like #1A2B3C.');
   const mineToo = p => S.accounts.some(a => a.id === p.id);
+  if (/^D[I1L]{2}T[O0]$/.test(name.replace(/[^A-Z0-9]/gi, '').toUpperCase())) return err('That name is kept for the app. Pick another.');
   if (real().some(p => p.name === name && !mineToo(p))) return err(`${name} is somebody else's hero name. Pick another.`);
   if (S.accounts.some(p => p.id !== id && p.name === name && p.tag === tag)) return err('You already have that identity. Change what comes after the dot.');
   if (pi && (n < 8 || n > 15)) return err('Enter a full phone number with its country code.');
@@ -436,7 +438,7 @@ async function saveProfile(id) {
     try { await db.doc('people/' + me).set(next); } catch (e) { b.disabled = false; b.textContent = 'Try again'; return err(/taken/.test(e.message) ? `${name} is somebody else's hero name. Pick another.` : /reserved/.test(e.message) ? 'That name is kept for the designer.' : 'That did not save. Try again.'); } S = next;
   } else { if (pi) { phones = { me: ph }; if (db) db.doc('data/users/' + me + '/phones').set(clone(phones)).catch(() => toast('Your phone number did not save.')); }
     mutate(s => { if (pi) s.phone = 1; const a = s.accounts.find(q => q.id === nid); if (a) Object.assign(a, F); else s.accounts.push(acct(nid, name, hex, firstLook(hex), F)); s.active = nid; }); }
-  mask = null; drafts = {}; sheet.close(); clearFeeds(); go('you'); if (!id) { homeTab = 'dress'; go('home'); toast('This is your DIITO.' + note); } else toast('Saved.' + note);
+  mask = null; drafts = {}; sheet.close(); clearFeeds(); go('you'); if (cloud) badge(); if (!id) { homeTab = 'dress'; go('home'); toast((cloud && S.accounts.length === 1 ? 'DIITO sent you a message.' : 'This is your DIITO.') + note); } else toast('Saved.' + note);
 }
 
 /* posting */
@@ -592,22 +594,26 @@ const readInk = p => { const a = new Uint8Array(CW * CH); try { const s = atob(p
 const HUES = Array.from({ length: 24 }, (_, i) => { const f = n => { const k = (n + i * .5) % 12; return Math.round(255 * (.5 - .5 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; });
 function drawInk(cv, a, rain) { cv.width = CW; cv.height = CH; const x = cv.getContext('2d'), m = x.createImageData(CW, CH), w = rgb(getComputedStyle(cv).getPropertyValue('--i').trim() || '#000000'); for (let i = 0; i < a.length; i++) if (a[i]) { const c = rain ? HUES[((i % CW) + (i / CW | 0) >> 3) % 24] : w; m.data.set([c[0], c[1], c[2], 255], i * 4); } x.putImageData(m, 0, 0); }
 const mutual = id => { const a = acc(), b = person(id); return !!(b && !b.sample && a.follows[id] && b.follows && b.follows[a.id] && !obj(S.blocked)[id]); };
-const talkOf = id => mail.filter(m => (m.from === S.active && m.to === id) || (m.to === S.active && m.from === id)), key = id => S.active + '|' + id;
-const fresh = id => mail.some(m => m.to === S.active && m.from === id && m.at > (reads[key(id)] || 0)) && !obj(S.blocked)[id];
-const newMail = () => new Set(mail.filter(m => S.accounts.some(a => a.id === m.to) && !obj(S.blocked)[m.from] && m.at > (reads[m.to + '|' + m.from] || 0)).map(m => m.to + m.from)).size || '';
+// every new inbox starts with two cards from DIITO. They live in the app, not in the database, and go to the first identity only
+const WELCOME = (() => { const a = new Uint8Array(CW * CH), box = (x, y, w, h) => { for (let j = y; j < y + h; j++) a.fill(1, j * CW + x, j * CW + x + w); }; box(24, 29, 11, 36); box(24, 29, 51, 6); box(24, 59, 51, 6); box(64, 29, 11, 36); box(81, 29, 9, 36); box(96, 29, 9, 36); box(111, 29, 46, 8); box(129, 29, 10, 36); box(163, 29, 6, 36); box(181, 29, 6, 36); box(163, 29, 24, 6); box(163, 59, 24, 6);
+  return [{ id: 'diito-1', text: 'Welcome. You are early.', pic: packInk(a), rain: true, at: 1 }, { id: 'diito-2', text: 'This place is for original art. Know someone who makes things? Send them DIITO.', pic: '', at: 2 }]; })();
+const inbox = () => S.accounts.length ? [...WELCOME.map(m => ({ ...m, from: 'diito', to: S.accounts[0].id })), ...mail] : mail;
+const talkOf = id => inbox().filter(m => (m.from === S.active && m.to === id) || (m.to === S.active && m.from === id)), key = id => S.active + '|' + id;
+const fresh = id => inbox().some(m => m.to === S.active && m.from === id && m.at > (reads[key(id)] || 0)) && !obj(S.blocked)[id];
+const newMail = () => new Set(inbox().filter(m => S.accounts.some(a => a.id === m.to) && !obj(S.blocked)[m.from] && m.at > (reads[m.to + '|' + m.from] || 0)).map(m => m.to + m.from)).size || '';
 const badge = () => { const n = newMail(); $$('[data-go="chat"],#bar [data-go="you"]').forEach(x => { x.dataset.n = n; }); };
 function gotMail(L) { mail = L; badge(); if (view !== 'chat' || sheet.open) return; if (pal) letters(); else drawChat(); }
 function drawChat() {
   if (!cloud || !cloud.user) return go('explore'); const back = pal ? '<button class="ic" data-pal="" aria-label="All messages" style="margin-left:-10px">' + I.back + '</button>' : '';
   if (!pal || !person(pal)) {
-    pal = null; const ids = [...new Set([...mail.filter(m => m.from === S.active || m.to === S.active).map(m => m.from === S.active ? m.to : m.from), ...real().filter(p => mutual(p.id)).map(p => p.id)])].filter(id => person(id) && !obj(S.blocked)[id]), last = id => Math.max(0, ...talkOf(id).map(m => m.at));
+    pal = null; const ids = [...new Set([...inbox().filter(m => m.from === S.active || m.to === S.active).map(m => m.from === S.active ? m.to : m.from), ...real().filter(p => mutual(p.id)).map(p => p.id)])].filter(id => person(id) && !obj(S.blocked)[id]), last = id => Math.max(0, ...talkOf(id).map(m => m.at));
     V.chat.innerHTML = `<div class="top"><h1 class="wide">Messages</h1></div>${ids.sort((a, b) => last(b) - last(a)).map(id => { const p = person(id); return `<button class="fcard pal" data-pal="${esc(id)}"><img src="${esc(pic(p))}" alt=""><span><strong>${esc(full(p))}</strong><small>${fresh(id) ? 'New' : last(id) ? 'Open' : 'Say hi'}</small></span></button>`; }).join('') || '<div class="empty"><p>You can message anyone you follow who follows you back.</p><button class="btn" data-act="finder">Find people</button></div>'}`; return;
   }
   const p = person(pal), ok = mutual(pal);
-  V.chat.innerHTML = `<div class="chat" style="--h:${hexOk(p.hex)};--hi:${ink(rgb(p.hex))}"><div class="swap">${back}<button class="who" data-who="${esc(p.id)}"><img src="${esc(pic(p))}" alt="">${esc(full(p))}</button><button class="ic" data-act="paltools" aria-label="More">${I.more}</button></div><div class="log" aria-live="polite"></div>
+  V.chat.innerHTML = `<div class="chat" style="--h:${hexOk(p.hex)};--hi:${ink(rgb(p.hex))}"><div class="swap">${back}${pal === 'diito' ? `<span class="who"><img src="${esc(pic(p))}" alt="">DIITO</span>` : `<button class="who" data-who="${esc(p.id)}"><img src="${esc(pic(p))}" alt="">${esc(full(p))}</button><button class="ic" data-act="paltools" aria-label="More">${I.more}</button>`}</div><div class="log" aria-live="polite"></div>
   ${ok ? `<form data-form-card novalidate><div class="card mine"><b>${esc(acc().name)}</b><p id="cardsays"></p><canvas id="cardcv" width="${CW}" height="${CH}" aria-label="Draw here"></canvas></div>
   <div class="kit"><button type="button" data-kit="pen" aria-pressed="${cards.pen === 1 && !cards.rain}">Pen</button><button type="button" data-kit="rain" aria-pressed="${cards.rain}" class="rain">Rainbow</button><button type="button" data-kit="rub" aria-pressed="${!cards.pen}">Eraser</button><button type="button" data-kit="fat" aria-pressed="${!!cards.fat}">Thick</button><button type="button" data-kit="wipe">Clear</button></div>
-  <div class="say2"><input class="in" id="cardtext" data-d maxlength="120" autocomplete="off" aria-label="Type a message" placeholder="Type or draw" value="${esc(drafts.cardtext || '')}"><button class="btn">Send</button></div></form>` : '<p class="bio" style="padding-bottom:16px">You can message each other once you both follow each other.</p>'}</div>`;
+  <div class="say2"><input class="in" id="cardtext" data-d maxlength="120" autocomplete="off" aria-label="Type a message" placeholder="Type or draw" value="${esc(drafts.cardtext || '')}"><button class="btn">Send</button></div></form>` : pal === 'diito' ? '<div style="padding:4px 14px 16px"><button class="btn" data-act="invitefriend">Share DIITO</button></div>' : '<p class="bio" style="padding-bottom:16px">You can message each other once you both follow each other.</p>'}</div>`;
   letters(true); const cv = $('#cardcv'); if (!cv) return; drawInk(cv, cards.ink, cards.rain); $('#cardsays').textContent = drafts.cardtext || ''; $('#cardtext').oninput = e => { drafts.cardtext = $('#cardsays').textContent = e.target.value; };
   let at = null; const spot = e => { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * CW), Math.floor((e.clientY - r.top) / r.height * CH)]; };
   const dab = (x, y) => { const s = (cards.fat ? 3 : 1) + (cards.pen ? 0 : 3); for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const a = x + i - (s >> 1), b = y + j - (s >> 1); if (a >= 0 && b >= 0 && a < CW && b < CH) cards.ink[b * CW + a] = cards.pen; } };
