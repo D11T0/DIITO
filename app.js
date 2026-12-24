@@ -24,8 +24,9 @@ const I = {
   joy: icon('...########.|...########.|...#......#.|...#......#.|...#......#.|...#......#.|...#......#.|.###....###.|####...####.|####...####.|.##.....##..|............'),
 };
 $('#nav [data-go=explore]').innerHTML = I.find; $('[data-act=compose]').innerHTML = I.plus;
-// a rainbow question mark, one color to a pixel
-$('#nav [data-act=note]').innerHTML = `<svg class="i" viewBox="0 0 12 12" aria-hidden="true">${'....####....|...######...|..##....##..|..##....##..|........##..|.......##...|......##....|.....##.....|.....##.....|............|.....##.....|.....##.....'.split('|').map((r, y) => [...r].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="hsl(${(x * 14 + y * 24) % 360} 100% 58%)"/>` : '').join('')).join('')}</svg>`;
+// W and M are the same rainbow letter, turned over. One color to a pixel
+const LETTER = ['............', '##........##', '###......###', '####....####', '##.##..##.##', '##..####..##', '##...##...##', '##........##', '##........##', '##........##', '##........##', '............'];
+for (const [v, rows] of [['ideas', LETTER], ['wiib', [...LETTER].reverse().map(q => [...q].reverse().join(''))]]) $(`#nav [data-go=${v}]`).innerHTML = `<svg class="i" viewBox="0 0 12 12" aria-hidden="true">${rows.map((q, y) => [...q].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="hsl(${(x * 14 + y * 24) % 360} 100% 58%)"/>` : '').join('')).join('')}</svg>`;
 
 const RULES = 'Art for good. No threats, hate, nudity or harassment, and nobody else\'s face without their say.';
 // 1D is words, 2D is pictures, 3D is a video of up to 6 seconds, 4D of up to 3 minutes
@@ -129,7 +130,8 @@ async function connect() {
     if (posts.map(p => p.id).join() === before) return; if (first || view === 'you') { first = false; refresh(); } else for (const k of FEEDS) V[k].dataset.stale = 1;
   }, () => {});
   db.collection('frats').onSnapshot(s => { clubs = s.docs.map(x => ({ ...x.data(), id: x.id })).filter(f => Array.isArray(f.letters) && Array.isArray(f.branches)).map(f => ({ ...f, hex: hexOk(f.hex) })); if (view === 'frats' && !sheet.open) drawFrats(); $$('[data-go="frats"]').forEach(x => { x.dataset.n = waiting(); }); }, () => {});
-  db.collection('ideas').onSnapshot(s => { ideas = s.docs.map(x => ({ ...x.data(), id: x.id })); if (view === 'ideas' && !drafts.idea) drawIdeas(); }, () => {});
+  db.collection('ideas').onSnapshot(s => { ideas = s.docs.map(x => ({ ...x.data(), id: x.id })); bag(); if (view === 'ideas' && !drafts.idea) drawIdeas(); }, () => {});
+  if (cloud) db.collection('finds').onSnapshot(s => { finds = s.docs.map(x => ({ ...x.data(), id: x.id })); bag(); if (view === 'wiib') drawWiib(); }, () => {});
   if (cloud && me) cloud.mail(gotMail); if (cloud && boss) cloud.notes().then(L => { mailbag = L || []; bag(); }, () => {});
   if (boss) db.collection('reports').onSnapshot(s => { reports = s.docs.map(x => ({ ...x.data(), id: x.id })); }, () => {});
 }
@@ -150,11 +152,11 @@ function wear(c) { const i = ink(c); skin(`rgb(${c.map(Math.round)})`, i); Head.
 
 /* ---------- views ---------- */
 let from = 'explore', view = 'explore', who = null, form = 'All', tab = 'All', homeTab = 'care', dressTab = 'hair';
-const V = { '1d': $('#v1d'), '2d': $('#v2d'), '3d': $('#v3d'), '4d': $('#v4d'), explore: $('#vexplore'), you: $('#vyou'), home: $('#vhome'), frats: $('#vfrats'), ideas: $('#videas'), chat: $('#vchat') };
+const V = { '1d': $('#v1d'), '2d': $('#v2d'), '3d': $('#v3d'), '4d': $('#v4d'), explore: $('#vexplore'), you: $('#vyou'), home: $('#vhome'), frats: $('#vfrats'), ideas: $('#videas'), wiib: $('#vwiib'), chat: $('#vchat') };
 function go(v, id = null) {
   if (cloud && !cloud.user && !id && (v === 'home' || v === 'you')) return join();
   if (!S.accounts.length && ready && cloud && cloud.user && !id && (v === 'home' || v === 'you')) return profile();
-  if (v === 'frats') club = id; if (v !== 'chat') pal = null; if (v === 'home') enter(id); if (view !== v) from = view; view = v; document.body.dataset.view = v; frame(); if (v === 'you') { if (who !== id) tab = 'All'; who = id; }
+  if (v === 'frats') club = id; if (v !== 'chat') pal = null; if (v === 'wiib' && view !== v) Wiib.home(); if (v === 'home') enter(id); if (view !== v) from = view; view = v; document.body.dataset.view = v; frame(); if (v === 'you') { if (who !== id) tab = 'All'; who = id; }
   for (const k in V) V[k].hidden = k !== v;
   $$('#nav [data-go],#bar [data-go]').forEach(b => b.dataset.go === v && !((v === 'you' || v === 'frats') && id) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const feed = isFeed(v); $('#chips').style.visibility = feed ? '' : 'hidden';
@@ -164,7 +166,7 @@ function go(v, id = null) {
 }
 const clearFeeds = () => FEEDS.forEach(k => { V[k].innerHTML = ''; });
 function refresh() { $('#me').src = pic(acc()); if (cloud) badge(); clearFeeds(); if (isFeed(view)) { drawFeed(view); tint(); } else redraw(); }
-function redraw() { ({ explore: drawExplore, you: drawYou, home: drawHome, frats: drawFrats, ideas: drawIdeas, chat: drawChat })[view](); }
+function redraw() { ({ explore: drawExplore, you: drawYou, home: drawHome, frats: drawFrats, ideas: drawIdeas, wiib: drawWiib, chat: drawChat })[view](); }
 function turn(e, fn) { // a circle of the new color opens from where you tapped
   const s = document.documentElement.style, r = e.target.getBoundingClientRect(); s.setProperty('--fx', r.x + r.width / 2 + 'px'); s.setProperty('--fy', r.y + r.height / 2 + 'px');
   document.startViewTransition && !still ? document.startViewTransition(fn) : fn();
@@ -374,7 +376,7 @@ function find() {
   const run = () => { const q = $('#q').value.trim().toLowerCase(), L = everyone().filter(p => !q || [full(p), p.hex, ...p.forms].join(' ').toLowerCase().includes(q)); $('#hits').innerHTML = L.map(p => `<button class="who" data-who="${esc(p.id)}"><img src="${esc(pic(p))}" alt=""><span>${esc(full(p))}</span></button>`).join('') || '<p class="note">No one yet</p>'; };
   $('#q').oninput = run; run();
 }
-function settings() { open('More', `<div class="stack"><button class="btn" data-act="ideas">Help build DIITO</button><button class="btn line" data-act="shade">Turn ${black() ? 'white' : 'black'}</button><button class="btn line" data-act="signup">New identity</button><button class="btn line" data-act="raw">${raw ? 'Cover' : 'Show'} swearing</button>${cloud ? '<button class="btn line" data-act="invitefriend">Invite a friend</button><button class="btn line" data-act="install">Add to home screen</button><button class="btn line" data-act="code">Recovery code</button><button class="btn line" data-act="signout">Sign out</button><a class="btn line" href="privacy.html" target="_blank" rel="noopener">Privacy</a><button class="btn line" data-act="leave">Delete my account</button>' : ''}<claude-share></claude-share></div>`); }
+function settings() { open('More', `<div class="stack"><button class="btn" data-act="shade">Turn ${black() ? 'white' : 'black'}</button><button class="btn line" data-act="signup">New identity</button><button class="btn line" data-act="raw">${raw ? 'Cover' : 'Show'} swearing</button>${cloud ? '<button class="btn line" data-act="invitefriend">Invite a friend</button><button class="btn line" data-act="install">Add to home screen</button><button class="btn line" data-act="code">Recovery code</button><button class="btn line" data-act="signout">Sign out</button><a class="btn line" href="privacy.html" target="_blank" rel="noopener">Privacy</a><button class="btn line" data-act="leave">Delete my account</button>' : ''}<claude-share></claude-share></div>`); }
 
 /* hero form, used for a new identity and for editing one */
 let faceBlob = null, mask = null;
@@ -520,7 +522,7 @@ function fratForm(f) {
   ${[0, 1, 2].map(i => `<fieldset><legend>Subgroup ${i + 1}</legend><input id="bn${i}" class="in" maxlength="20" value="${esc(br(i).name)}" placeholder="Name, optional" aria-label="Subgroup ${i + 1} name" autocomplete="off"><textarea id="bt${i}" class="in" rows="2" maxlength="240" placeholder="What they stand for" aria-label="What subgroup ${i + 1} stands for">${esc(br(i).text)}</textarea></fieldset>`).join('')}
   <p class="note">${RULES}</p><p class="err" role="alert"></p><button class="btn">Save</button></form>`);
 }
-async function put(path, d) { if (db) return db.doc(path).set(clone(d)); const [c, id] = path.split('/'), L = { frats: clubs, ideas, reports }[c], i = L.findIndex(x => x.id === id); if (i < 0) L.unshift({ ...d, id }); else L[i] = { ...d, id }; }
+async function put(path, d) { if (db) return db.doc(path).set(clone(d)); const [c, id] = path.split('/'), L = { frats: clubs, ideas, reports, finds }[c], i = L.findIndex(x => x.id === id); if (i < 0) L.unshift({ ...d, id }); else L[i] = { ...d, id }; }
 async function saveFrat(id) {
   const val = q => $(q).value.trim(), letters = [0, 1, 2].map(i => val('#fl' + i)).filter(Boolean), was = id && fratOf(id), key = letters.join(); if (!val('#fcreed') || !val('#ftext')) return err('Give your philosophy a name and say what it means.'); if (frats().some(f => f.id !== id && f.letters.join() === key)) return err('Those letters belong to another frat. Pick a different set.');
   const br = [0, 1, 2].map(i => ({ name: val('#bn' + i).toUpperCase(), text: val('#bt' + i) })).filter(b => b.name), nid = id || uid(), by = was ? was.by : S.active; if (new Set(br.map(b => b.name)).size < br.length) return err('Each subgroup needs its own name.');
@@ -534,14 +536,38 @@ addEventListener('hashchange', invited);
 function invite() { const u = (cloud ? location.origin + location.pathname : 'https://claude.ai/artifact/6hi3zkKsM4tdhHqVJDjHfz') + '#join-' + club; open('Invite a friend', `<p>Anyone who opens this link can join your frat.</p><input class="in" id="ilink" readonly value="${esc(u)}" aria-label="Invite link" style="margin:12px 0"><button class="btn" data-act="copy">Copy link</button>`); }
 
 /* ---------- suggestion board ---------- */
-const STEPS = ['New', 'Planned', 'Building', 'Done'], votes = id => [S, ...others].filter(o => obj(o.votes)[id]).length;
+// MORAL MANUFACTURIING: every suggestion, and whether MOZOW has answered it or made it
+const votes = id => [S, ...others].filter(o => obj(o.votes)[id]).length, stateOf = i => i.status === 'Done' ? 'Fulfilled' : i.reply ? 'Replied' : 'Waiting';
+let ideaTab = 'All', finds = [];
 function drawIdeas() {
-  const a = acc(), L = [...ideas].sort((x, y) => (x.status === 'Done') - (y.status === 'Done') || votes(y.id) - votes(x.id) || y.at - x.at);
-  V.ideas.innerHTML = `<div class="top"><h1 class="wide">Build DIITO</h1></div><form class="ideaf" data-form-idea><label class="f"><span>Your idea</span><textarea id="idea" data-d rows="2" maxlength="280">${esc(drafts.idea || '')}</textarea></label><button class="btn">Send</button></form>
+  const all3 = [...ideas].sort((x, y) => votes(y.id) - votes(x.id) || y.at - x.at), L = all3.filter(i => ideaTab === 'All' || stateOf(i) === ideaTab), mineToo = i => S.accounts.some(a => a.id === i.by);
+  V.ideas.innerHTML = `<div class="top moral"><h1 class="wide">Moral Manufacturiing</h1></div><form class="ideaf" data-form-idea><label class="f"><span>What would make DIITO better?</span><textarea id="idea" data-d rows="2" maxlength="280">${esc(drafts.idea || '')}</textarea></label><div class="row"><button class="btn">Suggest it</button><button type="button" class="btn line" data-act="note">${boss ? `Notes${mailbag.length ? ' (' + mailbag.length + ')' : ''}` : 'Privately'}</button></div></form>
   ${boss && reports.length ? `<div class="idea"><div><p><b>${reports.length} reported ${reports.length === 1 ? 'thing' : 'things'}</b></p><button class="btn line" data-act="reports">Review</button></div></div>` : ''}
-  ${L.map(i => { const p = person(i.by), on = obj(S.votes)[i.id]; return `<div class="idea"><button class="vote ${on ? 'on' : ''}" data-vote="${esc(i.id)}" aria-pressed="${!!on}" aria-label="Vote for this">${I.up}<span>${votes(i.id)}</span></button><div><p>${wash(str(i.text, 280))}</p><small>${esc(p ? full(p) : 'A hero')}, ${esc(STEPS.includes(i.status) ? i.status : 'New')}</small>${boss ? `<div class="opts">${STEPS.map(q => `<button data-step="${q}" data-idea="${esc(i.id)}" aria-pressed="${(i.status || 'New') === q}">${q}</button>`).join('')}<button data-step="" data-idea="${esc(i.id)}">Delete</button></div>` : ''}</div></div>`; }).join('') || '<div class="empty"><p>No ideas yet</p></div>'}`;
+  <div class="tabs">${['All', 'Waiting', 'Replied', 'Fulfilled'].map(t => `<button data-itab="${t}" aria-pressed="${ideaTab === t}">${t}</button>`).join('')}</div>
+  ${L.map(i => { const p = person(i.by), on = obj(S.votes)[i.id], st = stateOf(i), id = esc(i.id); return `<div class="idea"><button class="vote ${on ? 'on' : ''}" data-vote="${id}" aria-pressed="${!!on}" aria-label="Vote for this">${I.up}<span>${votes(i.id)}</span></button><div><p>${wash(str(i.text, 280))}</p><small>${esc(p ? full(p) : 'A hero')} <b class="state ${st}">${st}</b></small>${i.reply ? `<p class="reply"><b>MOZOW</b> ${wash(str(i.reply, 500))}</p>` : ''}${boss || mineToo(i) ? `<div class="opts">${boss ? `<button data-ireply="${id}">${i.reply ? 'Edit reply' : 'Reply'}</button><button data-idone="${id}" aria-pressed="${st === 'Fulfilled'}">Fulfilled</button>` : ''}<button data-idrop="${id}">Delete</button></div>` : ''}</div></div>`; }).join('') || `<div class="empty"><p>${ideaTab === 'All' ? 'No suggestions yet. Yours can be first.' : 'Nothing here yet.'}</p></div>`}`;
 }
-async function drop(path) { const [c, id] = path.split('/'); if (db) await db.doc(path).delete(); if (c === 'ideas') ideas = ideas.filter(i => i.id !== id); if (c === 'reports') reports = reports.filter(i => i.id !== id); if (c === 'posts') posts = posts.filter(i => i.id !== id); }
+const setIdea = (id, F) => { const i = ideas.find(q => q.id === id), { id: _, ...x } = { ...i, ...F }; return put('ideas/' + id, x).then(() => { Object.assign(i, F); bag(); drawIdeas(); }); };
+
+// WORLD WIDE WIIB lives in wiib.js. The app lends it colors, names and what people have added
+function drawWiib() {
+  Wiib.draw(V.wiib, { esc, wash, back: I.back, ink: h => ink(rgb(h)), added: () => finds, boss: () => boss, mine: by => S.accounts.some(a => a.id === by), name: by => person(by) ? full(person(by)) : 'someone who left', tint: h => { if (h) skin(h, ink(rgb(h))); else skin('', ''); Head.set(false, h ? ink(rgb(h)) === '#ffffff' : black()); } });
+}
+function addFind(to) {
+  if (!cloud) return toast('Adding works in the public app.'); if (!cloud.user) return join(); if (!S.accounts.length) return profile(); const t = Wiib.all().find(f => f.id === to), k = t ? t.s : '';
+  open('Add to it', `<form data-form-find="${esc(to)}" novalidate>${t ? `<p class="note">A follow-up to: ${wash(t.t)}</p>` : ''}<label class="f"><span>Link to the source</span><input id="fu" type="url" inputmode="url" data-d maxlength="400" placeholder="https://" autocomplete="off"></label><label class="f"><span>Headline</span><input id="ft" data-d maxlength="110" autocomplete="off"></label><label class="f"><span>What did it find?</span><textarea id="ff" data-d rows="3" maxlength="600"></textarea></label><label class="f"><span>Who made it, and when?</span><input id="fw" data-d maxlength="120" autocomplete="off"></label><label class="f"><span>Strand</span><select id="fs">${Wiib.KEYS.map(q => `<option value="${q}" ${q === k ? 'selected' : ''}>${STRANDS[q].n}</option>`).join('')}</select></label><label class="f"><span>What does it show?</span><select id="fk"><option value="O">O: pain to minimize</option><option value="II">II: good to maximize</option></select></label><p class="note">MOZOW reads it before everyone can see it.</p><p class="err" role="alert"></p><button class="btn">Send to MOZOW</button></form>`);
+}
+async function saveFind(to) {
+  let u = null; try { u = new URL($('#fu').value.trim()); } catch (e) {} const t = $('#ft').value.trim(), f = $('#ff').value.trim(); if (!u || u.protocol !== 'https:') return err('Add a link that starts with https:// so people can check it.'); if (!t || !f) return err('Give it a headline and say what it found.'); if (Wiib.all().some(q => q.u === u.href)) return err('That source is already in the web.');
+  const b = $('form > .btn', sheet), id = 'x' + uid(), x = { by: S.active, t, f, w: $('#fw').value.trim(), u: u.href, s: $('#fs').value, k: $('#fk').value, to, ok: boss, at: Date.now() }; b.disabled = true; err('');
+  try { await put('finds/' + id, x); if (!finds.some(q => q.id === id)) finds.push({ ...x, id }); drafts = {}; sheet.close(); drawWiib(); Wiib.open(id); toast(boss ? 'Added.' : 'Sent to MOZOW.'); } catch (e) { b.disabled = false; err(rude(e) ? RUDE : 'That did not send. Try again.'); }
+}
+function wiibTap(d) {
+  if ('wg' in d) { if (sheet.open) sheet.close(); Wiib.open(d.wg); return 1; } if (d.wside) { Wiib.side(d.wside); return 1; } if ('wadd' in d) { addFind(d.wadd); return 1; }
+  if ('wall' in d) { open('Every finding', '<input class="in" id="wq" autocomplete="off" aria-label="Search findings" placeholder="Try water or artists"><ul class="wrows" id="whits"></ul>'); const run = () => { $('#whits').innerHTML = Wiib.list($('#wq').value); }; $('#wq').oninput = run; run(); return 1; }
+  if (d.wok) { const { id, ...x } = finds.find(q => q.id === d.wok); put('finds/' + id, { ...x, ok: true }).then(() => { finds.find(q => q.id === id).ok = true; bag(); drawWiib(); toast('Approved. Everyone can see it now.'); }, () => toast('That did not save. Try again.')); return 1; }
+  if (d.wdrop) { drop('finds/' + d.wdrop).then(() => { bag(); Wiib.open(''); toast('Removed.'); }, () => toast('That did not work. Try again.')); return 1; }
+}
+async function drop(path) { const [c, id] = path.split('/'); if (db) await db.doc(path).delete(); if (c === 'ideas') ideas = ideas.filter(i => i.id !== id); if (c === 'reports') reports = reports.filter(i => i.id !== id); if (c === 'finds') finds = finds.filter(i => i.id !== id); if (c === 'posts') posts = posts.filter(i => i.id !== id); }
 
 /* ---------- keeping it safe ---------- */
 function more(id) {
@@ -575,7 +601,10 @@ function clubTap(b, d, e) {
   if (d.fratdrop) { drop('frats/' + d.fratdrop).then(() => { clubs = clubs.filter(q => q.id !== d.fratdrop); sheet.close(); go('frats', null); toast('Turned down.'); }, () => toast('That did not work. Try again.')); return 1; }
   if ('joinfrat' in d) { if (d.joinfrat && !S.accounts.length) { profile(); return 1; } setFrat(d.joinfrat); try { sessionStorage.removeItem('invite'); } catch (x) {} drawFrats(); toast(d.joinfrat ? 'You are in. Choose your side below.' : 'You left the frat.'); return 1; } if (d.branch) { setFrat(club, d.branch); drawFrats(); return 1; }
   if (d.vote) { const on = obj(S.votes)[d.vote]; mutate(s => { s.votes = obj(s.votes); if (on) delete s.votes[d.vote]; else s.votes[d.vote] = 1; }); drawIdeas(); return 1; }
-  if ('step' in d) { const i = ideas.find(q => q.id === d.idea); if (!d.step) drop('ideas/' + i.id).then(drawIdeas, () => toast('That did not work. Try again.')); else { i.status = d.step; const { id, ...x } = i; put('ideas/' + id, x).catch(() => toast('That did not save.')); drawIdeas(); } return 1; }
+  if (d.itab) { ideaTab = d.itab; const y = V.ideas.scrollTop; drawIdeas(); V.ideas.scrollTop = y; return 1; } if (d.idrop) { drop('ideas/' + d.idrop).then(() => { bag(); drawIdeas(); }, () => toast('That did not work. Try again.')); return 1; }
+  if (d.idone) { const i = ideas.find(q => q.id === d.idone); setIdea(i.id, { status: i.status === 'Done' ? 'New' : 'Done' }).catch(() => toast('That did not save.')); return 1; }
+  if (d.ireply) { const i = ideas.find(q => q.id === d.ireply); open('Reply', `<p>${wash(str(i.text, 280))}</p><form data-form-reply="${esc(i.id)}" style="margin-top:12px"><label class="f"><span>Everyone can read this</span><textarea id="ireply" rows="3" maxlength="500">${esc(i.reply || '')}</textarea></label><button class="btn">Reply</button></form>`); return 1; }
+  if (wiibTap(d)) return 1;
   if (d.mask) { mask.type = d.mask; maskUI(); return 1; } if (d.more) { more(d.more); return 1; } if (d.report) { reportForm(d.report); return 1; } if (d.act === 'reports') { reviewList(); return 1; }
   if (d.why) { put('reports/' + uid(), { post: d.pid, why: d.why, by: S.active, at: Date.now() }).then(() => { sheet.close(); toast(d.why === 'Somebody in danger' ? 'Reported. If someone is in danger now, call your local emergency number.' : 'Thank you. MOZOW will look at it.'); }, () => toast('The report did not send. Try again.')); return 1; }
   if (d.block) { mutate(s => { s.blocked = { ...obj(s.blocked), [d.block]: 1 }; }); sheet.close(); refresh(); if (view === 'chat') { pal = null; drawChat(); } toast('You will not see their posts.'); return 1; }
@@ -590,7 +619,9 @@ function clubTap(b, d, e) {
 function clubSubmit(d) {
   if ('formCard' in d) { sendCard(); return 1; } if ('formNote' in d) { sendNote(); return 1; }
   if ('formFrat' in d) { saveFrat(d.formFrat); return 1; } if (d.formAuth) { auth(d.formAuth); return 1; }
-  if ('formIdea' in d) { if (cloud && !cloud.user) { join(); return 1; } if (!S.accounts.length) { profile(); return 1; } const text = $('#idea').value.trim(); if (!text) return 1; const id = uid(), x = { text, by: S.active, at: Date.now(), status: 'New' }; put('ideas/' + id, x).then(() => { if (!ideas.some(i => i.id === id)) ideas.push({ ...x, id }); drafts = {}; mutate(s => { s.votes = { ...obj(s.votes), [id]: 1 }; }); drawIdeas(); toast('It is on the board.'); }, e => toast(rude(e) ? RUDE : 'That did not send. Try again.')); return 1; }
+  if ('formFind' in d) { saveFind(d.formFind); return 1; } if (d.formReply) { setIdea(d.formReply, { reply: $('#ireply').value.trim() }).then(() => { sheet.close(); toast('Saved.'); }, () => toast('That did not save. Try again.')); return 1; }
+  if ('formIdea' in d) { if (cloud && !cloud.user) { join(); return 1; } if (!S.accounts.length) { profile(); return 1; } const text = $('#idea').value.trim(); if (!text) return 1; const id = uid(), x = { text, by: S.active, at: Date.now(), status: 'New' }; put('ideas/' + id, x).then(() => { if (!ideas.some(i => i.id === id)) ideas.push({ ...x, id }); drafts = {}; mutate(s => { s.votes = { ...obj(s.votes), [id]: 1 }; }); ideaTab = 'All'; bag(); drawIdeas(); toast('It is on the list.'); if (cloud) cloud.note({ idea: id }).catch(() => {}); // so it can reach MOZOW's email too
+    }, e => toast(rude(e) ? RUDE : 'That did not send. Try again.')); return 1; }
 }
 
 /* ---------- messages: a small ruled card you draw and type on, public app only ---------- */
@@ -602,8 +633,8 @@ function drawInk(cv, a, rain) { cv.width = CW; cv.height = CH; const x = cv.getC
 const mutual = id => { const a = acc(), b = person(id); return !!(b && !b.sample && a.follows[id] && b.follows && b.follows[a.id] && !obj(S.blocked)[id]); };
 // every new inbox starts with two cards from DIITO. They live in the app, not in the database, and go to the first identity only
 const WELCOME = (() => { const a = new Uint8Array(CW * CH), box = (x, y, w, h) => { for (let j = y; j < y + h; j++) a.fill(1, j * CW + x, j * CW + x + w); }; box(24, 29, 11, 36); box(24, 29, 51, 6); box(24, 59, 51, 6); box(64, 29, 11, 36); box(81, 29, 9, 36); box(96, 29, 9, 36); box(111, 29, 46, 8); box(129, 29, 10, 36); box(163, 29, 6, 36); box(181, 29, 6, 36); box(163, 29, 24, 6); box(163, 59, 24, 6);
-  return [{ id: 'diito-1', text: 'Welcome. You are early.', pic: packInk(a), rain: true, at: 1 }, { id: 'diito-2', text: 'This place is for original art. Know someone who makes things? Send them DIITO.', pic: '', at: 2 }]; })();
-const inbox = () => S.accounts.length ? [...WELCOME.map(m => ({ ...m, from: 'diito', to: S.accounts[0].id })), ...mail] : mail;
+  return [{ id: 'diito-1', text: 'Welcome. You are early.', pic: packInk(a), rain: true, at: 1 }, { id: 'diito-2', text: 'This place is for original art. Know someone who makes things? Send them DIITO.', pic: '', at: 2 }, { id: 'diito-3', text: 'Keep DIITO close. Put it on your home screen and it opens like an app.', pic: '', at: 3 }]; })(), installed = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
+const inbox = () => S.accounts.length ? [...WELCOME.filter(m => m.at < 3 || !installed()).map(m => ({ ...m, from: 'diito', to: S.accounts[0].id })), ...mail] : mail;
 const talkOf = id => inbox().filter(m => (m.from === S.active && m.to === id) || (m.to === S.active && m.from === id)), key = id => S.active + '|' + id;
 const fresh = id => inbox().some(m => m.to === S.active && m.from === id && m.at > (reads[key(id)] || 0)) && !obj(S.blocked)[id];
 const newMail = () => new Set(inbox().filter(m => S.accounts.some(a => a.id === m.to) && !obj(S.blocked)[m.from] && m.at > (reads[m.to + '|' + m.from] || 0)).map(m => m.to + m.from)).size || '';
@@ -619,7 +650,7 @@ function drawChat() {
   V.chat.innerHTML = `<div class="chat" style="--h:${hexOk(p.hex)};--hi:${ink(rgb(p.hex))}"><div class="swap">${back}${pal === 'diito' ? `<span class="who"><img src="${esc(pic(p))}" alt="">DIITO</span>` : `<button class="who" data-who="${esc(p.id)}"><img src="${esc(pic(p))}" alt="">${esc(full(p))}</button><button class="ic" data-act="paltools" aria-label="More">${I.more}</button>`}</div><div class="log" aria-live="polite"></div>
   ${ok ? `<form data-form-card novalidate><div class="card mine"><b>${esc(acc().name)}</b><p id="cardsays"></p><canvas id="cardcv" width="${CW}" height="${CH}" aria-label="Draw here"></canvas></div>
   <div class="kit"><button type="button" data-kit="pen" aria-pressed="${cards.pen === 1 && !cards.rain}">Pen</button><button type="button" data-kit="rain" aria-pressed="${cards.rain}" class="rain">Rainbow</button><button type="button" data-kit="rub" aria-pressed="${!cards.pen}">Eraser</button><button type="button" data-kit="fat" aria-pressed="${!!cards.fat}">Thick</button><button type="button" data-kit="wipe">Clear</button></div>
-  <div class="say2"><input class="in" id="cardtext" data-d maxlength="120" autocomplete="off" aria-label="Type a message" placeholder="Type or draw" value="${esc(drafts.cardtext || '')}"><button class="btn">Send</button></div></form>` : pal === 'diito' ? '<div style="padding:4px 14px 16px"><button class="btn" data-act="invitefriend">Share DIITO</button></div>' : '<p class="bio" style="padding-bottom:16px">You can message each other once you both follow each other.</p>'}</div>`;
+  <div class="say2"><input class="in" id="cardtext" data-d maxlength="120" autocomplete="off" aria-label="Type a message" placeholder="Type or draw" value="${esc(drafts.cardtext || '')}"><button class="btn">Send</button></div></form>` : pal === 'diito' ? `<div class="stack" style="padding:4px 14px 16px">${installed() ? '' : '<button class="btn" data-act="install">Add to home screen</button>'}<button class="btn ${installed() ? '' : 'line'}" data-act="invitefriend">Share DIITO</button></div>` : '<p class="bio" style="padding-bottom:16px">You can message each other once you both follow each other.</p>'}</div>`;
   letters(true); const cv = $('#cardcv'); if (!cv) return; drawInk(cv, cards.ink, cards.rain); $('#cardsays').textContent = drafts.cardtext || ''; $('#cardtext').oninput = e => { drafts.cardtext = $('#cardsays').textContent = e.target.value; };
   let at = null; const spot = e => { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * CW), Math.floor((e.clientY - r.top) / r.height * CH)]; };
   const dab = (x, y) => { const s = (cards.fat ? 3 : 1) + (cards.pen ? 0 : 3); for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const a = x + i - (s >> 1), b = y + j - (s >> 1); if (a >= 0 && b >= 0 && a < CW && b < CH) cards.ink[b * CW + a] = cards.pen; } };
@@ -653,8 +684,8 @@ let mailbag = [];
 function noteForm() {
   if (boss) return noteList(); open('What do you think?', `<form data-form-note novalidate><label class="f"><span>What do you think of DIITO?</span><textarea id="nthink" data-d rows="3" maxlength="1500">${esc(drafts.nthink || '')}</textarea></label><label class="f"><span>What would make it better?</span><textarea id="nbetter" data-d rows="3" maxlength="1500">${esc(drafts.nbetter || '')}</textarea></label><p class="err" role="alert"></p><button class="btn">Send to MOZOW</button></form>`);
 }
-const noteList = () => open('Feedback', cloud ? `<div>${mailbag.map(n => `<div class="idea"><div><small>${esc(n.hero || 'A guest')}, ${esc(new Date(n.created_at).toLocaleDateString())}</small>${n.think ? `<p>${esc(n.think)}</p>` : ''}${n.better ? `<p><b>Better:</b> ${esc(n.better)}</p>` : ''}<div class="opts"><button data-notedone="${esc(n.id)}">Done</button></div></div></div>`).join('') || '<p>Nothing yet. What people send from the ? lands here.</p>'}</div>` : '<p>What people send from the ? in the public app lands there.</p>');
-const bag = () => { $('#nav [data-act=note]').dataset.n = mailbag.length || ''; };
+const noteList = () => open('Feedback', cloud ? `<div>${mailbag.map(n => `<div class="idea"><div><small>${esc(n.hero || 'A guest')}, ${esc(new Date(n.created_at).toLocaleDateString())}</small>${n.think ? `<p>${esc(n.think)}</p>` : ''}${n.better ? `<p><b>Better:</b> ${esc(n.better)}</p>` : ''}<div class="opts"><button data-notedone="${esc(n.id)}">Done</button></div></div></div>`).join('') || '<p>Nothing yet. Private notes land here.</p>'}</div>` : '<p>Private notes people send in the public app land there.</p>');
+const bag = () => { $('#nav [data-go=ideas]').dataset.n = boss && ideas.filter(i => stateOf(i) === 'Waiting').length + mailbag.length || ''; $('#nav [data-go=wiib]').dataset.n = boss && finds.filter(f => !f.ok).length || ''; };
 async function sendNote() { const think = $('#nthink').value.trim(), better = $('#nbetter').value.trim(), b = $('form > .btn', sheet); if (!think && !better) return err('Write something first.'); b.disabled = true; err(''); try { await cloud.note({ think, better }); drafts = {}; sheet.close(); toast('Sent. Thank you.'); } catch (e) { b.disabled = false; err(e.message); } }
 
 /* ---------- every tap ---------- */
@@ -666,6 +697,7 @@ document.addEventListener('click', e => {
   if (b.id === 'logo') return go('explore'); if (b.id === 'find') return find(); if (d.sort) { sort = d.sort; drawExplore(); V.explore.scrollTop = 0; return; } if (d.act === 'ideas') { if (sheet.open) sheet.close(); return go('ideas'); } if (d.act === 'settings') return settings(); if (d.act === 'shade') { shade = black() ? 'white' : 'black'; try { localStorage.setItem('diito-shade', shade); } catch (e) {} return turn(e, () => { sheet.close(); frame(); refresh(); }); }
   if (cloud && !cloud.user && (d.like || d.save || d.follow || d.vote || d.joinfrat || d.more || d.act === 'newfrat')) return join();
   if ('close' in d) return b.closest('dialog').close();
+  if (d.go === 'wiib' && view === 'wiib') return Wiib.open('');
   if (d.go) return d.go === view && d.go !== 'you' ? V[view].scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }) : go(d.go);
   if (d.form) { if (sheet.open) sheet.close(); if (d.kind && d.kind !== view) go(d.kind); form = d.form; chips(); drawFeed(view); return tint(); }
   if (d.like) return like(d.like); if (d.talk) return talk(d.talk);

@@ -1,6 +1,6 @@
 /* Public beta only: gives the app its shared accounts, posts and files from Supabase, in the shape app.js expects. */
 window.cloud = (() => {
-  const { url, key } = window.DIITO, K = 'diito-session', T = { people: 1, posts: 1, frats: 1, ideas: 1, reports: 1 };
+  const { url, key } = window.DIITO, K = 'diito-session', T = { people: 1, posts: 1, frats: 1, ideas: 1, finds: 1, reports: 1 };
   let ses = null; try { ses = JSON.parse(localStorage.getItem(K)); } catch (e) {}
   const keepS = s => { ses = s; try { s ? localStorage.setItem(K, JSON.stringify(s)) : localStorage.removeItem(K); } catch (e) {} };
   const take = j => keepS({ at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in - 90) * 1000, id: j.user.id });
