@@ -301,7 +301,7 @@ a.ic{color:inherit}
 #app{padding-top:0}#bar{position:absolute;left:0;right:0;top:0;padding:calc(4px + var(--sa)) 0 2px;pointer-events:none}#bar:before{content:"";position:absolute;inset:0;background:var(--g);transition:opacity .3s}.mini #bar:before{opacity:0}
 #logo{pointer-events:auto;position:relative}.mini #logo{pointer-events:none}.mini #logo:after{content:"";position:absolute;left:50%;top:0;width:56px;height:52px;margin-left:-28px;pointer-events:auto}
 .view{padding-top:var(--bar)}.view.feed{padding-top:0}.wall{padding-top:var(--bar)}.wall>.fit{top:var(--bar)}#vart .wall>.fit{top:calc(var(--bar) + 54px)}#vart .wall{padding-top:calc(var(--bar) + 54px)}
-.view .tools{top:0;transition:transform .3s var(--ease)}.mini .tools{transform:translateY(calc(-101% - var(--bar)))}#chips{top:calc(var(--bar) + 4px);transition:top .3s var(--ease)}.mini #chips{top:calc(8px + var(--sa))}
+.view .tools{top:0;transition:transform .3s var(--ease)}.dive .tools{transform:translateY(calc(-101% - var(--bar)))}#chips{top:calc(var(--bar) + 4px);transition:top .3s var(--ease)}.mini #chips{top:calc(8px + var(--sa))}
 #toast{top:calc(var(--bar) + 8px)}
 .view .tools{margin-top:0;position:sticky;z-index:2}
 /* 3D: the video is the whole screen and everything else lies on top of it */
@@ -321,3 +321,12 @@ a.ic{color:inherit}
 .ttl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.ttl button{text-align:left}.tag{position:relative;flex:none;font-size:18px;line-height:1;padding:4px 7px 5px;box-shadow:inset 0 0 0 2px currentColor}.tag:after{content:"";position:absolute;inset:-9px -4px}.post.vid .tag{background:rgb(0 0 0/.45)}
 .onlytop{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 14px 16px}.onlytop h1{font-size:min(12.4vw,58px);overflow-wrap:anywhere}
 [data-view="3d"] #nav button:not([aria-current]):not([data-act]):not([data-go=explore]):not([data-go=you]){opacity:.78}[data-view="3d"] #nav{filter:drop-shadow(0 2px 0 rgb(0 0 0/.45))}
+/* the kinds of art on 2D and 3D, over the art */
+#rail{position:absolute;left:0;right:0;top:calc(var(--bar) - 2px);z-index:2;padding:0 16px;color:var(--i);transition:transform .3s var(--ease)}.tabs button{white-space:nowrap}#rail button{font-size:23px}
+#v2d .wall{padding-top:calc(var(--bar) + 46px)}#v2d .wall>.fit{top:calc(var(--bar) + 46px)}.dive #rail{transform:translateY(calc(-101% - var(--bar)))}
+[data-view="3d"] #rail{top:calc(50px + var(--sa));filter:drop-shadow(0 2px 0 rgb(0 0 0/.45))}[data-view="3d"] #rail button{opacity:.85}[data-view="3d"] #rail button[aria-pressed=true]{opacity:1}
+.post.vid .flat{width:100%;height:100%;object-fit:contain}.post.vid .poem{padding:0 70px 0 0}.pinned{margin:6px 0}.pinned img,.pinned video{display:block;width:100%;max-height:70vh;object-fit:contain;background:#000}
+.play img{display:block;width:100%;max-height:58vh;object-fit:contain}.play .poem{color:#fff;padding:22px 16px;max-width:none}.still .lines{font-size:24px}
+.many{max-height:236px;overflow-y:auto}.kindsof summary{min-height:44px;display:flex;align-items:center;gap:10px;font-size:22px;cursor:pointer;list-style:none}.kindsof summary::-webkit-details-marker{display:none}.kindsof summary:before{content:"+";width:14px}.kindsof [open]>summary:before{content:"-"}.kindsof .opts{padding-bottom:10px}
+#nav [data-go=wiib],#nav [data-go=ideas]{opacity:.45}
+#vhome:not([data-tab=care]) .say{display:none}
