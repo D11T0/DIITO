@@ -33,7 +33,10 @@ const FORMS = { '1D': ['Poetry', 'Lyrics'], '4D': ['Film', 'Documentary', 'Music
 const cloud = window.cloud || null; // set only in the public beta
 const SAMPLES = []; // filled below with MOZOW's two heroes, so their samples have an artist on every phone
 const po = (id, by, kind, form, title, media, x = {}) => ({ id, by, kind, form, title, media, likes: 0, sample: true, ...x });
-const SPOSTS = [].concat([1, 2, 3, 4].map(n => po('poster' + n, 'white', '2D', 'Drawing', 'Poster ' + n, `img/poster${n}.jpg`)), [1, 2].map(n => po('clip' + n, 'black', '3D', 'Comedy', 'Clip ' + n, `vid/clip${n}.mp4`, { poster: `vid/clip${n}.jpg` })));
+// prints are sold on the DIITO store, and only links to it are ever shown
+const STORE = 'https://diito.com.co/products/', printOf = p => /^https:\/\/diito\.com\.co\/products\/[a-z0-9-]{1,100}$/.test(p.shop || '') ? p.shop : '';
+const SPOSTS = [].concat(['Wisdom', 'Beauty', 'Betrayal', 'Creation'].map((t, i) => po('poster' + (i + 1), 'white', '2D', 'Drawing', t, `img/poster${i + 1}.jpg`, { shop: STORE + t.toLowerCase() })), [1, 2].map(n => po('clip' + n, 'black', '3D', 'Comedy', 'Clip ' + n, `vid/clip${n}.mp4`, { poster: `vid/clip${n}.jpg` })),
+  [['Beautiful butterfly'], ['Mantis magic'], ['Flower fly'], ['Something spider', 'spider'], ['Bold beetles'], ['Brave bugs'], ['Curious critters'], ['Ant anarchy']].map(([t, h], i) => po('photo' + (i + 1), 'black', '2D', 'Photography', t, `img/photo${i + 1}.jpg`, { shop: STORE + (h || t.toLowerCase().replace(' ', '-')) })));
 
 /* ---------- state ---------- */
 const GREEK = { ALPHA: 'Α', BETA: 'Β', GAMMA: 'Γ', DELTA: 'Δ', EPSILON: 'Ε', ZETA: 'Ζ', ETA: 'Η', THETA: 'Θ', IOTA: 'Ι', KAPPA: 'Κ', LAMBDA: 'Λ', MU: 'Μ', NU: 'Ν', XI: 'Ξ', OMICRON: 'Ο', PI: 'Π', RHO: 'Ρ', SIGMA: 'Σ', TAU: 'Τ', UPSILON: 'Υ', PHI: 'Φ', CHI: 'Χ', PSI: 'Ψ', OMEGA: 'Ω' };
@@ -75,7 +78,9 @@ const frats = () => [...(clubs.some(c => c.id === 'moz') ? [] : [MOZ]), ...clubs
 const greekH = f => esc(greek(f)).replace(/[Α-Ω]+/g, m => `<span class="gk">${m}</span>`); // letters only Greek has come from a second face, set smaller to match
 const real = () => [...S.accounts, ...others.flatMap(o => o.accounts || [])], everyone = () => { const L = real(); return [...L, ...SAMPLES.filter(s => !L.some(p => p.id === s.id || full(p) === full(s)))]; };
 const person = id => real().find(p => p.id === id) || SAMPLES.find(p => p.id === id);
-const all = () => [...posts, ...SPOSTS].filter(p => !obj(S.blocked)[p.by]);
+// once MOZOW has joined, the pieces that came with the app belong to those heroes. Nobody else can take that name
+const heir = by => { const s = SAMPLES.find(q => q.id === by && q.name === 'MOZOW'), h = s && real().find(q => full(q) === full(s)); return h ? h.id : by; };
+const all = () => [...posts, ...SPOSTS.map(p => ({ ...p, by: heir(p.by) }))].filter(p => !obj(S.blocked)[p.by]);
 const src = m => !m ? '' : /^(img\/|vid\/|blob:|data:image)/.test(m) ? m : cloud ? cloud.media(m) : '/_blob/' + encodeURIComponent(m);
 const hexOk = h => /^#[0-9a-f]{6}$/i.test(h) ? h : '#777777';
 const pic = p => p.face ? src(p.face) : Sprite.portrait({ ...Sprite.PLAIN, ...p.look });
@@ -166,11 +171,11 @@ const count = p => (p.likes || 0) + S.accounts.concat(...others.map(o => o.accou
 const notes = id => [S, ...others].flatMap(o => (o.comments || {})[id] || []).sort((a, b) => a.at - b.at);
 const num = n => n ? `<span>${n}</span>` : '<span></span>';
 const acts = p => `<div class="acts"><button data-like="${esc(p.id)}" class="${acc().likes[p.id] ? 'on' : ''}" aria-pressed="${!!acc().likes[p.id]}" aria-label="Smile">${I.smile}${num(count(p))}</button><button data-talk="${esc(p.id)}" aria-label="Comments">${I.talk}${num(notes(p.id).length)}</button><button data-more="${esc(p.id)}" aria-label="More">${I.more}<span></span></button></div>`;
-const why = p => p.sample ? 'Sample' : p.check === 'review' ? 'In review' : '';
+const why = p => p.sample && !printOf(p) ? 'Sample' : p.check === 'review' ? 'In review' : '';
 function postHTML(p) {
   const a = person(p.by) || { id: '', name: 'GONE', hex: '#777777', look: {} }, v = p.kind === '3D', label = `${esc(p.title)}, ${esc(p.form.toLowerCase())} by ${esc(full(a))}`, clip = `src="${esc(src(p.media))}" ${p.poster ? `poster="${esc(p.poster)}" preload="none"` : 'preload="metadata"'} playsinline aria-label="${label}"`;
   const media = { '1D': () => `<div class="fit"><div class="poem">${esc(str(p.text, 4000))}</div></div>`, '2D': () => `<div class="fit"><img src="${esc(src(p.media))}" alt="${label}" draggable="false"></div>`, '3D': () => `<video ${clip} loop muted></video>`, '4D': () => `<div class="fit"><video ${clip} controls></video></div>` }[p.kind]();
-  return `<article class="post ${v ? 'vid real' : ''}" data-id="${esc(p.id)}" data-hex="${esc(hexOk(a.hex))}" style="${v ? '' : `--i:${ink(rgb(a.hex))}`}"><div class="wall">${media}</div><div class="cap"><div><button class="who" data-who="${esc(a.id)}"><img src="${esc(pic(a))}" alt="">${esc(full(a))}</button><h2>${esc(p.title)}</h2>${why(p) ? `<p>${why(p)}</p>` : ''}</div>${acts(p)}</div></article>`;
+  return `<article class="post ${v ? 'vid real' : ''}" data-id="${esc(p.id)}" data-hex="${esc(hexOk(a.hex))}" style="${v ? '' : `--i:${ink(rgb(a.hex))}`}"><div class="wall">${media}</div><div class="cap"><div><button class="who" data-who="${esc(a.id)}"><img src="${esc(pic(a))}" alt="">${esc(full(a))}</button><h2>${esc(p.title)}</h2>${why(p) ? `<p>${why(p)}</p>` : ''}${printOf(p) ? `<a class="buy" href="${esc(printOf(p))}" target="_blank" rel="noopener">Buy print</a>` : ''}</div>${acts(p)}</div></article>`;
 }
 function drawFeed(v, first) {
   const k = v.toUpperCase(); let L = ranked(k); if (first) L = [all().find(p => p.id === first), ...L.filter(p => p.id !== first)];
@@ -437,12 +442,12 @@ function compose() {
   file = null; kind = isFeed(view) ? view.toUpperCase() : kind; open('Post', `<form data-form-post novalidate><div class="seg four" role="group" aria-label="What are you posting?">${KINDS.map(k => `<button type="button" class="wide" data-dim="${k}">${k}</button>`).join('')}</div><div id="work"></div>
   <p class="note" id="where"></p>
   <label class="f"><span>Title</span><input id="ptitle" data-d maxlength="60" autocomplete="off"></label><label class="f"><span>Kind</span><select id="pform"></select></label>
-  <label class="tick"><input type="checkbox" id="own"><span>I made this myself, without AI.</span></label><p class="note">AI art is taken down. Three times closes the account.</p>
+  ${boss ? '<label class="f" id="shopf"><span>Print link</span><input id="pshop" data-d inputmode="url" autocomplete="off" placeholder="diito.com.co/products/..."><small>Optional. Adds a Buy print button.</small></label>' : ''}<label class="tick"><input type="checkbox" id="own"><span>I made this myself, without AI.</span></label><p class="note">AI art is taken down. Three times closes the account.</p>
   <p class="note">${RULES}</p><p class="err" role="alert"></p><button class="btn">Post</button></form>`); dim(kind);
 }
 let kind = '2D';
 function dim(k) { // the four kinds of post share one form
-  const was = kind; kind = k; $$('[data-dim]', sheet).forEach(b => b.setAttribute('aria-pressed', b.dataset.dim === k)); $('#pform').innerHTML = FORMS[k].map(f => `<option>${f}</option>`).join(''); err('');
+  const was = kind; kind = k; $$('[data-dim]', sheet).forEach(b => b.setAttribute('aria-pressed', b.dataset.dim === k)); if ($('#shopf')) $('#shopf').hidden = k !== '2D'; $('#pform').innerHTML = FORMS[k].map(f => `<option>${f}</option>`).join(''); err('');
   $('#where').textContent = { '1D': 'Poetry or lyrics', '2D': 'A picture', '3D': 'A short video', '4D': 'A long video, up to 30 MB for now' }[k];
   const vid = k === '3D' || k === '4D'; if (file && (k === '1D' || vid !== file.type.startsWith('video'))) file = null; if (file && $('#media') && was !== k) return;
   if (k === '1D') { $('#work').innerHTML = '<label class="f"><span>Your words</span><textarea id="ptext" data-d rows="8" maxlength="4000"></textarea></label>'; $('#ptext').value = drafts.ptext || ''; return; }
@@ -455,6 +460,7 @@ async function marks(f) { // labels that AI tools leave inside a file
 async function frames(f) { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(f); await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 12000); }); const out = []; for (const k of [.15, .5, .85]) { await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 3000); v.currentTime = (isFinite(v.duration) ? v.duration : 1) * k; }); const c = document.createElement('canvas'), s = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)); c.width = v.videoWidth * s; c.height = v.videoHeight * s; c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); out.push(await new Promise(r => c.toBlob(r, 'image/jpeg', .85))); } URL.revokeObjectURL(v.src); return out; }
 async function post() {
   const f = file, title = $('#ptitle').value.trim(), fm = $('#pform').value, by = S.active, k = kind, text = k === '1D' ? $('#ptext').value.trim() : ''; if (k === '1D' ? !text : !f) return err(k === '1D' ? 'Write something first.' : 'Choose a picture or a video first.'); if (!title) return err('Give it a title.'); if (!$('#own').checked) return err('Tick the box to say you made it yourself.');
+  const link = boss && k === '2D' ? $('#pshop').value.trim().split(/[?#]/)[0].replace(/^(https?:\/\/)?(www\.)?/i, 'https://').replace(/\/$/, '') : '', shop = printOf({ shop: link }); if (link && link !== 'https://' && !shop) return err('A print link looks like diito.com.co/products/wisdom');
   const vid = k === '3D' || k === '4D', b = $('form .btn:last-child', sheet); b.disabled = true; err('');
   const say = m => { $('#where') && ($('#where').innerHTML = esc(m) + '<div class="scan" style="margin-top:8px"></div>'); }; if (f) say('Looking for AI labels in the file');
   try {
@@ -464,7 +470,7 @@ async function post() {
       if (r) { ai = r.verdict === 'ai' && r.confidence >= .85; check = r.verdict === 'human' ? 'passed' : 'review'; reason = String(r.reason || '').slice(0, 240); }
     }
     if (ai) { let n = 0; mutate(s => { const a = s.accounts.find(q => q.id === by); if (a) { a.strikes++; a.banned = a.strikes >= 3; } }); n = S.accounts.find(q => q.id === by).strikes; file = null; drafts = {}; open(n >= 3 ? 'Account closed' : 'Taken down', `<div class="empty" style="padding:0"><p>${esc(reason)}</p><p><b>${n >= 3 ? 'That was the third time, so this account can no longer post.' : `That is ${n} of 3. At 3 the account closes.`}</b></p><p class="note">The check can be wrong. If you made this by hand, it should go to a person to decide.</p><button class="btn" data-close>Close</button></div>`); return; }
-    say('Hanging it up'); const p = { by, kind: k, form: fm, title, ...(f ? { media: await keep(blob) } : { text }), at: Date.now(), check };
+    say('Hanging it up'); const p = { by, kind: k, form: fm, title, ...(f ? { media: await keep(blob) } : { text }), at: Date.now(), check, ...(shop ? { shop } : {}) };
     if (db) await db.doc('posts/' + uid()).set(p); else posts.unshift({ ...p, id: uid() });
     mutate(s => { const a = s.accounts.find(q => q.id === by); if (a) { Object.assign(a.pet, now4(a.pet), { at: Date.now() }); a.pet.joy = 100; a.pet.points += 10; if (!a.forms.includes(fm) && fm !== 'Other') a.forms.push(fm); } });
     drafts = {}; sheet.close(); form = 'All'; clearFeeds(); go(k.toLowerCase()); toast(cloud || !f ? 'Posted. Your DIITO earned 10 points.' : check === 'passed' ? 'Posted. Your DIITO is thrilled: 10 points.' : check === 'review' ? 'Posted, and marked for a human look.' : 'Posted. The AI check could not run this time.');
