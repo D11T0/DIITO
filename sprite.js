@@ -3,7 +3,7 @@
 const Sprite = (() => {
   const PARTS = { hair: ['None', 'Short', 'Bob', 'Long', 'Curls', 'Bun', 'Spikes', 'Fringe', 'Curl', 'Locs'], face: ['Calm', 'Serious', 'Grin', 'Pout'], top: ['Plain', 'O', 'II', 'Stripe', 'Heart', 'Cami'], neck: ['None', 'Turtleneck', 'Pendant'], legs: ['Pants', 'Shorts', 'Skirt', 'Long skirt'], cape: ['None', 'Cape', 'Cloak', 'Scarf', 'Wings'], mask: ['None', 'Domino', 'Visor'], prop: ['None', 'Brush', 'Pan', 'Mic', 'Camera'] };
   const LOCKS = { 'mask:Visor': 15, 'cape:Scarf': 25, 'hair:Spikes': 40, 'prop:Camera': 60, 'cape:Wings': 100 };
-  const PLAIN = { v: 8, skin: '#ffffff', face: 'Calm', hair: 'None', hairC: '#1c1a22', top: 'Plain', topC: '#ffffff', neck: 'None', legs: 'Pants', legsC: '#ffffff', cape: 'None', capeC: '#1c1a22', mask: 'None', maskC: '#1c1a22', prop: 'None' };
+  const PLAIN = { v: 8, skin: '#ffffff', face: 'Calm', hair: 'None', hairC: '#1c1a22', top: 'Plain', topC: '#ffffff', neck: 'None', legs: 'Pants', legsC: '#ffffff', cape: 'None', capeC: '#1c1a22', mask: 'None', maskC: '#1c1a22', prop: 'None', eyeC: '' }; // no eye color means one that shows up against the face or mask
   const N = 64, G = 32, main = new Uint32Array(G * G), lay = new Uint32Array(G * G), S = Math.sin, C = Math.cos;
   const nums = h => { const n = parseInt(/^#[0-9a-f]{6}$/i.test(h) ? h.slice(1) : '888888', 16); return [n >> 16, n >> 8 & 255, n & 255]; };
   const pack = c => (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0, lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11, mix = (c, t, k) => c.map((v, i) => Math.round(v + (t[i] - v) * k));
@@ -91,7 +91,7 @@ const Sprite = (() => {
       const line = lum(nums(L.skin)) < 60 ? WHITE : LINE, blush = pack(mix(nums(L.skin), [222, 92, 112], .38)), dom = L.mask !== 'None', E = d === 0 ? [2, 7] : d === 1 ? [4, 9] : d === 2 ? [8] : [], mid = d === 0 ? 4 : d === 1 ? 6 : 9;
       if (dom && E.length) { const k = tone(L.maskC); box(hx + (d === 0 ? 0 : d === 1 ? 2 : 5), hy + 4, d === 0 ? 10 : d === 1 ? 9 : 6, L.mask === 'Visor' ? 3 : 4, k[0]); if (L.mask === 'Visor') box(hx + E[0], hy + 5, 3, 1, k[2]); }
       for (const x of E) {
-        if (L.mask !== 'Visor') { const c = L.mask === 'Domino' ? WHITE : line; if (P.eyes === 'shut') box(hx + x - (x === E[0] && E[1] ? 1 : 0), hy + 7, 2, 1, c); else box(hx + x, hy + (P.eyes === 'low' ? 6 : 5), 1, P.eyes === 'low' ? 2 : 3, c); }
+        if (L.mask !== 'Visor') { const c = L.eyeC ? pack(nums(L.eyeC)) : L.mask === 'Domino' ? (lum(nums(L.maskC)) < 140 ? WHITE : LINE) : line; if (P.eyes === 'shut') box(hx + x - (x === E[0] && E[1] ? 1 : 0), hy + 7, 2, 1, c); else box(hx + x, hy + (P.eyes === 'low' ? 6 : 5), 1, P.eyes === 'low' ? 2 : 3, c); }
         const out = d === 2 ? 0 : x === E[0] ? -1 : 1; if (L.face === 'Serious') put(hx + x, hy + 9, pack(mix(nums(L.skin), [0, 0, 0], .7))); else if (L.face === 'Grin') put(hx + x + out, hy + 8, WHITE); else { put(hx + x + out, hy + 8, blush); if (d < 2) put(hx + x, hy + 8, blush); }
       }
       if (d < 2) { if (L.face === 'Pout') put(hx + mid, hy + 7, GOLD);

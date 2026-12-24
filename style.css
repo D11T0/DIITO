@@ -240,3 +240,6 @@ input[type=range]{-webkit-appearance:none;appearance:none;background:linear-grad
 #stars{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}#stars i{position:absolute;background:var(--i);opacity:0}@media(prefers-reduced-motion:reduce){#stars i{opacity:.6}}
 .roomwrap canvas{cursor:grab}.panel .note{margin:0}
 #vyou{overflow-x:hidden}.duo{overflow-x:clip}
+
+/* how many frats wait for MOZOW */
+.ic[data-go="frats"]{position:relative}.ic[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:2px;right:0;min-width:14px;padding:0 3px;font-size:11px;line-height:14px;text-align:center;background:var(--i);color:var(--g)}
