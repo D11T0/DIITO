@@ -202,7 +202,7 @@ function playSeen(v) { if (!v._w) { v._w = 1; seen.observe(v); } if (v.controls)
 
 function like(id, only) {
   const on = !!acc().likes[id]; if (on && only) return; const p = all().find(q => q.id === id), a = S.active;
-  mutate(s => { const c = s.accounts.find(q => q.id === a); if (!c) return; if (on) delete c.likes[id]; else c.likes[id] = 1; c.taste[p.form] = Math.max(0, (c.taste[p.form] || 0) + (on ? -1 : 1)); });
+  if (!on) Head.cheer(); mutate(s => { const c = s.accounts.find(q => q.id === a); if (!c) return; if (on) delete c.likes[id]; else c.likes[id] = 1; c.taste[p.form] = Math.max(0, (c.taste[p.form] || 0) + (on ? -1 : 1)); });
   if (!on) try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
   $$(`[data-like="${CSS.escape(id)}"]`).forEach(b => { b.classList.toggle('on', !on); b.classList.toggle('pop', !on); b.setAttribute('aria-pressed', !on); $('span', b).textContent = count(p) || ''; });
 }
@@ -688,7 +688,7 @@ const stars = $('#stars'); function twinkle(p) { // each one lives a few seconds
 }
 for (let i = 0; i < 6; i++) twinkle(stars.appendChild(document.createElement('i')));
 
-const start = d => { drafts = d.drafts || {}; $('#me').src = pic(acc()); invited(true); go(V[d.view] ? d.view  : 'explore'); requestAnimationFrame(tick); connect(); };
+const start = d => { if (V[d.view] && Intro.finish) Intro.finish(); drafts = d.drafts || {}; $('#me').src = pic(acc()); invited(true); go(V[d.view] ? d.view  : 'explore'); requestAnimationFrame(tick); connect(); };
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ drafts, view }));
 if (hot && hot.ready) hot.ready(x => start(x || {})); else start((hot && hot.data) || {});
 }
