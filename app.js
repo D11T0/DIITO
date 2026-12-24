@@ -167,7 +167,7 @@ function go(v, id = null) {
   if (cloud && !cloud.user && !id && (v === 'home' || v === 'you')) return join();
   if (!S.accounts.length && ready && cloud && cloud.user && !id && (v === 'home' || v === 'you')) return profile();
   if (v === 'frats') club = id; if (v !== 'chat') { pal = null; if (cloud) cloud.room = ''; } if (v === 'wiib' && view !== v) Wiib.home(); if (v === 'home') enter(id); if (view !== v && view !== 'art' && v !== 'art') from = view; view = v; document.body.dataset.view = v; frame(); if (v === 'you') { if (who !== id) tab = 'All'; who = id; }
-  for (const k in V) V[k].hidden = k !== v; Head.fit(v === '3d'); document.body.classList.remove('dive'); if (v !== '4d') tube.id = '';
+  for (const k in V) V[k].hidden = k !== v; Head.fit(false); document.body.classList.remove('dive'); if (v !== '4d') tube.id = '';
   $$('#nav [data-go]').forEach(b => b.dataset.go === (v === 'art' && !who ? 'you' : v) && !((v === 'you' || v === 'frats') && id) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const feed = isFeed(v); $('#chips').style.visibility = feed ? '' : 'hidden';
   if (KINDS.includes(v.toUpperCase())) form = 'All'; chips(); if (feed) { if (!V[v].children.length || V[v].dataset.stale) drawFeed(v); tint(); } else redraw(); if (v === '1d' || v === '4d') V[v].scrollTop = 0; mark = V[v].scrollTop;
@@ -291,7 +291,7 @@ function under() {
   Head.tone(e.closest('.vid,img,video,.still') || e.matches('[data-open]') && e.querySelector('img,video') ? '#ffffff' : ink((getComputedStyle(e.closest('.lines') || e).getPropertyValue(e.closest('.lines') ? 'background-color' : '--g').match(/[\d.]+/g) || []).length > 2 ? getComputedStyle(e.closest('.lines') || e).getPropertyValue(e.closest('.lines') ? 'background-color' : '--g').match(/[\d.]+/g).slice(0, 3).map(Number) : rgb(getComputedStyle(e).getPropertyValue('--g').trim())));
 }
 setInterval(under, 250);
-document.addEventListener('scroll', e => { const v = V[view]; if (e.target !== v) return; under(); const max = v.scrollHeight - v.clientHeight, y = Math.min(max, Math.max(0, v.scrollTop)); /* the bounce at the end of a page is not a swipe */ const down = document.body.classList.contains('dive'), dive = on => { document.body.classList.toggle('dive', on); if (view !== '3d') Head.fit(on); under(); }; if (y < 20) { mark = y; return dive(false); } if (down ? y > mark : y < mark) mark = y; else if (Math.abs(y - mark) > (down && max - y < 160 ? 70 : 14)) { mark = y; dive(!down); } }, { capture: true, passive: true });
+document.addEventListener('scroll', e => { const v = V[view]; if (e.target !== v) return; under(); const max = v.scrollHeight - v.clientHeight, y = Math.min(max, Math.max(0, v.scrollTop)); /* the bounce at the end of a page is not a swipe */ const down = document.body.classList.contains('dive'), dive = on => { document.body.classList.toggle('dive', on); Head.fit(on); under(); }; if (y < 20) { mark = y; return dive(false); } if (down ? y > mark : y < mark) mark = y; else if (Math.abs(y - mark) > (down && max - y < 160 ? 70 : 14)) { mark = y; dive(!down); } }, { capture: true, passive: true });
 
 /* ---------- explore ---------- */
 const thumb = (p, bare) => { const c = hexOk((person(p.by) || {}).hex); return (p.kind === '1D' ? `<div class="lines" style="background:${c};color:${ink(rgb(c))}">${wash(str(p.text, 160))}</div>` : p.kind === '2D' || p.poster ? `<img src="${esc(p.poster || src(p.media))}" alt="">` : `<video src="${esc(src(p.media))}#t=0.1" muted playsinline preload="metadata"></video>`) + (bare || p.kind === '2D' ? '' : `<span>${p.kind}</span>`); };
@@ -653,13 +653,13 @@ addEventListener('hashchange', invited);
 function invite() { const u = (cloud ? location.origin + location.pathname : 'https://claude.ai/artifact/6hi3zkKsM4tdhHqVJDjHfz') + '#join-' + club; open('Invite a friend', `<p>Anyone who opens this link can join your frat.</p><input class="in" id="ilink" readonly value="${esc(u)}" aria-label="Invite link" style="margin:12px 0"><button class="btn" data-act="copy">Copy link</button>`); }
 
 /* ---------- suggestion board ---------- */
-// MORAL METAMORPHOSIS: every suggestion, and whether MOZOW has answered it or made it
+// MORAL METAMORPHOSIIS: every suggestion, and whether MOZOW has answered it or made it
 const votes = id => [S, ...others].filter(o => obj(o.votes)[id]).length, stateOf = i => i.status === 'Done' ? 'Fulfilled' : i.status === 'Doing' ? 'In progress' : i.reply ? 'Replied' : 'Waiting';
 let ideaTab = 'All', finds = [];
 const isWorking = i => i.status === 'Doing', shelfOf = i => i.status === 'Done' ? 'Fulfilled' : isWorking(i) ? 'In progress' : 'Waiting'; // caterpillar, cocoon, butterfly
 function drawIdeas() {
   const sorted = [...ideas].sort((x, y) => votes(y.id) - votes(x.id) || y.at - x.at), L = sorted.filter(i => ideaTab === 'All' || shelfOf(i) === ideaTab), mineToo = i => S.accounts.some(a => a.id === i.by), n = k => ideas.filter(i => shelfOf(i) === k).length;
-  V.ideas.innerHTML = `<div class="top moral"><h1 class="wide">Moral Metamorphosis</h1><p>Every suggestion hatches as a caterpillar. When MOZOW starts on it, it goes in a cocoon. Fulfilled, it flies.</p></div><canvas id="garden" role="img" aria-label="${n('Waiting')} waiting as caterpillars, ${n('In progress')} in cocoons, ${n('Fulfilled')} flying as butterflies"></canvas>
+  V.ideas.innerHTML = `<div class="top moral"><h1 class="wide">Moral Metamorphosiis</h1><p>Every suggestion hatches as a caterpillar. When MOZOW starts on it, it goes in a cocoon. Fulfilled, it flies.</p></div><canvas id="garden" role="img" aria-label="${n('Waiting')} waiting as caterpillars, ${n('In progress')} in cocoons, ${n('Fulfilled')} flying as butterflies"></canvas>
   <form class="ideaf" data-form-idea><label class="f"><span>What would make DIITO better?</span><textarea id="idea" data-d rows="2" maxlength="280">${esc(drafts.idea || '')}</textarea></label><div class="row"><button class="btn">Suggest it</button><button type="button" class="btn line" data-act="note">${boss ? `Notes${mailbag.length ? ' (' + mailbag.length + ')' : ''}` : 'Privately'}</button></div></form>
   ${boss && reports.length ? `<div class="idea"><div><p><b>${reports.length} reported ${reports.length === 1 ? 'thing' : 'things'}</b></p><button class="btn line" data-act="reports">Review</button></div></div>` : ''}
   <div class="tabs">${['All', 'Waiting', 'In progress', 'Fulfilled'].map(t => `<button data-itab="${t}" aria-pressed="${ideaTab === t}">${t}</button>`).join('')}</div>

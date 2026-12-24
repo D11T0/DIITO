@@ -4,7 +4,7 @@
    A tap after that goes straight to the pop. A slow phone draws the light in bigger pixels, and one without WebGL gets the letters on plain black and white. */
 const Intro = (() => {
   const box = document.querySelector('#intro'); if (!box) return {};
-  const [gc, cv] = box.querySelectorAll('canvas'), x = cv.getContext('2d'), [tap, ...say] = box.querySelectorAll('b'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const [gc, cv] = box.querySelectorAll('canvas'), x = cv.getContext('2d'), [tap, ...say] = box.querySelectorAll('b'), line = box.querySelector('p'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const FALL = 1500, PALE = 3550, OUT = 4500, END = OUT + 1150, NAP = 2600, PI = Math.PI * 2, { sin, cos, min, max, round } = Math;
   const mix = (a, b, u) => a + (b - a) * u, cl = u => max(0, min(1, u)), at = (t, a, b) => cl((t - a) / (b - a)), soft = u => u * u * (3 - 2 * u), glide = u => 1 - (1 - u) ** 4;
   const land = u => u >= 1 ? 1 : 1 - (1 - u) ** 4 + .07 * sin(u * 11) * (1 - u); // goes a little past, then settles
@@ -86,7 +86,7 @@ const Intro = (() => {
     const d = min(devicePixelRatio || 1, 3), W = innerWidth * d, V = innerHeight * d; U = 2 * max(1, round(min(W, 540 * d, V * 1.1) / 116 / 2)); ex = W / U / 2; ey = V / U / 2;
     cv.width = 2 * Math.ceil(ex * C); cv.height = 2 * Math.ceil(ey * C); cv.style.cssText = `width:${cv.width * U / C / d}px;height:${cv.height * U / C / d}px;left:${(W - cv.width * U / C) / 2 / d}px;top:${(V - cv.height * U / C) / 2 / d}px`;
     const G = min(1 / d, Math.sqrt(420000 / (W * V))) * fine; gc.width = mk.width = round(W * G); gc.height = mk.height = round(V * G); if (gl) gl.viewport(0, 0, gc.width, gc.height); dirty = true;
-    say.forEach((b, i) => { b.style.top = (V / 2 + 13 * U) / d + 'px'; b.style.fontSize = U * 8 / d + 'px'; b.style.left = (W / 2 + [-36, 0, 36][i] * U) / d + 'px'; });
+line.style.top = (V / 2 + 13 * U) / d + 'px'; line.style.fontSize = U * 8 / d + 'px';
   }
   const pen = (p, a, b, w) => { x.lineWidth = w; x.beginPath(); for (let i = max(0, a); i <= b; i++) x.lineTo(p[i][0], p[i][1]); x.stroke(); };
   const puff = s => calm ? 1 : 1 + .16 * at(s, PALE + 480, OUT) ** 2;
@@ -106,7 +106,7 @@ const Intro = (() => {
     if (!b || !gl) { const z = puff(s) * C, o = calm ? 1 : land(at(doze, 60, 620)) * (1 + .035 * sin(doze / 420) * (1 - at(s, 0, 200))); x.setTransform(z, 0, 0, z, cv.width / 2, cv.height / 2); x.fillStyle = x.strokeStyle = tone; x.lineJoin = 'miter'; x.miterLimit = 3; lines.forEach((l, i) => rope(l, s, i ? 0 : o)); eyes(s, cl(o)); }
     if (gl) glow(s, pale, b);
     tap.style.opacity = calm ? 0 : at(doze, 500, 900) * (.65 + .35 * cos(doze / 260)) * (1 - at(t, 0, 120));
-    say.forEach((e, i) => { const w = calm ? 1 : glide(at(s, FALL + 900 + i * 130, FALL + 1450 + i * 130)); e.style.color = tone; e.style.opacity = cl(w * 1.3) * (1 - cl(b * 9)); e.style.transform = `translate(${[0, -50, -100][i]}%, ${(1 - w) * 60}%)`; });
+    say.forEach((e, i) => { const w = calm ? 1 : glide(at(s, FALL + 900 + i * 130, FALL + 1450 + i * 130)); e.style.color = tone; e.style.opacity = cl(w * 1.3) * (1 - cl(b * 9)); e.style.transform = `translateY(${(1 - w) * 60}%)`; });
   }
   function glow(s, pale, b) {
     const k = gc.width / cv.width * (cv.width * U / C) / (innerWidth * min(devicePixelRatio || 1, 3)); // drawn pixels to light pixels

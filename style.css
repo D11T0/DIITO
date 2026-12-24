@@ -259,7 +259,7 @@ a.ic{color:inherit}
 .say2{display:flex;gap:10px;align-items:center}.say2 .in{flex:1;min-width:0;min-height:46px}.told{width:100%;aspect-ratio:224/72;image-rendering:pixelated;border:2px solid var(--i);margin-top:8px}
 .card span{display:block}.card:not(.words) span{position:absolute;inset:0}@media(max-width:350px){.tools .tabs{gap:12px}.tools .tabs button{font-size:20px}.tools .ic{width:36px}}
 /* the opening, drawn in intro.js. If a script ever fails, the void still lifts by itself */
-#intro{position:fixed;inset:0;z-index:99;cursor:pointer;animation:lift 0s 22s forwards}#intro canvas{position:absolute;inset:0;width:100%;height:100%}#intro canvas+canvas{inset:auto;image-rendering:pixelated}#intro b{position:absolute;color:#fff;font:400 1em/1 var(--t);will-change:transform,opacity}#intro b:first-child{left:0;right:0;bottom:calc(9vh + env(safe-area-inset-bottom));text-align:center;font-size:24px}@keyframes lift{to{visibility:hidden}}
+#intro{position:fixed;inset:0;z-index:99;cursor:pointer;animation:lift 0s 22s forwards}#intro canvas{position:absolute;inset:0;width:100%;height:100%}#intro canvas+canvas{inset:auto;image-rendering:pixelated}#intro b{position:absolute;color:#fff;font:400 1em/1 var(--t);will-change:transform,opacity}#intro p{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:.36em}#intro p b{position:static}#intro>b{left:0;right:0;bottom:calc(9vh + env(safe-area-inset-bottom));text-align:center;font-size:24px}@keyframes lift{to{visibility:hidden}}
 .chat .swap .who img{border:2px solid var(--i)}
 .bleep{display:inline-block;height:.72em;vertical-align:-.04em;background:repeating-conic-gradient(currentColor 0 25%,color-mix(in srgb,currentColor 35%,transparent) 0 50%) 0 0/.36em .36em}
 /* suggestions */
@@ -323,7 +323,7 @@ a.ic{color:inherit}
 /* the kinds of art on 2D and 3D, over the art */
 #rail{position:absolute;left:0;right:0;top:calc(var(--bar) - 2px);z-index:2;padding:0 16px;color:var(--i);transition:transform .3s var(--ease)}.tabs button{white-space:nowrap}#rail button{font-size:23px}
 #v2d .wall{padding-top:calc(var(--bar) + 46px)}#v2d .wall>.fit{top:calc(var(--bar) + 46px)}.dive #rail{transform:translateY(calc(-101% - var(--bar)))}
-[data-view="3d"] #rail{top:calc(50px + var(--sa));filter:drop-shadow(0 2px 0 rgb(0 0 0/.45))}[data-view="3d"] #rail button{opacity:.85}[data-view="3d"] #rail button[aria-pressed=true]{opacity:1}
+[data-view="3d"] #rail{filter:drop-shadow(0 2px 0 rgb(0 0 0/.45))}[data-view="3d"] #rail button{opacity:.85}[data-view="3d"] #rail button[aria-pressed=true]{opacity:1}
 .post.vid .flat{width:100%;height:100%;object-fit:contain}.post.vid .poem{padding:0 70px 0 0}.pinned{margin:6px 0}.pinned img,.pinned video{display:block;width:100%;max-height:70vh;object-fit:contain;background:#000}
 .play img{display:block;width:100%;max-height:58vh;object-fit:contain}.play .poem{color:#fff;padding:22px 16px;text-wrap:balance}.still .lines{font-size:24px}
 .many{max-height:236px;overflow-y:auto}.kindsof summary{min-height:44px;display:flex;align-items:center;gap:10px;font-size:22px;cursor:pointer;list-style:none}.kindsof summary::-webkit-details-marker{display:none}.kindsof summary:before{content:"+";width:14px}.kindsof [open]>summary:before{content:"-"}.kindsof .opts{padding-bottom:10px}
