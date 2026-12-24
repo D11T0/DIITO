@@ -4,6 +4,15 @@ const Wiib = (() => {
   const KEYS = Object.keys(STRANDS), KIND = { O: 'Pain to minimize', II: 'Good to maximize' }, PX = 3;
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const mark = k => `<i class="mk ${k}" aria-hidden="true"></i>`;
+  /* on the whole web the findings are little bugs: O is a beetle, II is an ant. They wander near their spot, run from a finger, and stop for a tap */
+  let finger = null, drew = 0; const isBug = n => n.on && view.t === 'home' && n.el.classList.contains('dot');
+  function crawl(n, dt) {
+    n.cx ??= 0; n.cy ??= 0; n.gx ??= 0; n.gy ??= 0; n.rest = (n.rest ?? Math.random() * 4) - dt; if (n.held) { n.cx = n.cy = n.gx = n.gy = 0; n.run = 0; return; }
+    if (finger) { const dx = n.tx + n.cx - finger.x, dy = n.ty + n.cy - finger.y, d = Math.hypot(dx, dy) || 1; if (d < finger.r && d > 15) { n.gx = n.cx + dx / d * 26; n.gy = n.cy + dy / d * 26; const m = Math.hypot(n.gx, n.gy); if (m > 34) { n.gx *= 34 / m; n.gy *= 34 / m; } n.run = .5; n.rest = 1.2; } else if (d <= 15) { n.gx = n.cx; n.gy = n.cy; n.rest = 1; } }
+    if (n.rest < 0) { const a = Math.random() * 6.283, r = Math.random() * 10; n.gx = Math.cos(a) * r; n.gy = Math.sin(a) * r; n.rest = 1.5 + Math.random() * 5; }
+    for (const o of nodes.values()) if (o !== n && isBug(o)) { const ax = n.x - o.x, ay = n.y - o.y, q = Math.hypot(ax, ay); if (q < 25) { n.gx += (q ? ax / q : .7) * 12 * dt; n.gy += (q ? ay / q : .7) * 12 * dt; } } // they give each other room
+    const dx = n.gx - n.cx, dy = n.gy - n.cy, d = Math.hypot(dx, dy), v = (n.run > 0 ? 130 : 11) * dt; n.run = Math.max(0, (n.run || 0) - dt); n.walks = d > 1; if (d > .5) { n.cx += dx * Math.min(1, v / d); n.cy += dy * Math.min(1, v / d); }
+  }
   let X, el, stage, cv, panel, view = { t: 'home' }, side = null, W = 0, H = 0, raf = 0, last = 0, edges = [], rings = [], nodes = new Map();
 
   const added = () => X.added().filter(x => STRANDS[x.s] && KIND[x.k] && /^https:\/\//.test(x.u)).map(x => ({ ...x, big: x.ok ? 'New' : '?', l: String(x.t).slice(0, 50) }));
@@ -64,19 +73,24 @@ const Wiib = (() => {
     const line = (ax, ay, bx, by, s) => { let i = ax / PX | 0, j = ay / PX | 0; const m = bx / PX | 0, n = by / PX | 0, dx = Math.abs(m - i), dy = -Math.abs(n - j), p = i < m ? 1 : -1, q = j < n ? 1 : -1; let e = dx + dy; for (let g = 0; g < 900; g++) { x.fillRect(i, j, s, s); if (i === m && j === n) break; const d = 2 * e; if (d >= dy) { e += dy; i += p; } if (d <= dx) { e += dx; j += q; } } };
     x.globalAlpha = .3; rings.forEach(([a, b]) => line(...a, ...b, 1)); x.globalAlpha = 1;
     for (const [i, j, s] of edges) { const a = nodes.get(i), b = nodes.get(j); line(a.x, a.y, b.x, b.y, s); }
+    for (const n of nodes.values()) if (isBug(n)) { // legs and feelers, one big pixel at a time
+      const a = Math.round(n.x / PX), b = Math.round(n.y / PX), t = still || !n.walks ? 0 : (performance.now() / (n.run > 0 ? 45 : 130) | 0) % 2; x.globalAlpha = n.el.classList.contains('dim') ? .2 : 1;
+      for (const [i, r] of [[0, -2], [1, 0], [2, 1]]) for (const s of [-1, 1]) { const up = (i + (s > 0) + t) % 2; x.fillRect(a + (s < 0 ? -3 : 2), b + r, 1, 1); if (i !== 1) x.fillRect(a + (s < 0 ? -4 : 3), b + r + (up ? -1 : 0), 1, 1); }
+      const f = n.el.classList.contains('II'); if (f) { x.fillRect(a - 2, b - 4, 1, 2); x.fillRect(a + 1, b - 4, 1, 2); } else { x.fillRect(a - 1, b - 3, 2, 1); } x.globalAlpha = 1;
+    }
     for (const n of nodes.values()) if (n.on) n.el.style.transform = `translate(${Math.round(n.x)}px,${Math.round(n.y)}px)`;
   }
   function wake() { if (still && ![...nodes.values()].some(n => n.held)) return layoutStill(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } }
   function layoutStill() { for (const n of nodes.values()) if (n.on) { n.x = n.tx; n.y = n.ty; } draw(); }
   function step(now) {
-    const dt = Math.min(.032, (now - last) / 1000 || .016); last = now; let busy = false; if (el.hidden) { raf = 0; return; }
+    const dt = Math.min(.032, (now - last) / 1000 || .016); last = now; let busy = false, alive = false; if (el.hidden) { raf = 0; return; }
     for (const [i, j] of edges) { const a = nodes.get(i), b = nodes.get(j); for (const [p, q] of [[a, b], [b, a]]) if (p.held && !q.held) { q.vx += (p.x - p.tx) * 34 * dt; q.vy += (p.y - p.ty) * 34 * dt; } } // pull one and its neighbours follow
     for (const n of nodes.values()) {
-      if (!n.on) continue; const [gx, gy] = n.held || [n.tx, n.ty], k = n.held ? 900 : 150, c = n.held ? 55 : 15;
+      if (!n.on) continue; const bug = isBug(n); if (bug) { crawl(n, dt); alive = true; } const [gx, gy] = n.held || [n.tx + (bug ? n.cx : 0), n.ty + (bug ? n.cy : 0)], k = n.held ? 900 : 150, c = n.held ? 55 : 15;
       n.vx += ((gx - n.x) * k - n.vx * c) * dt; n.vy += ((gy - n.y) * k - n.vy * c) * dt; n.x += n.vx * dt; n.y += n.vy * dt;
-      if (n.held || Math.abs(gx - n.x) + Math.abs(gy - n.y) + Math.abs(n.vx) + Math.abs(n.vy) > .6) busy = true;
+      if (n.held || Math.abs(gx - n.x) + Math.abs(gy - n.y) + Math.abs(n.vx) + Math.abs(n.vy) > (bug ? 9 : .6)) busy = true;
     }
-    draw(); raf = busy ? requestAnimationFrame(step) : 0;
+    if (busy || now - drew > 45) { drew = now; draw(); } raf = busy || alive ? requestAnimationFrame(step) : 0;
   }
 
   /* the words under it */
@@ -86,7 +100,8 @@ const Wiib = (() => {
   function words() {
     if (view.t === 'home') {
       const wait = X.boss() ? added().filter(f => !f.ok) : [];
-      panel.innerHTML = `<h2 class="wide">What makes AI good?</h2><p>${all().length} findings, each tied to a real source. Tap a strand to step inside, or tug the web.</p>${keys()}
+      panel.innerHTML = `<div class="wtwo"><section>${mark('O')}<h2 class="wide">Optimization</h2><p>Less waste, fewer mistakes, less harm. Every O on the web is a pain to minimize.</p></section><section>${mark('II')}<h2 class="wide">Interactive Intelligence</h2><p>A person and a machine thinking together, with the person in charge. Every II is a good to maximize.</p></section></div>
+      <h2 class="wide">What makes AI good?</h2><p>${all().length} findings, each tied to a real source. Tap a strand to step inside, or tap a bug to read what it carries.</p>${keys()}
       ${wait.length ? `<h3 class="wide">Waiting for your yes</h3><ul class="wrows">${wait.map(f => row(f, STRANDS[f.s].n)).join('')}</ul>` : ''}<div class="row"><button class="btn" data-wadd="">Add to it</button><button class="btn line" data-wall>See all</button></div>`;
     } else if (view.t === 'strand') {
       const s = STRANDS[view.k], more = all().filter(f => f.s === view.k).slice(8);
@@ -114,7 +129,7 @@ const Wiib = (() => {
     side: k => { side = side === k ? null : k; layout(); words(); },
     draw(root, ctx) {
       X = ctx; el = root;
-      if (!stage) { el.innerHTML = '<h1 class="wide">World Wide WIIB</h1><div class="wstage" role="group" aria-label="The web"><canvas aria-hidden="true"></canvas></div><div class="wpanel"></div>'; stage = el.querySelector('.wstage'); cv = el.querySelector('canvas'); panel = el.querySelector('.wpanel'); new ResizeObserver(() => { if (stage.clientWidth && (stage.clientWidth !== W || stage.clientHeight !== H)) layout(); }).observe(stage); }
+      if (!stage) { el.innerHTML = '<h1 class="wide">World Wide WIIB</h1><p class="wsay">It\'s not just AI, it\'s O • II</p><div class="wstage" role="group" aria-label="The web"><canvas aria-hidden="true"></canvas></div><div class="wpanel"></div>'; stage = el.querySelector('.wstage'); cv = el.querySelector('canvas'); panel = el.querySelector('.wpanel'); const at = (e, r) => { const q = stage.getBoundingClientRect(); finger = { x: e.clientX - q.left, y: e.clientY - q.top, r }; }; stage.addEventListener('pointermove', e => at(e, 44), { passive: true }); stage.addEventListener('pointerdown', e => { at(e, 80); if (e.pointerType !== 'mouse') setTimeout(() => { finger = null; }, 350); }, { passive: true }); stage.addEventListener('pointerleave', () => { finger = null; }); new ResizeObserver(() => { if (stage.clientWidth && (stage.clientWidth !== W || stage.clientHeight !== H)) layout(); }).observe(stage); }
       draw2();
     }
   };

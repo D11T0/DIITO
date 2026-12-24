@@ -266,7 +266,7 @@ a.ic{color:inherit}
 /* suggestions */
 .moral h1{font-size:min(11.6vw,54px)}.ideaf .btn{white-space:nowrap;padding:0 12px}.ideaf .row{margin:0;padding:0}.ideaf{padding-bottom:4px}.state{font-weight:400;display:inline-block;padding:0 7px;margin-left:4px;box-shadow:inset 0 0 0 2px currentColor}.state.Waiting{opacity:.7}.state.Fulfilled{background:var(--i);color:var(--g);box-shadow:none}.idea small{opacity:1}.reply{border-left:4px solid var(--i);padding-left:10px;margin-top:8px}.reply b{font-weight:400;opacity:.7}
 /* world wide wiib */
-#vwiib{color:var(--i);background:var(--g);transition:background-color .4s}#vwiib h1{font-size:min(12.4vw,58px);padding:10px 16px 0;white-space:nowrap}#vwiib:not([data-at=home]) h1{display:none}
+#vwiib{color:var(--i);background:var(--g)}#vwiib h1{font-size:min(12.4vw,58px);padding:10px 16px 0;white-space:nowrap}#vwiib:not([data-at=home]) h1{display:none}
 .wstage{position:relative;height:clamp(330px,52vh,470px);max-width:620px;margin:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:hidden}.wstage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .nd{position:absolute;left:0;top:0;width:0;height:0}.nd>button{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;text-align:center;touch-action:none;cursor:grab;color:var(--i)}.nd.off{visibility:hidden}.nd.dim{opacity:.2}
 .st>button,.core>button,.fd .b{font-family:var(--t);clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))}
@@ -330,3 +330,12 @@ a.ic{color:inherit}
 .many{max-height:236px;overflow-y:auto}.kindsof summary{min-height:44px;display:flex;align-items:center;gap:10px;font-size:22px;cursor:pointer;list-style:none}.kindsof summary::-webkit-details-marker{display:none}.kindsof summary:before{content:"+";width:14px}.kindsof [open]>summary:before{content:"-"}.kindsof .opts{padding-bottom:10px}
 #nav [data-go=wiib],#nav [data-go=ideas]{opacity:.45}
 #vhome:not([data-tab=care]) .say{display:none}
+/* the W and M pages sit in the middle */
+#vwiib h1{text-align:center;padding-left:8px;padding-right:8px}.wsay{text-align:center;font-family:var(--t);font-size:30px;line-height:1;padding:4px 12px 0}#vwiib:not([data-at=home]) .wsay{display:none}
+.wpanel{justify-items:center;text-align:center}.wpanel h2:focus{outline:0}.wup{margin-left:0}.wkey button{justify-content:center}.wpanel .row{justify-content:center;padding-left:0;padding-right:0}
+.wtwo{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;padding:4px 0 14px}.wtwo section{display:grid;justify-items:center;align-content:start;gap:8px}.wtwo .mk{width:44px;height:44px}.wtwo .mk.O{border-width:11px}.wtwo .mk.II{background:linear-gradient(90deg,currentColor 16px,transparent 16px 28px,currentColor 28px)}.wtwo h2{font-size:32px;min-height:1.72em;display:grid;align-items:center}.wtwo p{font-size:19px}
+#videas{text-align:center}.moral{display:block;padding:10px 16px 6px}.moral p{max-width:34ch;margin:10px auto 0;line-height:1.12;text-wrap:balance}#garden{display:block;width:100%;max-width:620px;height:228px;margin:4px auto 10px;cursor:pointer;touch-action:pan-y}
+.ideaf{max-width:560px;margin:auto}.ideaf textarea{text-align:center}#videas>.tabs{justify-content:safe center}#videas .idea{display:block;max-width:620px;margin:auto;padding:18px 16px}#videas .idea p{font-size:22px;line-height:1.1}#videas .idea small{display:block;margin-top:6px}#videas .idea .opts{justify-content:center;align-items:center}
+#videas .vote{display:inline-flex;align-items:center;gap:8px;width:auto;height:44px;padding:0 14px}#videas .reply{border:0;padding:0;font-size:20px!important}#videas .empty{justify-items:center}.state.In{background:color-mix(in srgb,var(--i) 25%,transparent)}
+.lit{animation:lit 1.6s steps(8)}@keyframes lit{0%,30%{background:var(--i);color:var(--g)}}
+.fd.dot .mk{width:12px;height:12px}.fd.dot .mk.O{border-width:3px}.fd.dot .mk.II{background:linear-gradient(90deg,currentColor 4.5px,transparent 4.5px 7.5px,currentColor 7.5px)}.wstage{height:clamp(360px,56vh,500px)}
