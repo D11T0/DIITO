@@ -1,4 +1,4 @@
-/* MORAL MANUFACTURIING's garden. A new suggestion is a caterpillar, one MOZOW is working on hangs in a cocoon, and a fulfilled one flies.
+/* MORAL METAMORPHOSIS's garden. A new suggestion is a caterpillar, one MOZOW is working on hangs in a cocoon, and a fulfilled one flies.
    Each is in the color of whoever suggested it. Drawn in big pixels, PX to a cell; the list under it says the same in words. */
 const Garden = (() => {
   const PX = 3, still = matchMedia('(prefers-reduced-motion:reduce)').matches, R = Math.random;

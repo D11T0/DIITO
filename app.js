@@ -63,13 +63,15 @@ const acct = (id, name, hex, look, x = {}) => ({ id, name, tag: '', hex, bio: ''
 const HERO_O = { face: 'img/mozow-o.jpg', tag: 'O', forms: ['Photography', 'Comedy', 'Cooking'], bio: 'Minimize pain.', frat: { id: 'moz', br: '' } }, HERO_II = { face: 'img/mozow-ii.jpg', tag: 'II', forms: ['Painting', 'Drawing', 'Animation'], bio: 'Maximize pleasure.', frat: { id: 'moz', br: '' } };
 SAMPLES.push({ ...acct('black', 'MOZOW', '#000000', LOOK_O, HERO_O), sample: true }, { ...acct('white', 'MOZOW', '#FFFFFF', LOOK_II, HERO_II), sample: true });
 const DIITO = { ...acct('diito', 'DIITO', '#000000', Sprite.PLAIN, { face: 'img/diito.png' }), sample: true }; // only ever writes the welcome message
+// what a DIITO can love doing: [the thing in the room it uses, what that looks like, what it says]. Its person picks up to three
+const LIKES = { Painting: ['easel', 'paint', 'Happy accident'], Music: ['guitar', 'strum', 'Encore'], Cooking: ['stove', 'cook', 'Needs salt'], Reading: ['shelf', 'read', 'One more page'], Making: ['desk', 'type', 'Almost done'], Movies: ['tv', 'watch', 'Shh, good part'], Dancing: ['rug', 'danceA', 'Watch this'], Gardening: ['plant', 'water', 'Grow'], Daydreaming: ['window', 'dream', 'Hmm'] };
 const GUEST = acct('guest', 'GUEST', '#111111', Sprite.PLAIN);
 let S = cloud ? { active: '', accounts: [], comments: {} } : { active: 'black', accounts: [acct('black', 'MOZOW', '#000000', LOOK_O, HERO_O), acct('white', 'MOZOW', '#FFFFFF', LOOK_II, HERO_II)], comments: {} };
 const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, str = (v, n) => String(v ?? '').slice(0, n);
 // saved data can be older than the app, or written by somebody else, so every hero is put into shape first
 function norm(a, mine) {
   a = obj(a); const lv = obj(a.look).v || 1, old = lv < 4, plain = lv < 5, b = { ...acct(str(a.id, 40), str(a.name, 14), hexOk(a.hex), Sprite.PLAIN), ...a }; b.name = str(a.name, 14); b.tag = str(a.tag, 8); b.hex = hexOk(a.hex); b.bio = str(a.bio, 120); b.face = str(a.face, 9e5); b.forms = (Array.isArray(a.forms) ? a.forms : []).slice(0, 20).map(f => str(f, 20));
-  for (const k of ['likes', 'saves', 'follows', 'taste']) b[k] = obj(a[k]); b.pet = { ...newPet(), ...obj(a.pet) }; b.frat = a.frat && a.frat.id ? { id: str(a.frat.id, 40), br: str(a.frat.br, 20) } : null;
+  for (const k of ['likes', 'saves', 'follows', 'taste']) b[k] = obj(a[k]); b.pet = { ...newPet(), ...obj(a.pet) }; b.me = { likes: (Array.isArray(obj(a.me).likes) ? a.me.likes : []).filter(k => LIKES[k]).slice(0, 3), owl: !!obj(a.me).owl }; b.frat = a.frat && a.frat.id ? { id: str(a.frat.id, 40), br: str(a.frat.br, 20) } : null;
   if (old) { const L = obj(a.look), P = Sprite.PARTS, one = (k, v, d) => P[k].includes(v) ? v : d; b.look = { ...Sprite.PLAIN, topC: hexOk(L.bodyC || L.suitC || L.topC || '#ffffff').toLowerCase(), top: one('top', L.mark || L.emblem, 'Plain'), cape: one('cape', L.cape, 'None'), capeC: hexOk(L.capeC || '#1c1a22'), mask: one('mask', L.mask, 'None'), maskC: hexOk(L.maskC || '#1c1a22'), prop: one('prop', L.prop, 'None') };
   }
   else { b.look = { ...Sprite.PLAIN }; for (const k in Sprite.PLAIN) if (a.look[k] !== undefined) b.look[k] = k === 'eyeC' ? (/^#[0-9a-f]{6}$/i.test(a.look[k]) ? a.look[k] : '') : /C$|^skin$/.test(k) ? hexOk(a.look[k]) : k === 'v' || Sprite.PARTS[k].includes(a.look[k]) ? a.look[k] : b.look[k]; }
@@ -289,10 +291,18 @@ document.addEventListener('scroll', e => { const v = V[view]; if (e.target !== v
 const thumb = (p, bare) => { const c = hexOk((person(p.by) || {}).hex); return (p.kind === '1D' ? `<div class="lines" style="background:${c};color:${ink(rgb(c))}">${wash(str(p.text, 160))}</div>` : p.kind === '2D' || p.poster ? `<img src="${esc(p.poster || src(p.media))}" alt="">` : `<video src="${esc(src(p.media))}#t=0.1" muted playsinline preload="metadata"></video>`) + (bare || p.kind === '2D' ? '' : `<span>${p.kind}</span>`); };
 let only = ''; // one kind of art, picked by its tag
 let sort = 'top'; // most smileys first whenever the app is opened
+// today's word stands in front of Explore until it is found or the tries run out. One kind of art, opened from a tag, skips it
+const wordTalk = { still, draw: () => { if (view === 'explore') drawExplore(); }, say: m => toast(m), make: () => compose(true),
+  react: k => { twin = { ...twin, anim: { win: 'love', lost: 'low', warm: 'jump', cold: 'dream' }[k], until: performance.now() + (k === 'cold' ? 900 : 1500) }; },
+  ended: (how, n) => { if (!S.accounts.length) return; const id = S.active; mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) { Object.assign(a.pet, now4(a.pet), { at: Date.now() }); a.pet.joy = Math.min(100, a.pet.joy + (how === 'won' ? 40 : 15)); a.pet.points += how === 'won' ? 10 + (6 - n) * 2 : 3; } }); },
+  share: t => { const u = location.origin + location.pathname, all = `${t}\n${u}`; if (navigator.share) navigator.share({ text: all }).catch(() => {}); else (navigator.clipboard ? navigator.clipboard.writeText(all) : Promise.reject()).then(() => toast('Copied. Paste it anywhere.'), () => toast('Copying is blocked here.')); } };
+const locked = () => view === 'explore' && !only && !Word.open();
+document.addEventListener('keydown', e => { if (!locked() || Word.found() || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.key === 'Enter' && e.target.closest && e.target.closest('button') && !e.target.closest('.keys') && !Word.typing()) return; if (Word.press(e.key)) e.preventDefault(); });
 function drawExplore() {
-  const a = acc(), L = (sort === 'top' ? all().map((p, i) => [count(p), i, p]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).map(x => x[2]) : ranked().filter(p => sort === 'you' || a.follows[p.by])).filter(p => !only || names(p).includes(only));
-  V.explore.innerHTML = `<div class="tools"><div class="tabs">${[['top', 'Top'], ['you', 'For you'], ['friends', 'Friends']].map(([k, n]) => `<button data-sort="${k}" aria-pressed="${sort === k}">${n}</button>`).join('')}</div><button class="ic" id="find" aria-label="Search art and people">${I.find}</button><a class="ic" href="https://diito.com.co" target="_blank" rel="noopener" aria-label="DIITO store">${I.shop}</a><button class="ic" data-go="frats" data-n="${waiting()}" aria-label="Frats">${I.crest}</button></div>
-  ${only ? `<div class="onlytop"><h1 class="wide">${esc(only)}</h1><button class="ic" data-kindof="" aria-label="Show every kind of art">${I.x}</button></div>` : ''}${L.length ? `<div class="grid two">${L.map(p => { const n = count(p), w = person(p.by); return `<button data-open="${esc(p.id)}" aria-label="${esc(plain(p.title))}${w ? ` by ${esc(full(w))}` : ''}, ${n} ${n === 1 ? 'smiley' : 'smileys'}">${thumb(p)}${n ? `<em>${I.smile}${n}</em>` : ''}</button>`; }).join('')}</div>` : `<div class="empty"><p>${sort === 'friends' ? 'Follow someone and their art shows up here.' : 'Nothing here yet.'}</p></div>`}`;
+  if (locked()) { const k = document.activeElement && document.activeElement.dataset.key; V.explore.innerHTML = Word.html(wordTalk); twin = { ...twin, look: acc().look, mood: Word.found() ? 'glad' : 'idle' }; if (k) { const b = $(`[data-key="${k}"]`, V.explore); if (b) b.focus({ preventScroll: true }); } return; }
+  const a = acc(), L = (sort === 'top' ? all().map((p, i) => [count(p), i, p]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).map(x => x[2]) : ranked().filter(p => sort !== 'friends' || a.follows[p.by])).filter(p => (!only || names(p).includes(only)) && (sort !== 'word' || p.word === Word.id()));
+  V.explore.innerHTML = `<div class="tools"><div class="tabs">${[['top', 'Top'], ...(Word.found() ? [['word', 'Today']] : []), ['you', 'For you'], ['friends', 'Friends']].map(([k, n]) => `<button data-sort="${k}" aria-pressed="${sort === k}">${n}</button>`).join('')}</div><button class="ic" id="find" aria-label="Search art and people">${I.find}</button><a class="ic" href="https://diito.com.co" target="_blank" rel="noopener" aria-label="DIITO store">${I.shop}</a><button class="ic" data-go="frats" data-n="${waiting()}" aria-label="Frats">${I.crest}</button></div>
+  ${!only && Word.found() ? `<div class="wday"><div><small>Word of the day</small><b class="wide">${Word.today()}</b></div><button class="btn" data-word="make">Make it</button></div>` : ''}${only ? `<div class="onlytop"><h1 class="wide">${esc(only)}</h1><button class="ic" data-kindof="" aria-label="Show every kind of art">${I.x}</button></div>` : ''}${L.length ? `<div class="grid two">${L.map(p => { const n = count(p), w = person(p.by); return `<button data-open="${esc(p.id)}" aria-label="${esc(plain(p.title))}${w ? ` by ${esc(full(w))}` : ''}, ${n} ${n === 1 ? 'smiley' : 'smileys'}">${thumb(p)}${n ? `<em>${I.smile}${n}</em>` : ''}</button>`; }).join('')}</div>` : `<div class="empty"><p>${sort === 'word' ? 'Nobody has made it yet. Go first.' : sort === 'friends' ? 'Follow someone and their art shows up here.' : 'Nothing here yet.'}</p></div>`}`;
 }
 
 /* ---------- profile ---------- */
@@ -305,16 +315,22 @@ function drawYou() {
   const show = tab === 'Saved' ? saved : L.filter(p => tab === 'All' || names(p).includes(tab)), fol = acc().follows[a.id];
   const miss = mine ? [!a.face && 'your mask', !cloud && !S.phone && 'your phone'].filter(Boolean) : [], F = a.frat && fratOf(a.frat.id);
   V.you.innerHTML = `${mine ? `<div class="swap"><div role="group" aria-label="Switch account">${S.accounts.map(c => `<button class="sw" data-acc="${esc(c.id)}" aria-pressed="${c.id === a.id}" aria-label="${esc(full(c))}"><i style="background:${esc(hexOk(c.hex))}"></i></button>`).join('')}<button class="sw" data-act="signup" aria-label="Add a hero identity">${I.plus}</button></div><div>${cloud ? `<button class="ic" data-go="chat" data-n="${newMail()}" aria-label="Messages">${I.chat}</button>` : ''}<button class="ic" data-go="frats" data-n="${waiting()}" aria-label="Frats">${I.crest}</button><button class="ic" data-act="settings" aria-label="Settings">${I.more}</button></div></div>` : `<div class="swap"><button class="ic" data-go="${isFeed(from) ? from : 'explore'}" aria-label="Back" style="margin-left:-10px">${I.back}</button></div>`}
-  <div class="duo"><div class="facebox">${a.face || a.sample ? `<img src="${esc(pic(a))}" alt="${esc(a.name)}">` : `<button class="none" data-act="edit">${I.plus}Mask</button>`}</div><button class="twin" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${mine ? 'Go home with your DIITO' : `Visit ${esc(full(a))} in their room`}"><canvas data-twin></canvas></button></div>
+  <div class="duo">${a.sample ? '' : vitals(a, mine)}<div class="facebox">${a.face || a.sample ? `<img src="${esc(pic(a))}" alt="${esc(a.name)}">` : `<button class="none" data-act="edit">${I.plus}Mask</button>`}</div><button class="twin" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${mine ? 'Go home with your DIITO' : `Visit ${esc(full(a))} in their room`}"><canvas data-twin></canvas></button></div>
   <h1 class="name wide">${esc(full(a))}</h1>
   <div class="meta"><b class="hex"><i style="background:${esc(hexOk(a.hex))}"></i>${esc(a.hex.toUpperCase())}</b>${F ? `<button data-club="${esc(F.id)}">${esc(greek(F))}${a.frat.br ? ` ${esc(a.frat.br)}` : ''}</button>` : ''}${a.sample ? '<span>Sample</span>' : ''}</div>
   ${a.bio ? `<p class="bio">${wash(a.bio)}</p>` : ''}
   ${a.banned ? '<div class="todo">Closed after three pieces of AI art. A person should look at it before that is final.</div>' : miss.length ? `<button class="todo" data-act="edit"><span>Add ${miss.join(' and ')}</span><b>Finish</b></button>` : ''}
   <div class="row">${mine ? `<button class="btn" data-act="home">Room</button><button class="btn line" data-act="edit">Edit</button>` : `<button class="btn ${fol ? 'line' : ''}" data-follow="${esc(a.id)}">${fol ? 'Following' : 'Follow'}</button>${cloud && !a.sample ? `<button class="btn line" data-dm="${esc(a.id)}">Message</button>` : ''}`}</div>
   ${L.length || saved.length ? `<div class="tabs">${tabs.map(t => `<button data-tab="${esc(t)}" aria-pressed="${t === tab}">${esc(t)}</button>`).join('')}</div>` : ''}
-  ${show.length ? `<div class="grid">${show.map((p, i) => `<div class="cell"><button data-open="${esc(p.id)}" style="animation-delay:${i * 40}ms" aria-label="${esc(plain(p.title))}">${thumb(p)}</button>${mine && yours(p) ? `<button class="ed" data-more="${esc(p.id)}" aria-label="Edit or delete ${esc(plain(p.title))}">${I.pen}</button>` : ''}</div>`).join('')}</div>` : `<div class="empty"><button class="btn line" data-act="compose">First post</button></div>`}`;
-  fit(); V.you.scrollTop = 0; twin = { look: a.look, until: still ? 0 : performance.now() + 2200, anim: 'wave', mood: mine ? mood(a.pet) : 'idle' };
+  ${show.length ? `<div class="grid">${show.map((p, i) => `<div class="cell"><button data-open="${esc(p.id)}" style="animation-delay:${i * 40}ms" aria-label="${esc(plain(p.title))}">${thumb(p)}</button>${mine && yours(p) ? `<button class="ed" data-more="${esc(p.id)}" aria-label="Edit or delete ${esc(plain(p.title))}">${I.pen}</button>` : ''}</div>`).join('')}</div>` : `<div class="empty">${mine ? '<button class="btn line" data-act="compose">First post</button>' : '<p>Nothing posted yet.</p>'}</div>`}`;
+  fit(); V.you.scrollTop = 0; twin = { look: a.look, until: still ? 0 : performance.now() + 2200, anim: 'wave', mood: a.sample ? 'idle' : mood(a.pet) };
 }
+// how somebody's DIITO is doing, for everyone to see
+function vitals(a, mine) {
+  const n = now4(a.pet), v = Object.values(n), low = Math.min(...v), avg = v.reduce((x, y) => x + y) / 4, w = low < 25 ? 'Needs love' : avg > 72 ? 'Thriving' : 'Doing fine';
+  return `<button class="vitals" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${esc(full(a))}'s DIITO: ${w}. ${Object.keys(CARE).map(k => `${VITAL[k]} ${Math.round(n[k])} percent`).join(', ')}"><b class="wide">${w}</b><span>${Object.keys(CARE).map(k => `<i class="${n[k] < 25 ? 'bad' : ''}">${I[k]}<u>${[0, 1, 2, 3].map(q => `<s class="${n[k] > q * 25 + 5 ? 'on' : ''}"></s>`).join('')}</u></i>`).join('')}</span></button>`;
+}
+const VITAL = { food: 'Food', clean: 'Clean', rest: 'Rest', joy: 'Joy' };
 let twin = {};
 function fit() { const h = $('.name', V.you); if (!h) return; h.style.fontSize = '100px'; const r = document.createRange(); r.selectNodeContents(h); const w = r.getBoundingClientRect().width; if (w) h.style.fontSize = Math.min(130, 100 * (h.clientWidth - 34) / w) + 'px'; }
 document.fonts && document.fonts.addEventListener('loadingdone', () => view === 'you' && fit());
@@ -323,7 +339,7 @@ document.fonts && document.fonts.addEventListener('loadingdone', () => view === 
 const RATE = { food: 5, clean: 3, rest: 4, joy: 4 }; // points lost per hour
 const CARE = { food: ['Feed', 45, 'eat', ['stove', 'table']], clean: ['Wash', 60, 'wash', ['tub']], rest: ['Nap', 50, 'sleep', ['bed', 'sofa']], joy: ['Play', 40, 'danceA', ['rug', 'guitar']] };
 const now4 = p => Object.fromEntries(Object.keys(RATE).map(k => [k, Math.max(0, Math.min(100, p[k] - (Date.now() - p.at) / 36e5 * RATE[k]))]));
-const mood = p => Object.values(now4(p)).some(v => v < 25) ? 'low' : 'idle';
+const mood = p => { const v = Object.values(now4(p)); return v.some(q => q < 25) ? 'low' : v.every(q => q > 60) ? 'glad' : 'idle'; };
 const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 let act = null, pos = { x: 1.1, z: 1, y: 0 }, target = null, dir = 0, idleT = 0, sel = -1, drag = null, undo = [];
 function line() {
@@ -335,7 +351,20 @@ function line() {
 // you can visit anybody's room, but only your own can be rearranged
 let guest = null, stunt = null, turnNo = 0, fall = 0;
 const host = () => guest && person(guest) || acc(), tabNow = () => guest ? 'visit' : homeTab;
-function enter(id) { guest = id && !S.accounts.some(a => a.id === id) ? id : null; pos = { x: 1.1, z: 1, y: 0 }; target = stunt = drag = null; fall = 0; dir = 0; sel = -1; idleT = performance.now() + 5000; clearTimeout(enter.t); if (guest) { turnNo = Math.floor(Math.random() * STUNTS.length); enter.t = setTimeout(() => view === 'home' && guest === id && perform(), 900); } }
+// left alone, it does what its person loves with the things in the room, and sleeps when they do
+let doing = null;
+const OFTEN = { Painting: /paint|draw|illus|comic|digital|pixel|graffiti/i, Music: /music|rap|lyric|beat|dj|spoken/i, Cooking: /cook|bak|recipe/i, Reading: /poet|stor|essay|haiku|quote|letter|journal|philos/i, Making: /sculpt|ceram|wood|model|game|print|craft|design|anim/i, Movies: /film|comedy|skit|doc|vlog/i, Dancing: /danc|perform|circus|skat/i, Gardening: /garden|flower|photo/i };
+const likesOf = a => { const L = obj(a.me).likes || []; return L.length ? L : Object.keys(OFTEN).filter(k => (a.forms || []).some(f => OFTEN[k].test(f))).slice(0, 3); };
+const asleep = a => { const h = new Date().getHours(); return obj(a.me).owl ? h >= 3 && h < 11 : h >= 23 || h < 7; };
+const face = it => { const dx = it.x - pos.x, dz = it.z - pos.z; return (Math.round(Math.atan2(dx - dz, dx + dz) / (Math.PI / 4)) + 8) % 8; };
+const spot = it => Room.KINDS[it.k][3] ? it.r % 2 ? { x: -1.2, z: Math.min(1.8, it.z) } : { x: Math.min(1.8, it.x), z: -1.2 } : it.k === 'rug' ? { x: it.x, z: it.z } : front(it);
+function pastime() {
+  const a = host(), has = k => a.room.items.find(i => i.k === k); if (asleep(a) && !pastime.up) { const it = has('bed') || has('sofa'); if (it) return { it, anim: 'sleep', lie: 1, y: it.k === 'bed' ? .5 : .42, long: 1, say: 'Shh' }; }
+  const L = likesOf(a), can = Object.keys(LIKES).filter(k => has(LIKES[k][0])), mine = L.filter(k => can.includes(k)), pool = mine.length && Math.random() < .8 ? mine : can; if (!pool.length || Math.random() < .3) return null;
+  const k = pool[Math.floor(Math.random() * pool.length)], [q, anim, say] = LIKES[k]; return { it: has(q), anim, say };
+}
+function rouse() { if (!doing) return; if (doing.lie && doing.on) { Object.assign(pos, front(doing.it)); pastime.up = 1; } if (doing.on) pos.y = 0; doing = null; }
+function enter(id) { doing = null; pastime.up = 0; guest = id && !S.accounts.some(a => a.id === id) ? id : null; pos = { x: 1.1, z: 1, y: 0 }; target = stunt = drag = null; fall = 0; dir = 0; sel = -1; idleT = performance.now() + 5000; clearTimeout(enter.t); if (guest) { turnNo = Math.floor(Math.random() * STUNTS.length); enter.t = setTimeout(() => view === 'home' && guest === id && perform(), 900); } }
 // what the little person does when you tap it: name, seconds, word, and what changes while it lasts (u runs from 0 to 1)
 const STUNTS = [
   ['spin', 1.5, 'Wheee', u => ({ anim: 'jump', dir: Math.floor(u * 20) % 8 })],
@@ -343,25 +372,31 @@ const STUNTS = [
   ['puff', 2, 'Pop', u => ({ anim: 'idle', scale: u < .75 ? 1 + u * 1.1 + Math.sin(u * 50) * .04 : u < .8 ? .5 : .5 + (u - .8) * 2.5 })],
   ['boo', 1.7, 'Boo', u => ({ anim: 'claws', scale: 1 + Math.abs(Math.sin(u * 12)) * .25 })],
   ['moon', 2.6, 'Smooth', u => { const o = Math.sin(u * Math.PI * 2) * .8; return { anim: 'walk', dir: u < .25 || u > .75 ? 6 : 2, dx: o, dz: -o }; }],
+  ['wave', 1.6, 'Hi', () => ({ anim: 'wave' })],
+  ['wheel', 1.5, 'Look', u => { const o = Math.sin(u * Math.PI) * 1.1; return { anim: 'danceA', roll: -u * Math.PI * 4, dx: o, dz: -o }; }],
 ];
+// hold a finger on it and it gets a hug
+const HUG = ['hug', 2.4, 'Aww', () => ({ anim: 'love' })]; let hugged = 0;
+function hug() { if (stunt || (act && !guest)) return; rouse(); target = null; dir = 0; stunt = { s: HUG, at: performance.now() }; speak('Aww'); if (guest || Date.now() - hugged < 60000 || !S.accounts.length) return; hugged = Date.now(); const id = S.active; mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) { Object.assign(a.pet, now4(a.pet), { at: Date.now() }); a.pet.joy = Math.min(100, a.pet.joy + 8); } }); if (homeTab === 'care') pane(); }
 function speak(w) { const e = $('.say'); if (!e) return; e.textContent = w; clearTimeout(speak.t); speak.t = setTimeout(() => { const q = $('.say'); if (q) q.textContent = guest ? full(host()) : line(); }, 1900); }
-function perform() { if (stunt || (act && !guest)) return; const s = STUNTS[turnNo++ % STUNTS.length]; target = null; dir = 0; stunt = { s, at: performance.now() }; speak(s[2]); }
+function perform() { if (stunt || (act && !guest)) return; rouse(); const s = STUNTS[turnNo++ % STUNTS.length]; target = null; dir = 0; stunt = { s, at: performance.now() }; speak(s[2]); }
 function drawHome() {
   if (guest) {
     const a = person(guest); if (!a) return go('explore');
-    V.home.dataset.tab = guest ? 'care' : homeTab; V.home.innerHTML = `<div class="roomwrap"><canvas data-room role="img" aria-label="${esc(full(a))} in their room"></canvas><p class="say">${esc(full(a))}</p><button class="ic back" data-who="${esc(a.id)}" aria-label="Back to profile">${I.x}</button></div><div class="panel"><div class="row"><button class="btn" data-act="trick">Do a trick</button></div><p class="note">Tap the character for a trick, or drag it to pick it up.</p></div>`; return;
+    V.home.dataset.tab = guest ? 'care' : homeTab; V.home.innerHTML = `<div class="roomwrap"><canvas data-room role="img" aria-label="${esc(full(a))} in their room"></canvas><p class="say">${esc(full(a))}</p><button class="ic back" data-who="${esc(a.id)}" aria-label="Back to profile">${I.x}</button></div><div class="panel"><div class="row"><button class="btn" data-act="trick">Do a trick</button></div><p class="note">Tap for a trick, hold for a hug, drag to carry.</p></div>`; return;
   }
   const a = acc();
-  V.home.dataset.tab = guest ? 'care' : homeTab; V.home.innerHTML = `<div class="roomwrap"><canvas data-room role="img" aria-label="Your DIITO in its room"></canvas><p class="say">${esc(line())}</p><button class="ic back" data-go="you" aria-label="Back to profile">${I.x}</button></div><div class="panel"><div class="seg"><button data-home="care" aria-pressed="${homeTab === 'care'}">Care</button><button data-home="dress" aria-pressed="${homeTab === 'dress'}">Costume</button><button data-home="room" aria-pressed="${homeTab === 'room'}">Room</button><span id="pts"></span></div><div id="pane"></div></div>`;
+  V.home.dataset.tab = guest ? 'care' : homeTab; V.home.innerHTML = `<div class="roomwrap"><canvas data-room role="img" aria-label="Your DIITO in its room"></canvas><p class="say">${esc(line())}</p><button class="ic back" data-go="you" aria-label="Back to profile">${I.x}</button></div><div class="panel"><div class="seg"><button data-home="care" aria-pressed="${homeTab === 'care'}">Care</button><button data-home="me" aria-pressed="${homeTab === 'me'}">You</button><button data-home="dress" aria-pressed="${homeTab === 'dress'}">Costume</button><button data-home="room" aria-pressed="${homeTab === 'room'}">Room</button><span id="pts"></span></div><div id="pane"></div></div>`;
   pane();
 }
 function pane() {
   const a = acc(), P = a.pet; $('#pts').textContent = `${P.points}${P.streak > 1 ? ` / ${P.streak} days` : ' points'}`;
   if (homeTab === 'care') { const n = now4(P); $('#pane').innerHTML = `<div class="care">${Object.keys(CARE).map(k => `<button data-care="${k}" ${act ? 'disabled' : ''} aria-label="${CARE[k][0]}, ${Math.round(n[k])} percent"><i style="--v:${n[k]}"></i>${I[k]}</button>`).join('')}</div>`; return; }
+  if (homeTab === 'me') { const M = obj(a.me), L = M.likes || []; $('#pane').innerHTML = `<div class="dress self"><p>What do you love? Pick three.</p><div class="opts">${Object.keys(LIKES).map(k => `<button data-love="${k}" aria-pressed="${L.includes(k)}">${k}</button>`).join('')}</div><p>When are you up?</p><div class="opts"><button data-owl="" aria-pressed="${!M.owl}">Early bird</button><button data-owl="1" aria-pressed="${!!M.owl}">Night owl</button></div><p class="note">Your DIITO does these by itself and sleeps when you do.</p></div>`; return; }
   if (homeTab === 'room') {
     const it = a.room.items[sel], K = Room.KINDS; $('#pane').innerHTML = `<div class="dress"><div class="tabs">${it ? `<button data-ract="turn" >Turn</button><label class="lab">Color<input type="color" id="itemc" value="${esc(it.c)}"></label><button data-ract="remove">Remove</button><button data-ract="done">Done</button>` : `<label class="lab">Wall<input type="color" id="wallc" value="${esc(a.room.wall || '#8a8a96')}"></label><label class="lab">Floor<input type="color" id="floorc" value="${esc(a.room.floor || '#9a8f84')}"></label><button data-ract="undo" ${undo.length ? '' : 'disabled'}>Undo</button>`}</div>${sample ? '<label class="btn line shot">Copy my real room<input type="file" id="roomshot" accept="image/png,image/jpeg,image/webp"></label>' : ''}<div class="opts">${Object.keys(K).map(k => `<button data-add="${k}">+ ${K[k][0]}</button>`).join('')}</div></div>`; return;
   }
-  const G = { hair: ['Hair', 'hairC'], face: ['Face'], eyes: ['Eyes', 'eyeC'], skin: ['Skin', 'skin'], top: ['Top', 'topC'], neck: ['Neck'], legs: ['Legs', 'legsC'], cape: ['Cape', 'capeC'], mask: ['Mask', 'maskC'], prop: ['Tool'] }; if (!G[dressTab]) dressTab = 'hair';
+  const G = { hair: ['Hair', 'hairC'], hat: ['Hat', 'hatC'], face: ['Face'], eyes: ['Eyes', 'eyeC'], skin: ['Skin', 'skin'], top: ['Top', 'topC'], neck: ['Neck'], legs: ['Legs', 'legsC'], cape: ['Cape', 'capeC'], mask: ['Mask', 'maskC'], prop: ['Tool'], pal: ['Friend', 'palC'] }; if (!G[dressTab]) dressTab = 'hair';
   const L = { ...Sprite.PLAIN, ...a.look }, ck = L[dressTab] === 'None' ? '' : G[dressTab][1], C = { skin: ['#ffffff', '#f3d3b8', '#e6b088', '#c98d5e', '#8a5638', '#5a3524'], hair: ['#1c1a22', '#ffffff', '#3a2418', '#a8442a', '#f5c518', '#c9c4bd'], eyes: ['#000000', '#ffffff', '#5a3524', '#2f8f5b', '#2266d6', '#e8542f'] }[dressTab] || ['#121216', '#ffffff', '#e8542f', '#f5c518', '#2f8f5b', '#2266d6'];
   const opt = Sprite.PARTS[dressTab] || [], top = $('#pane .tabs') ? $('#pane .tabs').scrollLeft : 0;
   $('#pane').innerHTML = `<div class="dress"><div class="tabs">${Object.keys(G).map(k => `<button data-dress="${k}" aria-pressed="${k === dressTab}">${G[k][0]}</button>`).join('')}</div>${opt.length ? `<div class="opts">${opt.map(o => { const need = Sprite.LOCKS[dressTab + ':' + o] || 0, lock = P.points < need && L[dressTab] !== o; return `<button data-wear="${o}" aria-pressed="${L[dressTab] === o}" ${lock ? 'disabled' : ''}>${o}${lock ? ` ${need}` : ''}</button>`; }).join('')}</div>` : ''}${ck ? `<div class="dots" role="group" aria-label="Color">${C.map(c => `<button data-paint="${c}" aria-pressed="${L[ck].toLowerCase() === c}" aria-label="${c}"><i style="background:${c}"></i></button>`).join('')}<label aria-label="Any color"><i class="any"></i><input type="color" id="anyc" data-k="${ck}" value="${esc(L[ck] || '#000000')}"></label></div>` : ''}</div>`;
@@ -373,7 +408,7 @@ const front = it => { const d = it.k === 'bed' ? 1.9 : 1.5, on = it.x < it.z; re
 function care(k) {
   if (act || stunt) return; const c = CARE[k], n = now4(acc().pet); if (n[k] > 95) return toast({ food: 'Too full to eat right now.', clean: 'Already spotless.', rest: 'Wide awake.', joy: 'Played out for now.' }[k]);
   const it = c[3].map(q => acc().room.items.find(i => i.k === q)).find(Boolean), lie = it && k === 'rest', to = !it ? { ...pos } : lie ? { x: it.x, z: it.z } : it.k === 'rug' ? { x: it.x, z: it.z } : front(it), d = Math.hypot(to.x - pos.x, to.z - pos.z);
-  act = { k, lie, it, y: lie ? (it.k === 'bed' ? .5 : .42) : 0 }; target = to; pos.y = 0; $('.say').textContent = line(); pane();
+  rouse(); act = { k, lie, it, y: lie ? (it.k === 'bed' ? .5 : .42) : 0 }; target = to; pos.y = 0; $('.say').textContent = line(); pane();
   setTimeout(() => {
     const id = S.active, gain = Math.max(1, Math.round(Math.min(c[1], 100 - n[k]) / 10));
     mutate(s => { const a = s.accounts.find(q => q.id === id); if (!a) return; const p = a.pet, v = now4(p); Object.assign(p, v, { at: Date.now() }); p[k] = Math.min(100, v[k] + c[1]); if (k === 'joy') p.rest = Math.max(0, p.rest - 6); if (k === 'food') p.clean = Math.max(0, p.clean - 4); p.points += gain;
@@ -388,9 +423,9 @@ function care(k) {
 let lastF = 0;
 const roomO = () => { const a = host(); return { look: a.look, hex: ground(), room: a.room, sel: tabNow() === 'room' ? sel : -1 }; };
 function wander(ms, dt) { // it lives in there: strolls, stops, looks about
-  const busy = guest ? null : act; if (drag && drag.up) return; if (pos.y > 0 && !(busy && busy.on)) { fall -= 14 * dt; pos.y += fall * dt; if (pos.y <= 0) { pos.y = fall < -2.5 ? .01 : 0; fall = pos.y ? -fall * .45 : 0; } return; } if (stunt) return;
-  if (target) { const dx = target.x - pos.x, dz = target.z - pos.z, d = Math.hypot(dx, dz), st = 2 * dt; dir = d > .02 ? (Math.round(Math.atan2(dx - dz, dx + dz) / (Math.PI / 4)) + 8) % 8 : dir; if (d <= st) { pos.x = target.x; pos.z = target.z; target = null; dir = 0; idleT = ms + 2500 + Math.random() * 4500; if (busy) { busy.on = 1; pos.y = busy.y; } } else { pos.x += dx / d * st; pos.z += dz / d * st; } }
-  else if (busy) busy.on = 1; else if (!still && tabNow() !== 'dress' && ms > idleT && (guest || mood(acc().pet) !== 'low')) { if (!idleT) idleT = ms + 2500; else target = { x: .3 + Math.random() * 1.7, z: .1 + Math.random() * 1.9 }; }
+  const busy = guest ? null : act; if (drag && drag.up) return; if (doing && (busy || (tabNow() !== 'care' && tabNow() !== 'me' && !guest))) rouse(); if (doing && doing.on && !stunt) { if (ms > doing.until && !(doing.long && asleep(host()))) rouse(); idleT = ms + 2500; return; } if (pos.y > 0 && !(busy && busy.on)) { fall -= 14 * dt; pos.y += fall * dt; if (pos.y <= 0) { pos.y = fall < -2.5 ? .01 : 0; fall = pos.y ? -fall * .45 : 0; } return; } if (stunt) return;
+  if (target) { const dx = target.x - pos.x, dz = target.z - pos.z, d = Math.hypot(dx, dz), st = 2 * dt; dir = d > .02 ? (Math.round(Math.atan2(dx - dz, dx + dz) / (Math.PI / 4)) + 8) % 8 : dir; if (d <= st) { pos.x = target.x; pos.z = target.z; target = null; dir = 0; idleT = ms + 2500 + Math.random() * 4500; if (busy) { busy.on = 1; pos.y = busy.y; } else if (doing) { doing.on = 1; doing.until = ms + 7000 + Math.random() * 6000; if (doing.lie) { Object.assign(pos, { x: doing.it.x, z: doing.it.z, y: doing.y }); } else dir = /strum|read|danceA/.test(doing.anim) ? 0 : face(doing.it); speak(doing.say); } } else { pos.x += dx / d * st; pos.z += dz / d * st; } }
+  else if (busy) busy.on = 1; else if (!still && tabNow() !== 'dress' && ms > idleT && (guest || mood(acc().pet) !== 'low')) { if (!idleT) idleT = ms + 2500; else if (tabNow() !== 'room' && (doing = pastime())) target = doing.lie ? front(doing.it) : spot(doing.it); else target = { x: .3 + Math.random() * 1.7, z: .1 + Math.random() * 1.9 }; }
 }
 function tick(ms) {
   requestAnimationFrame(tick); if (ms - lastF < (still ? 1000 : 30) || document.hidden) return; const dt = Math.min(.1, (ms - lastF) / 1000); lastF = ms; const t = still ? 1 : ms / 1000;
@@ -399,25 +434,27 @@ function tick(ms) {
     if ('twin' in cv.dataset || 'hero' in cv.dataset) { if (cv.width !== Sprite.N) cv.width = cv.height = Sprite.N; const c = cv.getContext('2d'), h = cv.dataset.hero, rim = cv._rim ??= getComputedStyle(cv).color === 'rgb(255, 255, 255)'; c.clearRect(0, 0, Sprite.N, Sprite.N); const p = h && person(h); c.drawImage(h ? Sprite.draw(p ? p.look : Sprite.PLAIN, 'idle', t + h.length + h.charCodeAt(h.length - 1), 0, rim) : Sprite.draw(twin.look, ms < twin.until ? twin.anim : twin.mood, t, 0, rim), 0, 0); continue; }
     const s = Math.min(r.width / Room.SPAN[0], r.height / Room.SPAN[1]) / Room.UNIT, w = Math.round(r.width / s), h = Math.round(r.height / s); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } // the whole cube always fits
     wander(ms, dt); const busy = guest ? null : act, up = drag && drag.up, u = stunt ? (ms - stunt.at) / 1000 / stunt.s[1] : 0; if (u >= 1) { stunt = null; idleT = ms + 3000; }
-    const anim = up ? 'danceA' : busy && busy.on ? CARE[busy.k][2] : target ? 'walk' : pos.y > 0 ? 'jump' : guest ? 'idle' : mood(acc().pet), T = stunt ? stunt.s[3](Math.max(0, u)) : {};
-    Room.draw(cv, { ...roomO(), anim, dir, x: pos.x, y: pos.y, z: pos.z, air: up || (pos.y > 0 && !(busy && busy.on)), ...T, ...(T.dx ? { x: pos.x + T.dx, z: pos.z + T.dz } : {}) }, t);
+    const anim = up ? 'danceA' : busy && busy.on ? CARE[busy.k][2] : target ? 'walk' : doing && doing.on ? doing.anim : pos.y > 0 ? 'jump' : guest && host().sample ? 'idle' : mood(host().pet), T = stunt ? stunt.s[3](Math.max(0, u)) : {};
+    Room.draw(cv, { ...roomO(), anim, dir, x: pos.x, y: pos.y, z: pos.z, air: up || (pos.y > 0 && !(busy && busy.on) && !(doing && doing.on)), ...T, ...(T.dx ? { x: pos.x + T.dx, z: pos.z + T.dz } : {}) }, t);
   }
 }
+// its eyes follow a finger that comes close
+document.addEventListener('pointermove', e => { const c = $$('canvas[data-twin],canvas[data-room]').find(q => q.offsetParent); if (!c) return; const r = c.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2; Sprite.look(Math.abs(x) < r.width * .08 ? 0 : Math.sign(x)); clearTimeout(Sprite.t); Sprite.t = setTimeout(() => Sprite.look(null), 1500); }, { passive: true });
 const setRoom = (fn, keep) => { const id = S.active, was = clone(acc().room); if (!keep) undo.push(was); if (undo.length > 30) undo.shift(); mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) fn(a.room); }); };
 V.home.addEventListener('pointerdown', e => {
-  const cv = e.target.closest('.roomwrap') && !e.target.closest('button') && $('[data-room]'); if (!cv) return; if (tabNow() !== 'room') { drag = { tap: 1, me: !(act && !guest) && !stunt && Room.hit(cv, e), x: e.clientX, y: e.clientY }; if (drag.me) cv.setPointerCapture(e.pointerId); return; }
+  const cv = e.target.closest('.roomwrap') && !e.target.closest('button') && $('[data-room]'); if (!cv) return; if (tabNow() !== 'room') { drag = { tap: 1, me: !(act && !guest) && !stunt && Room.hit(cv, e), x: e.clientX, y: e.clientY }; if (drag.me) { cv.setPointerCapture(e.pointerId); const d = drag; setTimeout(() => { if (drag === d && !d.up) { d.hug = 1; hug(); } }, 480); } return; }
   const i = Room.pick(cv, e); if (i !== sel) { sel = i; pane(); } if (i < 0) return; const it = acc().room.items[i], w = Room.KINDS[it.k][3], f = Room.floor(cv, e, w); if (!f) return; drag = { i, w, r: f.r, ox: it.x - f.x, oz: it.z - f.z, was: clone(acc().room), it: { ...it } }; cv.setPointerCapture(e.pointerId);
 });
 V.home.addEventListener('pointermove', e => {
   if (drag && drag.me) { // carried around by the scruff
-    if (!drag.up && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return; if (!drag.up) { drag.up = 1; target = null; dir = 0; speak('Hey'); }
+    if (drag.hug) return; if (!drag.up && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return; if (!drag.up) { rouse(); drag.up = 1; target = null; dir = 0; speak('Hey'); }
     const r = $('[data-room]').getBoundingClientRect(), f = Room.floor($('[data-room]'), { clientX: e.clientX, clientY: e.clientY + r.width * .2 }); if (f) pos = { x: Math.max(-1.9, Math.min(2.2, f.x)), z: Math.max(-1.9, Math.min(2.2, f.z)), y: 1.1 }; return;
   }
   if (!drag || drag.tap) return; const f = Room.floor($('[data-room]'), e, drag.w); if (!f) return; const q = v => Math.round(Math.max(-2.3, Math.min(2.3, v)) * 10) / 10, it = acc().room.items[drag.i];
   if (drag.w && f.r !== drag.r) { drag.r = drag.it.r = it.r = f.r; drag.ox = drag.oz = 0; } it.x = drag.it.x = q(f.x + drag.ox); it.z = drag.it.z = q(f.z + drag.oz); drag.moved = 1;
 });
 for (const n of ['pointerup', 'pointercancel']) V.home.addEventListener(n, e => {
-  if (!drag) return; const d = drag; drag = null; if (d.up) { fall = 0; speak('Boing'); return; } if (d.tap) { if ((act && !guest) || stunt || n !== 'pointerup') return; if (d.me) return perform(); const f = Room.floor($('[data-room]'), e); if (f && Math.max(Math.abs(f.x), Math.abs(f.z)) <= 2.8) target = { x: Math.max(-1.9, Math.min(2.1, f.x)), z: Math.max(-1.9, Math.min(2.1, f.z)) }; return; }
+  if (!drag) return; const d = drag; drag = null; if (d.hug) return; if (d.up) { fall = 0; speak('Boing'); return; } if (d.tap) { if ((act && !guest) || stunt || n !== 'pointerup') return; if (d.me) return perform(); rouse(); const f = Room.floor($('[data-room]'), e); if (f && Math.max(Math.abs(f.x), Math.abs(f.z)) <= 2.8) target = { x: Math.max(-1.9, Math.min(2.1, f.x)), z: Math.max(-1.9, Math.min(2.1, f.z)) }; return; }
   if (d.moved) { undo.push(d.was); const { i, it } = d; setRoom(r => { if (r.items[i]) Object.assign(r.items[i], { x: it.x, z: it.z, r: it.r }); }, true); pane(); }
 });
 async function copyRoom(f) {
@@ -514,13 +551,13 @@ async function saveProfile(id) {
 
 /* posting */
 let file = null;
-function compose() {
+function compose(forWord) {
   if (cloud && !cloud.user) return join(); if (!S.accounts.length) return profile(); const a = acc(); if (a.banned) return toast('This account is closed, so it cannot post.');
   if (!a.face || (!cloud && !S.phone)) { profile(a); return err('Finish your hero first. Then you can post.'); }
   file = null; picked = new Set(); kind = KINDS.includes(view.toUpperCase()) ? view.toUpperCase() : kind; open('Post', `<form data-form-post novalidate><div class="seg four" role="group" aria-label="What are you posting?">${KINDS.map(k => `<button type="button" class="wide" data-dim="${k}">${k}</button>`).join('')}</div><div id="work"></div>
   <p class="note" id="where"></p>
   <label class="f"><span id="ptn">Title</span><input id="ptitle" data-d maxlength="60" autocomplete="off"></label><div id="pform"></div>
-  ${boss ? '<label class="f" id="shopf"><span>Print link</span><input id="pshop" data-d inputmode="url" autocomplete="off" placeholder="diito.com.co/products/..."><small>Optional. Adds a Buy print button.</small></label>' : ''}<label class="tick"><input type="checkbox" id="own"><span>I made this myself, without AI.</span></label><p class="note">AI art is taken down. Three times closes the account.</p>
+  ${boss ? '<label class="f" id="shopf"><span>Print link</span><input id="pshop" data-d inputmode="url" autocomplete="off" placeholder="diito.com.co/products/..."><small>Optional. Adds a Buy print button.</small></label>' : ''}${Word.found() ? `<label class="tick"><input type="checkbox" id="forword" ${forWord === true ? 'checked' : ''}><span>This is for today's word, ${Word.today()}</span></label>` : ''}<label class="tick"><input type="checkbox" id="own"><span>I made this myself, without AI.</span></label><p class="note">AI art is taken down. Three times closes the account.</p>
   <p class="note">${RULES}</p><p class="err" role="alert"></p><button class="btn">Post</button></form>`); dim(kind);
 }
 let kind = '2D';
@@ -544,7 +581,7 @@ async function marks(f) { // labels that AI tools leave inside a file
 }
 async function frames(f) { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(f); await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 12000); }); const out = []; for (const k of [.15, .5, .85]) { await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 3000); v.currentTime = (isFinite(v.duration) ? v.duration : 1) * k; }); const c = document.createElement('canvas'), s = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)); c.width = v.videoWidth * s; c.height = v.videoHeight * s; c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); out.push(await new Promise(r => c.toBlob(r, 'image/jpeg', .85))); } URL.revokeObjectURL(v.src); return out; }
 async function post() {
-  const f = file, tags = chosen(kind), fm = (tags[0] || '').slice(3), by = S.active, k = kind, text = k === '1D' ? $('#ptext').value.trim() : '', title = $('#ptitle').value.trim() || lineTitle(text); if (k === '1D' ? !text : !f) return err(k === '1D' ? 'Write something first.' : 'Choose a picture or a video first.'); if (!title) return err('Give it a title.'); if (!tags.length || tags[0].slice(0, 2) !== k) return err(`Pick at least one kind of art under ${k}.`); if (!$('#own').checked) return err('Tick the box to say you made it yourself.');
+  const f = file, day = $('#forword') && $('#forword').checked ? Word.id() : 0, tags = chosen(kind), fm = (tags[0] || '').slice(3), by = S.active, k = kind, text = k === '1D' ? $('#ptext').value.trim() : '', title = $('#ptitle').value.trim() || lineTitle(text); if (k === '1D' ? !text : !f) return err(k === '1D' ? 'Write something first.' : 'Choose a picture or a video first.'); if (!title) return err('Give it a title.'); if (!tags.length || tags[0].slice(0, 2) !== k) return err(`Pick at least one kind of art under ${k}.`); if (!$('#own').checked) return err('Tick the box to say you made it yourself.');
   const link = boss && k === '2D' ? $('#pshop').value.trim() : '', shop = link && printLink(link); if (link && !shop) return err('A print link looks like diito.com.co/products/wisdom');
   const vid = k === '3D' || k === '4D', b = $('form .btn:last-child', sheet); b.disabled = true; err('');
   const say = m => { $('#where') && ($('#where').innerHTML = esc(m) + '<div class="scan" style="margin-top:8px"></div>'); }; if (f) say('Looking for AI labels in the file');
@@ -555,7 +592,7 @@ async function post() {
       if (r) { ai = r.verdict === 'ai' && r.confidence >= .85; check = r.verdict === 'human' ? 'passed' : 'review'; reason = String(r.reason || '').slice(0, 240); }
     }
     if (ai) { let n = 0; mutate(s => { const a = s.accounts.find(q => q.id === by); if (a) { a.strikes++; a.banned = a.strikes >= 3; } }); n = S.accounts.find(q => q.id === by).strikes; file = null; drafts = {}; open(n >= 3 ? 'Account closed' : 'Taken down', `<div class="empty" style="padding:0"><p>${esc(reason)}</p><p><b>${n >= 3 ? 'That was the third time, so this account can no longer post.' : `That is ${n} of 3. At 3 the account closes.`}</b></p><p class="note">The check can be wrong. If you made this by hand, it should go to a person to decide.</p><button class="btn" data-close>Close</button></div>`); return; }
-    say('Hanging it up'); const p = { by, kind: k, form: fm, tags, title, ...(f && f.len ? { len: f.len } : {}), ...(f ? { media: await keep(blob) } : { text }), at: Date.now(), check, ...(shop ? { shop } : {}) };
+    say('Hanging it up'); const p = { by, kind: k, form: fm, tags, title, ...(f && f.len ? { len: f.len } : {}), ...(f ? { media: await keep(blob) } : { text }), at: Date.now(), check, ...(day ? { word: day } : {}), ...(shop ? { shop } : {}) };
     if (db) await db.doc('posts/' + uid()).set(p); else posts.unshift({ ...p, id: uid() });
     mutate(s => { const a = s.accounts.find(q => q.id === by); if (a) { Object.assign(a.pet, now4(a.pet), { at: Date.now() }); a.pet.joy = 100; a.pet.points += 10; if (!a.forms.includes(fm) && fm !== 'Other') a.forms.push(fm); } });
     drafts = {}; sheet.close(); form = 'All'; clearFeeds(); go(k.toLowerCase()); toast(cloud || !f ? 'Posted. Your DIITO earned 10 points.' : check === 'passed' ? 'Posted. Your DIITO is thrilled: 10 points.' : check === 'review' ? 'Posted, and marked for a human look.' : 'Posted. The AI check could not run this time.');
@@ -605,13 +642,13 @@ addEventListener('hashchange', invited);
 function invite() { const u = (cloud ? location.origin + location.pathname : 'https://claude.ai/artifact/6hi3zkKsM4tdhHqVJDjHfz') + '#join-' + club; open('Invite a friend', `<p>Anyone who opens this link can join your frat.</p><input class="in" id="ilink" readonly value="${esc(u)}" aria-label="Invite link" style="margin:12px 0"><button class="btn" data-act="copy">Copy link</button>`); }
 
 /* ---------- suggestion board ---------- */
-// MORAL MANUFACTURIING: every suggestion, and whether MOZOW has answered it or made it
+// MORAL METAMORPHOSIS: every suggestion, and whether MOZOW has answered it or made it
 const votes = id => [S, ...others].filter(o => obj(o.votes)[id]).length, stateOf = i => i.status === 'Done' ? 'Fulfilled' : i.status === 'Doing' ? 'In progress' : i.reply ? 'Replied' : 'Waiting';
 let ideaTab = 'All', finds = [];
 const isWorking = i => i.status === 'Doing', shelfOf = i => i.status === 'Done' ? 'Fulfilled' : isWorking(i) ? 'In progress' : 'Waiting'; // caterpillar, cocoon, butterfly
 function drawIdeas() {
   const sorted = [...ideas].sort((x, y) => votes(y.id) - votes(x.id) || y.at - x.at), L = sorted.filter(i => ideaTab === 'All' || shelfOf(i) === ideaTab), mineToo = i => S.accounts.some(a => a.id === i.by), n = k => ideas.filter(i => shelfOf(i) === k).length;
-  V.ideas.innerHTML = `<div class="top moral"><h1 class="wide">Moral Manufacturiing</h1><p>Every suggestion hatches as a caterpillar. When MOZOW starts on it, it goes in a cocoon. Fulfilled, it flies.</p></div><canvas id="garden" role="img" aria-label="${n('Waiting')} waiting as caterpillars, ${n('In progress')} in cocoons, ${n('Fulfilled')} flying as butterflies"></canvas>
+  V.ideas.innerHTML = `<div class="top moral"><h1 class="wide">Moral Metamorphosis</h1><p>Every suggestion hatches as a caterpillar. When MOZOW starts on it, it goes in a cocoon. Fulfilled, it flies.</p></div><canvas id="garden" role="img" aria-label="${n('Waiting')} waiting as caterpillars, ${n('In progress')} in cocoons, ${n('Fulfilled')} flying as butterflies"></canvas>
   <form class="ideaf" data-form-idea><label class="f"><span>What would make DIITO better?</span><textarea id="idea" data-d rows="2" maxlength="280">${esc(drafts.idea || '')}</textarea></label><div class="row"><button class="btn">Suggest it</button><button type="button" class="btn line" data-act="note">${boss ? `Notes${mailbag.length ? ' (' + mailbag.length + ')' : ''}` : 'Privately'}</button></div></form>
   ${boss && reports.length ? `<div class="idea"><div><p><b>${reports.length} reported ${reports.length === 1 ? 'thing' : 'things'}</b></p><button class="btn line" data-act="reports">Review</button></div></div>` : ''}
   <div class="tabs">${['All', 'Waiting', 'In progress', 'Fulfilled'].map(t => `<button data-itab="${t}" aria-pressed="${ideaTab === t}">${t}</button>`).join('')}</div>
@@ -805,6 +842,8 @@ document.addEventListener('click', e => {
   if (d.follow) { const on = !!acc().follows[d.follow], a = S.active; mutate(s => { const c = s.accounts.find(q => q.id === a); if (c) on ? delete c.follows[d.follow] : c.follows[d.follow] = 1; }); b.textContent = on ? 'Follow' : 'Following'; b.classList.toggle('line', !on); twin = { ...twin, anim: 'jump', until: on ? 0 : performance.now() + 1250 }; return; }
   if (d.tab) { const y = V.you.scrollTop; tab = d.tab; drawYou(); V.you.scrollTop = y; return; }
   if (d.open) { const p = all().find(q => q.id === d.open), v = p.kind.toLowerCase(); return turn(e, () => { if (view === 'you') return openShelf(p.id); form = 'All'; go(v); if (v === '1d') return drawLines(p.id); if (v === '4d') return watch(p.id); drawFeed(v, p.id); tint(); }); }
+  if (d.key || d.word) { if (d.word === 'make' && Word.open()) return compose(true); Word.tap(d); if (d.word === 'go') V.explore.scrollTop = 0; return; }
+  if (d.love || 'owl' in d) { const id = S.active, L = obj(acc().me).likes || []; if (d.love && !L.includes(d.love) && L.length >= 3) return toast('Three is the most. Tap one to drop it.'); mutate(s => { const a = s.accounts.find(q => q.id === id); if (!a) return; a.me = { likes: [], owl: false, ...obj(a.me) }; if (d.love) a.me.likes = L.includes(d.love) ? L.filter(k => k !== d.love) : [...L, d.love]; else a.me.owl = !!d.owl; }); if (d.love && !L.includes(d.love)) { rouse(); const it = acc().room.items.find(i => i.k === LIKES[d.love][0]); if (it) { doing = { it, anim: LIKES[d.love][1], say: LIKES[d.love][2] }; target = spot(it); } else toast(`Add a ${Room.KINDS[LIKES[d.love][0]][0].toLowerCase()} in Room and your DIITO will use it.`); } return pane(); }
   if (d.care) return care(d.care); if (d.home) { homeTab = V.home.dataset.tab = d.home; sel = -1; $$('[data-home]').forEach(x => x.setAttribute('aria-pressed', x === b)); return pane(); }
   if (d.dress) { dressTab = d.dress; return pane(); } if (d.wear) { dressUp(dressTab, d.wear); return pane(); } if (d.paint) { dressUp($('#anyc').dataset.k, d.paint); return pane(); }
   if (d.add) { const K = Room.KINDS[d.add]; if (acc().room.items.length >= 24) return toast('The room is full. Remove something first.'); setRoom(q => q.items.push({ k: d.add, x: K[3] ? 0 : .8, z: K[3] ? 0 : .8, r: 0, c: K[4] })); sel = acc().room.items.length - 1; return pane(); }
