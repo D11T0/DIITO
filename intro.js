@@ -1,21 +1,22 @@
-/* The opening. Two eyes open in the dark: they are the II. They look around, blink, and get dizzy while D, T and O loop the loop past them,
-   with color rising off every line like a mirage. Then it all falls into a small DIITO that is the same on both sides, the dark turns white and
-   the letters black, and they burst into color that opens up onto the app. A tap goes straight to the burst.
-   A slow phone draws the light in bigger pixels, and one without WebGL gets the letters on plain black and white. */
+/* The opening. An O and two I's: a small round face, asleep. A tap wakes it, or it wakes by itself (browsers only allow sound after a tap).
+   It looks around and blinks, then D and T slide out of the II, the O slides over to its place, and DIITO stands there the same on both sides
+   with color rising off it like a mirage. The dark turns white and the letters black, they puff up, and they pop into color that opens up onto the app.
+   A tap after that goes straight to the pop. A slow phone draws the light in bigger pixels, and one without WebGL gets the letters on plain black and white. */
 const Intro = (() => {
   const box = document.querySelector('#intro'); if (!box) return {};
-  const [gc, cv] = box.querySelectorAll('canvas'), x = cv.getContext('2d'), say = box.querySelectorAll('b'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const LOOP = 1050, FALL = 2700, PALE = 4250, OUT = 5150, END = OUT + 1150, PI = Math.PI * 2, { sin, cos, min, max, round } = Math;
+  const [gc, cv] = box.querySelectorAll('canvas'), x = cv.getContext('2d'), [tap, ...say] = box.querySelectorAll('b'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const FALL = 1500, PALE = 3550, OUT = 4500, END = OUT + 1150, NAP = 2600, PI = Math.PI * 2, { sin, cos, min, max, round } = Math;
   const mix = (a, b, u) => a + (b - a) * u, cl = u => max(0, min(1, u)), at = (t, a, b) => cl((t - a) / (b - a)), soft = u => u * u * (3 - 2 * u), glide = u => 1 - (1 - u) ** 4;
   const land = u => u >= 1 ? 1 : 1 - (1 - u) ** 4 + .07 * sin(u * 11) * (1 - u); // goes a little past, then settles
   /* the letters are single lines, 4 thick, on a stage with 0,0 in its middle. II sits dead center, D weighs as much on the left as T and O on the right */
   const path = (...p) => { const n = 144, e = p.slice(1).map((b, i) => Math.hypot(b[0] - p[i][0], b[1] - p[i][1])), all = e.reduce((a, b) => a + b), o = [p[0]]; let left = n; e.forEach((l, i) => { const k = i === e.length - 1 ? left : round(n * l / all); left -= k; for (let j = 1; j <= k; j++) o.push([mix(p[i][0], p[i + 1][0], j / k), mix(p[i][1], p[i + 1][1], j / k)]); }); return o; };
   const ring = (l, r) => { const m = (l + r) / 2; return path([m, -6], [r - 2, -6], [r - 2, 6], [l + 2, 6], [l + 2, -6], [m, -6]); };
   const D = ring(-36, -10), T = path([10, -6], [22, -6], [16, -6], [16, 8]), O = ring(24, 36);
-  // where each line runs while it is loose: two coils across the screen and a ring of loops around the eyes
-  const coil = (dir, y, big, turns) => (u, s) => { const a = PI * turns * u * max(1, ex / 58) + s * 4.6, v = (u * 2 - 1) * (ex + big * 2) * dir; return [v + big * cos(a), y * ey + big * .9 * sin(a) + 7 * sin(v * .05 + s * 2)]; };
-  const halo = (u, s) => { const a = PI * u - 1.57, b = a * 6 + s * 5, k = min(1, max(.72, ey / 88)); return [k * (30 * cos(a + s * .8) + 12 * cos(b)), k * (30 * sin(a + s * .8) + 12 * sin(b))]; };
-  const lines = [[D, coil(1, -.56, 13, 4), 0], [T, coil(-1, .56, 15, 3.5), 130], [O, halo, 260]];
+  // where every point of a line starts and how long it waits. The side that leads goes first, so the letter stretches as it travels
+  const lines = [
+    [O, (g, i, n) => { const a = PI * i / n - PI / 4; return [21 * cos(a), 21 * sin(a)]; }, g => (36 - g[0]) * 17],
+    [D, g => [-4, g[1] * 1.33], g => 150 + (g[0] + 36) * 11],
+    [T, g => [4, g[1]], g => 330 + (22 - g[0]) * 14 + (g[1] + 6) * 9]];
 
   // the light. First every point looks down for the lines below it, and how far away they are picks its color. In the burst it looks toward the middle instead
   const NOTE = `precision highp float; uniform sampler2D m; uniform vec2 r, h; uniform float u, t, g, a, n, b;
@@ -53,7 +54,34 @@ const Intro = (() => {
     } catch { gl = null; }
   }
 
-  let t = 0, last = 0, done = false, U, ex = 58, ey = 100, C = 2; // U: one stage unit in real pixels, C: how many drawn pixels it gets
+  /* the sounds, all made here: two blips as the eyes open, a small question to each side, a slide for each letter, a plink for each word,
+     a bubble blowing up, and the pop. Each one is [when, play] */
+  let au, mouth, cue = 0;
+  function note(c, out, w, f, len, { to = f, type = 'sine', vol = .3, wob = 0, pan = 0, rise = .012 } = {}) {
+    const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); o.type = type; o.frequency.setValueAtTime(f, w); o.frequency.exponentialRampToValueAtTime(to, w + len * .8);
+    if (wob) { const v = c.createOscillator(), d = c.createGain(); v.frequency.value = 11; d.gain.value = f * wob; v.connect(d).connect(o.frequency); v.start(w); v.stop(w + len); }
+    g.gain.setValueAtTime(.0001, w); g.gain.exponentialRampToValueAtTime(vol, w + rise); g.gain.exponentialRampToValueAtTime(.0001, w + len); if (p.pan) p.pan.value = pan; o.connect(g).connect(p).connect(out); o.start(w); o.stop(w + len + .02);
+  }
+  const plink = (f, pan) => (c, o, w) => { note(c, o, w, f, .45, { vol: .22, pan, rise: .004 }); note(c, o, w, f * 4, .09, { vol: .07, pan, rise: .003 }); };
+  function pop(c, o, w) {
+    const n = c.createBuffer(1, c.sampleRate * .09 | 0, c.sampleRate), d = n.getChannelData(0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 5;
+    s.buffer = n; f.type = 'bandpass'; f.frequency.setValueAtTime(2600, w); f.frequency.exponentialRampToValueAtTime(700, w + .07); f.Q.value = .8; g.gain.value = 1.5; s.connect(f).connect(g).connect(o); s.start(w);
+    note(c, o, w, 1150, .085, { to: 170, vol: .85, rise: .002 }); note(c, o, w + .055, 520, .05, { to: 1300, vol: .16, rise: .004 }); // the snap, and the little wet click after it
+    [1047, 1319, 1568, 2093].forEach((h, i) => note(c, o, w + .1 + i * .055, h, .5, { vol: .07, rise: .004, pan: i % 2 ? .5 : -.5 }));
+  }
+  const cues = [
+    [60, (c, o, w) => { note(c, o, w, 330, .11, { to: 720, vol: .26, pan: -.2 }); note(c, o, w + .09, 440, .13, { to: 960, vol: .26, pan: .2 }); }],
+    [340, (c, o, w) => { note(c, o, w, 370, .24, { to: 300, type: 'triangle', vol: .3, wob: .05, pan: -.6 }); }],
+    [650, (c, o, w) => { note(c, o, w, 330, .3, { to: 560, type: 'triangle', vol: .3, wob: .06, pan: .6 }); }],
+    [950, (c, o, w) => note(c, o, w, 1500, .04, { to: 900, vol: .16 })], [1230, (c, o, w) => note(c, o, w, 1700, .04, { to: 1000, vol: .16 })],
+    [FALL, (c, o, w) => note(c, o, w, 260, .42, { to: 780, vol: .24, wob: .03, pan: .5 })], [FALL + 170, (c, o, w) => note(c, o, w, 220, .4, { to: 620, vol: .22, wob: .03, pan: -.6 })], [FALL + 340, (c, o, w) => note(c, o, w, 330, .36, { to: 930, vol: .2, wob: .03, pan: .2 })],
+    [FALL + 920, plink(784, -.5)], [FALL + 1050, plink(659, 0)], [FALL + 1180, plink(1047, .5)],
+    [PALE + 420, (c, o, w) => note(c, o, w, 150, .56, { to: 520, type: 'triangle', vol: .24, wob: .035, rise: .3 })], [OUT, pop]];
+  const room = c => { const g = c.createGain(), f = c.createBiquadFilter(), k = c.createDynamicsCompressor(); g.gain.value = .5; f.type = 'lowpass'; f.frequency.value = 7000; g.connect(f).connect(k).connect(c.destination); return g; };
+  if (!calm) try { au = new (window.AudioContext || window.webkitAudioContext)(); mouth = room(au); } catch { au = null; }
+  const heard = () => au && au.state === 'running';
+
+  let wake = NAP, doze = calm ? NAP + 1 : 0, t = 0, last = 0, done = false, U, ex = 58, ey = 100, C = 2; // U: one stage unit in real pixels, C: how many drawn pixels it gets
   function size() {
     const d = min(devicePixelRatio || 1, 3), W = innerWidth * d, V = innerHeight * d; U = 2 * max(1, round(min(W, 540 * d, V * 1.1) / 116 / 2)); ex = W / U / 2; ey = V / U / 2;
     cv.width = 2 * Math.ceil(ex * C); cv.height = 2 * Math.ceil(ey * C); cv.style.cssText = `width:${cv.width * U / C / d}px;height:${cv.height * U / C / d}px;left:${(W - cv.width * U / C) / 2 / d}px;top:${(V - cv.height * U / C) / 2 / d}px`;
@@ -61,41 +89,42 @@ const Intro = (() => {
     say.forEach((b, i) => { b.style.top = (V / 2 + 13 * U) / d + 'px'; b.style.fontSize = U * 8 / d + 'px'; b.style.left = (W / 2 + [-36, 0, 36][i] * U) / d + 'px'; });
   }
   const pen = (p, a, b, w) => { x.lineWidth = w; x.beginPath(); for (let i = max(0, a); i <= b; i++) x.lineTo(p[i][0], p[i][1]); x.stroke(); };
-  function rope([goal, loose, late], s) {
-    const grow = calm ? 1 : soft(at(s, LOOP + late, LOOP + late + 1000)), m = calm ? 1 : land(at(s, FALL + late, FALL + late + 950)); if (!grow) return;
-    const n = goal.length - 1, e = round(n * grow); if (m === 1) return pen(goal, 0, n, 4);
-    const p = goal.map((g, i) => { const a = loose(i / n, s / 1000); return [mix(a[0], g[0], m), mix(a[1], g[1], m)]; }), w = mix(5, 4, cl(m)), gap = 3.4 * (1 - cl(m * 1.15));
-    // a line that crosses itself is cut a little on each side, so you can see which part is on top
-    for (let i = 0; i < e; i += 4) { const z = min(e, i + 4); if (gap > .1) { x.globalCompositeOperation = 'destination-out'; pen(p, i, z, w + gap); x.globalCompositeOperation = 'source-over'; } pen(p, i - 3, z, w); }
+  const puff = s => calm ? 1 : 1 + .16 * at(s, PALE + 480, OUT) ** 2;
+  function rope([goal, from, wait], s, o) {
+    if (o || calm || s > FALL) pen(calm ? goal : goal.map((g, i) => { const a = from(g, i, goal.length - 1), m = land(at(s, FALL + wait(g), FALL + wait(g) + 720)), k = o ? 1 - (1 - o) * (1 - cl(m)) : 1; return [mix(a[0] * k, g[0], m), mix(a[1] * k, g[1], m)]; }), 0, goal.length - 1, 4);
   }
-  function eyes(s) {
-    const open = glide(at(s, 120, 420)), blink = u => 1 - .92 * sin(Math.PI * at(s, u, u + 170)), look = soft(at(s, 430, 540)) * -8 + soft(at(s, 640, 760)) * 16 - soft(at(s, 960, 1060)) * 8;
-    const dizzy = soft(at(s, LOOP + 100, LOOP + 500)) * (1 - soft(at(s, FALL, FALL + 500))), a = s / 105, wow = 1 + .35 * dizzy, h = calm ? 8 : 8 * open * blink(560 - 20) * blink(850) * wow;
-    [-1, 1].forEach(i => { const cx = i * 4 + (calm ? 0 : look + dizzy * 3.4 * cos(a * (i > 0 ? 1 : -1))), cy = calm ? 0 : dizzy * 3.4 * sin(a); if (h <= .1) return; if (dizzy) { x.globalCompositeOperation = 'destination-out'; x.fillRect(cx - 3.6, cy - h - 1.6, 7.2, h * 2 + 3.2); x.globalCompositeOperation = 'source-over'; } x.fillRect(cx - 2, cy - h, 4, h * 2); });
+  function eyes(s, o) {
+    const blink = u => 1 - .9 * sin(Math.PI * at(s, u, u + 170)), look = soft(at(s, 330, 430)) * -6 + soft(at(s, 640, 760)) * 12 - soft(at(s, 1080, 1180)) * 6;
+    const wide = 1 + .2 * sin(Math.PI * at(s, FALL - 60, FALL + 420)), h = calm ? 8 : o * mix(1, 8, glide(at(s, 60, 240))) * blink(950) * blink(1230) * wide, cut = calm ? 0 : at(s, FALL, FALL + 60) * (1 - at(s, FALL + 700, FALL + 900));
+    [-4, 4].forEach(i => { const cx = i + (calm ? 0 : look), cy = 0; if (cut) { x.globalCompositeOperation = 'destination-out'; x.fillRect(cx - 2 - 1.6 * cut, cy - h - 1.6, 4 + 3.2 * cut, h * 2 + 3.2); x.globalCompositeOperation = 'source-over'; } x.fillRect(cx - 2, cy - h, 4, h * 2); });
   }
   function draw() {
     const s = min(t, OUT), pale = soft(at(t, PALE, PALE + 520)), go = at(t, OUT, END), b = calm ? 0 : go, ink = round(255 * (1 - soft(at(t, PALE + 90, PALE + 560)))), tone = `rgb(${ink},${ink},${ink})`;
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
     if (!gl) { const n = round(255 * pale); gc.style.background = `rgb(${n},${n},${n})`; box.style.opacity = 1 - go; }
     if (calm) box.style.opacity = 1 - go;
-    if (!b || !gl) { x.setTransform(C, 0, 0, C, cv.width / 2, cv.height / 2); x.fillStyle = x.strokeStyle = tone; x.lineJoin = 'miter'; x.miterLimit = 3; for (const l of lines) rope(l, s); eyes(s); }
+    if (!b || !gl) { const z = puff(s) * C, o = calm ? 1 : land(at(doze, 60, 620)) * (1 + .035 * sin(doze / 420) * (1 - at(s, 0, 200))); x.setTransform(z, 0, 0, z, cv.width / 2, cv.height / 2); x.fillStyle = x.strokeStyle = tone; x.lineJoin = 'miter'; x.miterLimit = 3; lines.forEach((l, i) => rope(l, s, i ? 0 : o)); eyes(s, cl(o)); }
     if (gl) glow(s, pale, b);
-    say.forEach((e, i) => { const w = calm ? 1 : glide(at(s, FALL + 850 + i * 130, FALL + 1450 + i * 130)); e.style.color = tone; e.style.opacity = cl(w * 1.3) * (1 - cl(b * 9)); e.style.transform = `translate(${[0, -50, -100][i]}%, ${(1 - w) * 60}%)`; });
+    tap.style.opacity = calm ? 0 : at(doze, 500, 900) * (.65 + .35 * cos(doze / 260)) * (1 - at(t, 0, 120));
+    say.forEach((e, i) => { const w = calm ? 1 : glide(at(s, FALL + 900 + i * 130, FALL + 1450 + i * 130)); e.style.color = tone; e.style.opacity = cl(w * 1.3) * (1 - cl(b * 9)); e.style.transform = `translate(${[0, -50, -100][i]}%, ${(1 - w) * 60}%)`; });
   }
   function glow(s, pale, b) {
     const k = gc.width / cv.width * (cv.width * U / C) / (innerWidth * min(devicePixelRatio || 1, 3)); // drawn pixels to light pixels
-    if (!b && (dirty || s < PALE + 700)) { const w = cv.width * k, h = cv.height * k; mx.clearRect(0, 0, mk.width, mk.height); mx.drawImage(cv, (mk.width - w) / 2, (mk.height - h) / 2, w, h); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mk); dirty = false; }
-    const up = calm ? 1 : soft(at(s, FALL + 350, FALL + 1250)), back = soft(at(s, PALE - 60, PALE + 420));
+    if (!b && (dirty || s < OUT)) { const w = cv.width * k, h = cv.height * k; mx.clearRect(0, 0, mk.width, mk.height); mx.drawImage(cv, (mk.width - w) / 2, (mk.height - h) / 2, w, h); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mk); dirty = false; }
+    const up = calm ? 1 : soft(at(s, FALL + 550, FALL + 1450)), back = soft(at(s, PALE - 60, PALE + 420));
     gl.uniform2f(un.r, gc.width, gc.height); gl.uniform2f(un.h, gc.width / 2, gc.height / 2); gl.uniform1f(un.u, C * k); gl.uniform1f(un.t, calm ? 1 : t / 1000);
-    gl.uniform1f(un.g, mix(mix(34, ey * .92, up), 3, back)); gl.uniform1f(un.a, cl((s - LOOP) / 500 + (calm ? 9 : 0)) * (1 - back)); gl.uniform1f(un.n, pale); gl.uniform1f(un.b, b); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1f(un.g, mix(mix(30, ey * .92, up), 3, back)); gl.uniform1f(un.a, cl((s - 60) / 500 + (calm ? 9 : 0)) * (1 - back)); gl.uniform1f(un.n, pale); gl.uniform1f(un.b, b); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  function finish() { if (done) return; done = true; removeEventListener('resize', size); box.remove(); }
+  function finish() { if (done) return; done = true; if (au) setTimeout(() => au.close().catch(() => {}), 1200); removeEventListener('resize', size); box.remove(); }
   function tick(ms) {
     if (done) return; requestAnimationFrame(tick);
-    if (last) { beat = beat * .8 + min(ms - last, 90) * .2; if (beat > 42 && fine > .4 && t > 300 && t < PALE) { fine *= .6; beat = 0; size(); } } // a slow phone drops no part of it
-    t += last ? min(ms - last, 50) : 0; last = ms; if (t >= END) return finish(); draw();
+    if (last) { beat = beat * .8 + min(ms - last, 90) * .2; if (beat > 42 && fine > .4 && doze > 500 && t < PALE) { fine *= .6; beat = 0; size(); } } // a slow phone drops no part of it
+    const dt = last ? min(ms - last, 50) : 0; last = ms; doze += dt; if (t || doze > wake || (heard() && doze > 650)) t += dt;
+    for (; cue < cues.length && t && t >= cues[cue][0]; cue++) if (heard()) cues[cue][1](au, mouth, au.currentTime + .01);
+    if (t >= END) return finish(); draw();
   }
-  const skip = () => { if (t < OUT) { t = OUT; dirty = true; draw(); } };
-  if (calm) t = FALL; light(); size(); draw(); addEventListener('resize', size); box.addEventListener('click', skip); requestAnimationFrame(tick);
-  return { skip, finish, hold: ms => { done = true; t = ms; dirty = true; draw(); } };
+  const skip = () => { if (t < OUT) { t = OUT; cue = cues.length - 1; dirty = true; draw(); } };
+  const poke = () => { if (au && !heard()) au.resume().catch(() => {}); if (t) skip(); else { doze = max(doze, 660); wake = min(wake, doze + 300); } }; // the first tap wakes it, the next one skips
+  if (calm) t = FALL; light(); size(); draw(); addEventListener('resize', size); box.addEventListener('click', poke); requestAnimationFrame(tick);
+  return { cues, room, END, skip, finish, hold: ms => { done = true; t = ms; doze = 700; dirty = true; draw(); } };
 })();
