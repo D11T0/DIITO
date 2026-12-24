@@ -1,80 +1,101 @@
-/* The opening: II shoots up and down past the edges of the screen, D, T and O stretch out from it, and every line snaps back into DIITO.
-   Light rises off the letters like a mirage, in every color, and LESS IS MORE lines up underneath. Then the camera flies through the hole in the O and the app is there. A tap goes straight to that part.
-   A slow phone draws the light in bigger pixels, and one without WebGL gets the letters on plain black. */
+/* The opening. Two eyes open in the dark: they are the II. They look around, blink, and get dizzy while D, T and O loop the loop past them,
+   with color rising off every line like a mirage. Then it all falls into a small DIITO that is the same on both sides, the dark turns white and
+   the letters black, and they burst into color that opens up onto the app. A tap goes straight to the burst.
+   A slow phone draws the light in bigger pixels, and one without WebGL gets the letters on plain black and white. */
 const Intro = (() => {
   const box = document.querySelector('#intro'); if (!box) return {};
   const [gc, cv] = box.querySelectorAll('canvas'), x = cv.getContext('2d'), say = box.querySelectorAll('b'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const OUT = calm ? 2600 : 4300, END = OUT + 900, mix = (a, b, u) => a + (b - a) * u, cl = u => Math.max(0, Math.min(1, u)), at = (t, a, b) => cl((t - a) / (b - a));
-  const glide = u => 1 - (1 - u) ** 4;
-  const land = (a, b, u) => a === b ? b : mix(a, b, 1 - (1 - u) ** 5) + Math.sign(b - a) * 10 * Math.sin(u * 12.566) * (1 - u) ** 2; // arrives fast, goes a little past, then settles
-  // where every letter ends up, on a stage 104 wide: left, width
-  const D = [6, 30], I1 = [39, 5], I2 = [47, 5], T = [55, 26], O = [84, 14], H = 24;
-  // the mirage: every point looks down for the letters below it, and how far away they are picks its color
-  const NOTE = `precision highp float; uniform sampler2D m; uniform vec2 r, h, c; uniform vec4 o; uniform float u, z, t, g, w, a;
+  const LOOP = 1050, FALL = 2700, PALE = 4250, OUT = 5150, END = OUT + 1150, PI = Math.PI * 2, { sin, cos, min, max, round } = Math;
+  const mix = (a, b, u) => a + (b - a) * u, cl = u => max(0, min(1, u)), at = (t, a, b) => cl((t - a) / (b - a)), soft = u => u * u * (3 - 2 * u), glide = u => 1 - (1 - u) ** 4;
+  const land = u => u >= 1 ? 1 : 1 - (1 - u) ** 4 + .07 * sin(u * 11) * (1 - u); // goes a little past, then settles
+  /* the letters are single lines, 4 thick, on a stage with 0,0 in its middle. II sits dead center, D weighs as much on the left as T and O on the right */
+  const path = (...p) => { const n = 144, e = p.slice(1).map((b, i) => Math.hypot(b[0] - p[i][0], b[1] - p[i][1])), all = e.reduce((a, b) => a + b), o = [p[0]]; let left = n; e.forEach((l, i) => { const k = i === e.length - 1 ? left : round(n * l / all); left -= k; for (let j = 1; j <= k; j++) o.push([mix(p[i][0], p[i + 1][0], j / k), mix(p[i][1], p[i + 1][1], j / k)]); }); return o; };
+  const ring = (l, r) => { const m = (l + r) / 2; return path([m, -6], [r - 2, -6], [r - 2, 6], [l + 2, 6], [l + 2, -6], [m, -6]); };
+  const D = ring(-36, -10), T = path([10, -6], [22, -6], [16, -6], [16, 8]), O = ring(24, 36);
+  // where each line runs while it is loose: two coils across the screen and a ring of loops around the eyes
+  const coil = (dir, y, big, turns) => (u, s) => { const a = PI * turns * u * max(1, ex / 58) + s * 4.6, v = (u * 2 - 1) * (ex + big * 2) * dir; return [v + big * cos(a), y * ey + big * .9 * sin(a) + 7 * sin(v * .05 + s * 2)]; };
+  const halo = (u, s) => { const a = PI * u - 1.57, b = a * 6 + s * 5, k = min(1, max(.72, ey / 88)); return [k * (30 * cos(a + s * .8) + 12 * cos(b)), k * (30 * sin(a + s * .8) + 12 * sin(b))]; };
+  const lines = [[D, coil(1, -.56, 13, 4), 0], [T, coil(-1, .56, 15, 3.5), 130], [O, halo, 260]];
+
+  // the light. First every point looks down for the lines below it, and how far away they are picks its color. In the burst it looks toward the middle instead
+  const NOTE = `precision highp float; uniform sampler2D m; uniform vec2 r, h; uniform float u, t, g, a, n, b;
     vec3 hue(float k) {
       k *= 7.; vec3 q = mix(vec3(1., .10, .16), vec3(1., .38, .02), clamp(k, 0., 1.)); q = mix(q, vec3(1., .80, .05), clamp(k - 1., 0., 1.)); q = mix(q, vec3(.12, .92, .38), clamp(k - 2., 0., 1.));
       q = mix(q, vec3(0., .78, 1.), clamp(k - 3., 0., 1.)); q = mix(q, vec3(.14, .30, 1.), clamp(k - 4., 0., 1.)); q = mix(q, vec3(.56, .16, 1.), clamp(k - 5., 0., 1.)); return mix(q, vec3(1., .20, .78), clamp(k - 6., 0., 1.));
     }
     void main() {
-      vec2 f = vec2(gl_FragCoord.x, r.y - gl_FragCoord.y), v = abs(f - h) - o.xy; if (o.z > 0. && max(v.x, v.y) < 0.) { gl_FragColor = vec4(0); return; }
-      vec2 p = (c + (f - h) / z), s; vec3 l = vec3(0); float b = 0., j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-      for (int i = 0; i < 72; i++) {
-        float k = (float(i) + j) / 72., y = p.y / u;
-        s.x = r.x / 2. + (p.x - r.x / 2.) / (1. + k * .3) + u * k * (4.2 * sin(y * .085 + t * 1.5 + k * 3.) + 1.5 * sin(y * .31 - t * 2.3 + k * 5.));
-        s.y = p.y + u * k * g;
-        float n = texture2D(m, s / r).r * (1. - k * .55) * smoothstep(1., .72, k), x = clamp(k * 1.12, 0., 1.);
-        l += n * hue(x); b += n;
+      vec2 f = vec2(gl_FragCoord.x, r.y - gl_FragCoord.y), p = f - h, s; vec3 l = vec3(0); float c = 0., k, w, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+      if (b > 0.) {
+        float px = u * 3.; vec2 e = (floor(p / px) + .5) * px; float an = atan(e.y, e.x), d = length(e * vec2(1., .86)) / length(h) + .035 * sin(an * 5. + t * 3.) + .02 * sin(an * 9. - t * 5.), o = 1.25 * pow(max(b - .3, 0.) / .7, 1.7);
+        if (o > 0. && d < o) { gl_FragColor = vec4(0); return; }
+        float E = 26. * pow(min(b * 1.5, 1.), 1.8);
+        for (int i = 0; i < 72; i++) { k = (float(i) + j) / 72.; float z = pow(1. + E, k), y = an + .22 * k * sin(t * 2. + k * 5.) * min(b * 3., 1.) - an; s = mat2(cos(y), sin(y), -sin(y), cos(y)) * p / z; w = texture2D(m, (s + h) / r).a; l += w * hue(fract(k * .98 + 1. - b * .35)); c += w; }
+        l = mix(vec3(1), l / max(c, .001), 1. - exp(-c * 1.1));
+        float q = (d - o) / .3; if (o > 0.) l = mix(l, hue(clamp(q, 0., 1.)), 1. - smoothstep(.55, 1., q));
+        gl_FragColor = vec4(l, 1); return;
       }
-      l = l / max(b, .001) * (1. - exp(-b * a * (g + 10.) / 309.));
-      // on the way out the same colors frame the O, so the app opens at the end of a rainbow
-      if (w > 0.) { vec2 e = abs(f - h) - o.xy; float d = length(max(e, 0.)) / r.y; d += .012 * sin(atan(f.y - h.y, f.x - h.x) * 6. + t * 4.) * smoothstep(0., .2, d); l = mix(l, hue(clamp(d * 1.7, 0., 1.)) * smoothstep(1., .55, d * 1.3), w); }
-       gl_FragColor = vec4(l + (j - .5) / 120., 1);
+      for (int i = 0; i < 72; i++) {
+        k = (float(i) + j) / 72.; float y = p.y / u;
+        s.x = p.x / (1. + k * .25) + u * k * (5. * sin(y * .085 + t * 1.8 + k * 3.) + 1.8 * sin(y * .31 - t * 2.6 + k * 5.)); s.y = p.y + u * k * g;
+        w = texture2D(m, (s + h) / r).a * (1. - k * .55) * smoothstep(1., .72, k); l += w * hue(clamp(k * 1.12, 0., 1.)); c += w;
+      }
+      l = l / max(c, .001); float v = (1. - exp(-c * (g + 10.) / 240.)) * a; gl_FragColor = vec4(mix(vec3(n), l, v) + (j - .5) / 120., 1);
     }`;
-  const mk = document.createElement('canvas'), mx = mk.getContext('2d'); let gl, un = {}, moved = true, G = 1, fine = 1, beat = 0;
+  const mk = document.createElement('canvas'), mx = mk.getContext('2d'), un = {}; let gl, dirty = true, fine = 1, beat = 0;
   function light() {
     try {
       gl = gc.getContext('webgl', { antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return;
       const pr = gl.createProgram(); for (const [k, c] of [[gl.VERTEX_SHADER, 'attribute vec2 p; void main() { gl_Position = vec4(p, 0, 1); }'], [gl.FRAGMENT_SHADER, NOTE]]) { const o = gl.createShader(k); gl.shaderSource(o, c); gl.compileShader(o); gl.attachShader(pr, o); }
-      gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { gl = null; return; }
+      gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.log('intro light', gl.getProgramInfoLog(pr)); gl = null; return; }
       gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const p = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      for (const k of 'r h c o u z t g w a'.split(' ')) un[k] = gl.getUniformLocation(pr, k); gc.addEventListener('webglcontextlost', () => { gl = null; });
+      for (const k of 'r h u t g a n b'.split(' ')) un[k] = gl.getUniformLocation(pr, k); gc.addEventListener('webglcontextlost', () => { gl = null; });
     } catch { gl = null; }
   }
-  function glow(out) {
-    if (!gl) return; const s = Math.min(t, OUT), up = calm ? 1 : glide(at(s, 1500, 3500)), k = G;
-    if (zoom === 1 && (moved || t < 2300)) { mx.globalCompositeOperation = 'copy'; mx.drawImage(cv, 0, 0, mk.width, mk.height); mx.globalCompositeOperation = 'source-over'; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mk); moved = false; }
-    gl.uniform2f(un.r, gc.width, gc.height); gl.uniform2f(un.h, sx * k, hy * k); gl.uniform2f(un.c, hx * k, hy * k); gl.uniform4f(un.o, (O[1] - 6) / 2 * U * zoom * k, (H - 6) / 2 * U * zoom * k, out, 0);
-    gl.uniform1f(un.u, U * k); gl.uniform1f(un.z, zoom); gl.uniform1f(un.t, calm ? 1 : t / 1000); gl.uniform1f(un.g, mix(30, farY * .7, up)); gl.uniform1f(un.w, cl(out * 2.2)); gl.uniform1f(un.a, mix(.5, 1, up) * (calm ? cl(t / 500) : cl(t / 400))); gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  let t = 0, last = 0, done = false, U, ex = 58, ey = 100, C = 2; // U: one stage unit in real pixels, C: how many drawn pixels it gets
+  function size() {
+    const d = min(devicePixelRatio || 1, 3), W = innerWidth * d, V = innerHeight * d; U = 2 * max(1, round(min(W, 540 * d, V * 1.1) / 116 / 2)); ex = W / U / 2; ey = V / U / 2;
+    cv.width = 2 * Math.ceil(ex * C); cv.height = 2 * Math.ceil(ey * C); cv.style.cssText = `width:${cv.width * U / C / d}px;height:${cv.height * U / C / d}px;left:${(W - cv.width * U / C) / 2 / d}px;top:${(V - cv.height * U / C) / 2 / d}px`;
+    const G = min(1 / d, Math.sqrt(420000 / (W * V))) * fine; gc.width = mk.width = round(W * G); gc.height = mk.height = round(V * G); if (gl) gl.viewport(0, 0, gc.width, gc.height); dirty = true;
+    say.forEach((b, i) => { b.style.top = (V / 2 + 13 * U) / d + 'px'; b.style.fontSize = U * 8 / d + 'px'; b.style.left = (W / 2 + [-36, 0, 36][i] * U) / d + 'px'; });
   }
-  let t = 0, last = 0, done = false, W, V, U, cx, cy, hx, hy, sx, zoom = 1, farX, farY;
-  const X = a => { const v = cx + (a - 52) * U; return zoom > 1 ? sx + (v - hx) * zoom : Math.round(v); }, Y = b => { const v = cy + b * U; return zoom > 1 ? hy + (v - hy) * zoom : Math.round(v); };
-  const rect = (l, u, r, b) => { if (r <= l || b <= u) return; const p = X(l), q = Y(u); x.fillRect(p, q, X(r) - p, Y(b) - q); };
-  function size() { const d = Math.min(devicePixelRatio || 1, 3); W = cv.width = Math.round(innerWidth * d); V = cv.height = Math.round(innerHeight * d); U = Math.min(W, 520 * d, V * .9) / 104; cx = W / 2; cy = V * .6; hx = cx + (O[0] + O[1] / 2 - 52) * U; hy = cy; farX = W / U / 2 + 14; farY = V / U; moved = true;
-    G = Math.min(1 / d, Math.sqrt(420000 / (W * V))) * fine; gc.width = mk.width = Math.round(W * G); gc.height = mk.height = Math.round(V * G); if (gl) gl.viewport(0, 0, gc.width, gc.height);
-    say.forEach((b, i) => { b.style.top = (cy + 16.5 * U) / d + 'px'; b.style.fontSize = U * 9 / d + 'px'; b.style.left = (cx + ([D[0], I1[0], O[0] + O[1]][i] - 52) * U) / d + 'px'; }); }
+  const pen = (p, a, b, w) => { x.lineWidth = w; x.beginPath(); for (let i = max(0, a); i <= b; i++) x.lineTo(p[i][0], p[i][1]); x.stroke(); };
+  function rope([goal, loose, late], s) {
+    const grow = calm ? 1 : soft(at(s, LOOP + late, LOOP + late + 1000)), m = calm ? 1 : land(at(s, FALL + late, FALL + late + 950)); if (!grow) return;
+    const n = goal.length - 1, e = round(n * grow); if (m === 1) return pen(goal, 0, n, 4);
+    const p = goal.map((g, i) => { const a = loose(i / n, s / 1000); return [mix(a[0], g[0], m), mix(a[1], g[1], m)]; }), w = mix(5, 4, cl(m)), gap = 3.4 * (1 - cl(m * 1.15));
+    // a line that crosses itself is cut a little on each side, so you can see which part is on top
+    for (let i = 0; i < e; i += 4) { const z = min(e, i + 4); if (gap > .1) { x.globalCompositeOperation = 'destination-out'; pen(p, i, z, w + gap); x.globalCompositeOperation = 'source-over'; } pen(p, i - 3, z, w); }
+  }
+  function eyes(s) {
+    const open = glide(at(s, 120, 420)), blink = u => 1 - .92 * sin(Math.PI * at(s, u, u + 170)), look = soft(at(s, 430, 540)) * -8 + soft(at(s, 640, 760)) * 16 - soft(at(s, 960, 1060)) * 8;
+    const dizzy = soft(at(s, LOOP + 100, LOOP + 500)) * (1 - soft(at(s, FALL, FALL + 500))), a = s / 105, wow = 1 + .35 * dizzy, h = calm ? 8 : 8 * open * blink(560 - 20) * blink(850) * wow;
+    [-1, 1].forEach(i => { const cx = i * 4 + (calm ? 0 : look + dizzy * 3.4 * cos(a * (i > 0 ? 1 : -1))), cy = calm ? 0 : dizzy * 3.4 * sin(a); if (h <= .1) return; if (dizzy) { x.globalCompositeOperation = 'destination-out'; x.fillRect(cx - 3.6, cy - h - 1.6, 7.2, h * 2 + 3.2); x.globalCompositeOperation = 'source-over'; } x.fillRect(cx - 2, cy - h, 4, h * 2); });
+  }
   function draw() {
-    const go = at(t, OUT, END), out = calm ? 0 : go, s = calm ? 4200 : Math.min(t, OUT - 10), h = H / 2; zoom = out ? 1 + 90 * out ** 3 : 1; sx = mix(hx, cx, out * out * (3 - 2 * out));
-    if (gl) x.clearRect(0, 0, W, V); else { x.fillStyle = '#000'; x.fillRect(0, 0, W, V); } x.fillStyle = '#fff';
-    // II: each bar grows from the middle past both edges, then snaps to its size
-    [I1, I2].forEach((i, n) => { const y = land(farY * glide(at(s, 80 + n * 90, 620 + n * 90)), h, at(s, 900 + n * 70, 1650 + n * 70)), w = mix(1.6, i[1], glide(at(s, 780 + n * 70, 1500 + n * 70))), m = i[0] + i[1] / 2; if (s > 80 + n * 90) rect(m - w / 2, -y, m + w / 2, y); });
-    // D: two lines race out of II to the left edge, and pull its back in with them
-    const a = glide(at(s, 380, 900)), b = at(s, 1040, 1780), r = D[0] + D[1], l = land(mix(r, 52 - farX, a), D[0], b);
-    if (a) { rect(l + 1, -h, r - 1, 3.6 - h); rect(l + 1, h - 3.6, r - 1, h); rect(r - 6, 1 - h, r, h - 1); rect(l, -h, l + 6, h); }
-    // T: its bar runs off to the right and its stem off the bottom
-    const c = glide(at(s, 480, 1000)), e = at(s, 1140, 1860), q = land(mix(T[0], 52 + farX, c), T[0] + T[1], e), g = land(mix(-h, farY, glide(at(s, 620, 1060))), h, e), m = T[0] + T[1] / 2;
-    if (c) { rect(T[0], -h, q, 4.4 - h); rect(m - 2.8, -h, m + 2.8, g); }
-    // O: comes in as wide as the screen and closes into a ring
-    const z = land(52 + farX * 2.4, O[0] + O[1], at(s, 1300, 2050)), f = land(52 + farX, O[0], at(s, 1240, 1900));
-    if (s > 1240) { rect(f + 1, -h, z - 1, 3.6 - h); rect(f + 1, h - 3.6, z - 1, h); rect(f, 1 - h, f + 3.6, h - 1); rect(z - 3.6, 1 - h, z, h - 1); }
-    if (out && !gl) { const w = (O[1] - 7.2) * U * zoom, v = (H - 7.2) * U * zoom; x.clearRect(sx - w / 2, hy - v / 2, w, v); }
+    const s = min(t, OUT), pale = soft(at(t, PALE, PALE + 520)), go = at(t, OUT, END), b = calm ? 0 : go, ink = round(255 * (1 - soft(at(t, PALE + 90, PALE + 560)))), tone = `rgb(${ink},${ink},${ink})`;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+    if (!gl) { const n = round(255 * pale); gc.style.background = `rgb(${n},${n},${n})`; box.style.opacity = 1 - go; }
     if (calm) box.style.opacity = 1 - go;
-    glow(out);
-    say.forEach((b, i) => { const w = calm ? 1 : glide(at(s, 2150 + i * 220, 3000 + i * 220)); b.style.opacity = cl(w * 1.3) * (1 - cl(out * 5)); b.style.transform = `translate(${i === 2 ? -100 : 0}%, ${(1 - w) * 60}%)`; });
+    if (!b || !gl) { x.setTransform(C, 0, 0, C, cv.width / 2, cv.height / 2); x.fillStyle = x.strokeStyle = tone; x.lineJoin = 'miter'; x.miterLimit = 3; for (const l of lines) rope(l, s); eyes(s); }
+    if (gl) glow(s, pale, b);
+    say.forEach((e, i) => { const w = calm ? 1 : glide(at(s, FALL + 850 + i * 130, FALL + 1450 + i * 130)); e.style.color = tone; e.style.opacity = cl(w * 1.3) * (1 - cl(b * 9)); e.style.transform = `translate(${[0, -50, -100][i]}%, ${(1 - w) * 60}%)`; });
+  }
+  function glow(s, pale, b) {
+    const k = gc.width / cv.width * (cv.width * U / C) / (innerWidth * min(devicePixelRatio || 1, 3)); // drawn pixels to light pixels
+    if (!b && (dirty || s < PALE + 700)) { const w = cv.width * k, h = cv.height * k; mx.clearRect(0, 0, mk.width, mk.height); mx.drawImage(cv, (mk.width - w) / 2, (mk.height - h) / 2, w, h); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mk); dirty = false; }
+    const up = calm ? 1 : soft(at(s, FALL + 350, FALL + 1250)), back = soft(at(s, PALE - 60, PALE + 420));
+    gl.uniform2f(un.r, gc.width, gc.height); gl.uniform2f(un.h, gc.width / 2, gc.height / 2); gl.uniform1f(un.u, C * k); gl.uniform1f(un.t, calm ? 1 : t / 1000);
+    gl.uniform1f(un.g, mix(mix(34, ey * .92, up), 3, back)); gl.uniform1f(un.a, cl((s - LOOP) / 500 + (calm ? 9 : 0)) * (1 - back)); gl.uniform1f(un.n, pale); gl.uniform1f(un.b, b); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function finish() { if (done) return; done = true; removeEventListener('resize', size); box.remove(); }
-  function tick(ms) { if (done) return; requestAnimationFrame(tick); if (last) { beat = beat * .8 + Math.min(ms - last, 90) * .2; if (beat > 42 && fine > .4 && t > 300 && t < 2200) { fine *= .6; beat = 0; size(); } } t += last ? Math.min(ms - last, 50) : 0; last = ms; if (t >= END) return finish(); draw(); } // a slow phone drops no part of it
-  const skip = () => { if (t < OUT) { t = OUT; moved = true; draw(); } };
-  light(); size(); draw(); addEventListener('resize', size); box.addEventListener('click', skip); requestAnimationFrame(tick);
-  return { skip, finish, hold: ms => { done = true; t = ms; moved = true; draw(); } };
+  function tick(ms) {
+    if (done) return; requestAnimationFrame(tick);
+    if (last) { beat = beat * .8 + min(ms - last, 90) * .2; if (beat > 42 && fine > .4 && t > 300 && t < PALE) { fine *= .6; beat = 0; size(); } } // a slow phone drops no part of it
+    t += last ? min(ms - last, 50) : 0; last = ms; if (t >= END) return finish(); draw();
+  }
+  const skip = () => { if (t < OUT) { t = OUT; dirty = true; draw(); } };
+  if (calm) t = FALL; light(); size(); draw(); addEventListener('resize', size); box.addEventListener('click', skip); requestAnimationFrame(tick);
+  return { skip, finish, hold: ms => { done = true; t = ms; dirty = true; draw(); } };
 })();
