@@ -60,6 +60,9 @@ window.cloud = (() => {
   };
   const ready = ses ? call('/rest/v1/rpc/is_admin', { method: 'POST', json: {} }).then(v => { api.admin = v === true; }).catch(() => {}) : Promise.resolve();
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); api.prompt = e; });
+  // an app left open, or opened from the home screen, moves to the newest version by itself, but never while somebody is writing
+  let asked = 0; const newest = async () => { if (document.hidden || !window.DIITO.v || Date.now() - asked < 60000) return; asked = Date.now(); const v = await fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').catch(() => ''); if (!/^\d+$/.test(v) || v === window.DIITO.v) return; const busy = document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName); let was = v; try { was = sessionStorage.getItem('moved'); if (!busy) sessionStorage.setItem('moved', v); } catch (e) {} if (!busy && was !== v) location.reload(); };
+  document.addEventListener('visibilitychange', newest); setInterval(newest, 120000); setTimeout(newest, 4000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   window.claude = { use: async n => { await ready; return { db, assets: ses ? assets : null, user: { id: async () => ses && ses.id, isOwner: async () => api.admin } }[n] || null; } };
   return api;

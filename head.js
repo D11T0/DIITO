@@ -1,12 +1,12 @@
 /* The top of the page: MOZOW's two mascots and the wordmark on one canvas. The mascots sit on a coarse grid, K fine squares to a pixel,
    while each letter slowly breathes in size and thickness on its own. Now and then it all glitches for a moment, in black and white only. */
-const Head = (() => {
+const Head = (() => { // everything is worked out on a line 150 long, then stretched so the word fills the top from edge to edge
   // '#' is black, 'w' is white, '.' is nothing
   const ears = n => Array(n), II = [
     '...####....####...', ...ears(8).fill('..#wwww#..#wwww#..'), '..#ww########ww#..', '..#wwwwwwwwwwww#..', '.#wwwwwwwwwwwwww#.', '.#wwwwwwwwwwwwww#.', '.#wwww##ww##wwww#.', '.#wwww##ww##wwww#.', '.#wwww##ww##wwww#.', '.#wwww##ww##wwww#.', '#wwwww##ww##wwwww#', '#wwwww##ww##wwwww#', '#wwwwwwwwwwwwwwww#', '#ww#wwwwwwwwww#ww#', '#ww#wwwwwwwwww#ww#', '#ww#wwwwwwwwww#ww#', '#ww#ww######ww#ww#', '#ww#www#..#www#ww#', '####www#..#www####', '...#www#..#www#...', '...#www#..#www#...', '...#www#..#www#...', '...#www#..#www#...', '....###....###....'];
   const O = [
     '...####....####...', ...ears(8).fill('..######..######..'), '..###wwwwwwww###..', '..##############..', '.################.', '.######wwww######.', '.####wwwwwwww####.', '.####ww####ww####.', '.###ww######ww###.', '####ww######ww####', '####ww######ww####', '#####ww####ww#####', '#####wwwwwwww#####', '#######wwww#######', '##################', '###.##########.###', '###.##########.###', '###.##wwwwww##.###', '###.####..####.###', '.##.####..####.##.', '....####..####....', '....####..####....', '....####..####....', '....####..####....'];
-  const cv = document.querySelector('#head'), x = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, K = 4, W = 94, X0 = 28;
+  const cv = document.querySelector('#head'), x = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, K = 4, W = 94, X0 = 28, WIDE = 176, far = 1.42, at = v => WIDE / 2 + (v - 75) * far;
   let big = null, dark = null, burst = 0, next = 9000, last = 0;
   // the mascots never change, so each is drawn once for a light and once for a dark ground
   const made = {}, mascot = (kind, line, look = '') => made[(kind === O) + line + look] ??= (() => {
@@ -15,16 +15,13 @@ const Head = (() => {
     if (line) { q.fillStyle = line; rows.forEach((r, j) => [...r].forEach((v, i) => v !== '.' && q.fillRect(i, j, 3, 3))); if (kind === II) rows.forEach((r, j) => { if (r.slice(8, 10) === '..') q.clearRect(9, j ? j + 1 : 0, 2, j === h - 1 ? 2 : j ? 1 : 2); }); }
     rows.forEach((r, j) => [...r].forEach((v, i) => { if (v !== '.') { q.fillStyle = v === '#' ? '#000' : '#fff'; q.fillRect(i + 1, j + 1, 1, 1); } })); return c;
   })();
-  const rect = (a, b, w, h) => { const l = Math.round(a * K), t = Math.round(b * K); x.fillRect(l, t, Math.max(1, Math.round((a + w) * K) - l), Math.max(1, Math.round((b + h) * K) - t)); };
+  const rect = (a, b, w, h) => { const l = Math.round(at(a) * K), t = Math.round(b * K); x.fillRect(l, t, Math.max(1, Math.round(at(a + w) * K) - l), Math.max(1, Math.round((b + h) * K) - t)); };
   const wave = (t, sec, at) => calm ? 0 : .5 - Math.cos((t / 1000 / sec + at) * 6.283) / 2; // a slow swell from 0 to 1
   // BETA for now, in a rainbow that slides along
   const BETA = ['###..####.#####..##.', '#..#.#......#...#..#', '###..###....#...####', '#..#.#......#...#..#', '###..####...#...#..#'];
-  function beta(t, y, line) {
-    const P = 1.3, each = f => BETA.forEach((r, j) => [...r].forEach((c, i) => c === '#' && f(62.5 + i * P, y + j * P, i, j)));
-    x.fillStyle = line; each((a, b) => rect(a - .5, b - .5, P + 1, P + 1)); each((a, b, i, j) => { x.fillStyle = `hsl(${(i * 16 + j * 8 - (calm ? 0 : t / 26)) % 360} 100% 58%)`; rect(a, b, P, P); });
-  }
+  function beta(t, y) { BETA.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '#') return; x.fillStyle = `hsl(${(i * 16 + j * 8 - (calm ? 0 : t / 26)) % 360} 100% ${dark ? 60 : 46}%)`; x.fillRect((WIDE / 2 - 9.5 + i) * K, y * K + j * K, K, K); })); }
   const PACE = [[19, 0, 13.3, .1], [14.7, .15, 11.1, .55], [16.1, .5, 12.3, .2], [21.1, .35, 14.3, .7], [13.7, .75, 10.7, .4]]; // seconds for one slow breath
-  const HO = 19, HI = 131, S = .75; // where the middle of O and of II stands, and how big they are
+  const HO = 19, HI = 131, S = .75; // where the middle of II, on the left, and of O, on the right, stands, and how big they are
   let span = [[28, 30, 26, 21], [61, 5, 26, 21], [68, 5, 26, 21], [76, 26, 26, 21], [104, 9, 26, 21]]; // left, width, foot and height of each letter at rest
   let spots = [43, 62, 69, 88, 108]; // where the middle of each letter was last drawn
   function word(t, mid, ink, dx = 0, mod = []) { // D, I, I, T, O. Each has its own height and stroke, and together they always span the same width
@@ -40,17 +37,17 @@ const Head = (() => {
     });
   }
   function paint(t, hit) {
-    const H = big ? 38 : 26, mid = big ? 15.5 : 8.5, ink = dark ? '#ffffff' : '#000000', other = dark ? '#000000' : '#ffffff', bob = calm ? 0 : Math.sin(t / 1100) * .5, R = Math.random, w = 150 * K, h = H * K;
+    const H = big ? 36 : 26, mid = big ? 15.5 : 8.5, ink = dark ? '#ffffff' : '#000000', other = dark ? '#000000' : '#ffffff', bob = calm ? 0 : Math.sin(t / 1100) * .5, R = Math.random, w = WIDE * K, h = H * K;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } x.imageSmoothingEnabled = false; x.clearRect(0, 0, w, h);
     if (hit && R() < .5) { word(t, mid, other, R() < .5 ? -1.5 : 1.5); }
     const look = (rows, mx) => { if ((t + (rows === O ? 1700 : 0)) % 4300 < 130) return 'z'; const g = t < seen ? aim : t % 9000 < 5200 ? mx < 75 ? 140 : 10 : 75 + (mx < 75 ? -75 : 75); return g < mx - 9 ? '<' : g > mx + 9 ? '>' : ''; };
-    const A = big && skit ? skit.f(Math.min(1, (t - skit.at) / skit.ms), t) : null, puppet = (rows, px, p = {}) => { const lift = p.x ? 0 : -3.5 * hop((t - swipe) / 420), c = mascot(rows, p.x ? other : rows === O ? (dark ? '#fff' : '') : dark ? '' : '#000', look(rows, px + 7 + (p.x || 0))), sy = p.sy ?? 1, h = c.height * S * sy; x.drawImage(c, Math.round((px + (p.x || 0)) * K), Math.round((28 - h + (p.y || 0) + lift + (p.x ? 0 : rows === O ? bob : -bob)) * K), c.width * S * K, Math.round(h * K)); };
-    if (A && A.behind) puppet(A.behind === 'o' ? O : II, A.behind === 'o' ? HO - 7.5 : HI - 7.5, A[A.behind]);
-    word(t, mid, ink, 0, A ? A.L : []); beta(t, big ? 30.5 : 18.5, ink);
-    if (big) { if (!A || A.behind !== 'o') puppet(O, HO - 7.5, A ? A.o : {}); if (!A || A.behind !== 'i') puppet(II, HI - 7.5, A ? A.i : {}); }
+    const A = big && skit ? skit.f(Math.min(1, (t - skit.at) / skit.ms), t) : null, puppet = (rows, px, p = {}) => { const lift = p.x ? 0 : -3.5 * hop((t - swipe) / 420), c = mascot(rows, p.x ? other : rows === O ? (dark ? '#fff' : '') : dark ? '' : '#000', look(rows, px + 7 + (p.x || 0))), sy = p.sy ?? 1, h = c.height * S * sy; x.drawImage(c, Math.round((at(px + 7.5 + (p.x || 0)) - 7.5) * K), Math.round((28 - h + (p.y || 0) + lift + (p.x ? 0 : rows === O ? bob : -bob)) * K), c.width * S * K, Math.round(h * K)); };
+    if (A && A.behind) puppet(A.behind === 'o' ? II : O, A.behind === 'o' ? HO - 7.5 : HI - 7.5, A[A.behind]);
+    word(t, mid, ink, 0, A ? A.L : []); beta(t, big ? 30.5 : 18.5);
+    if (big) { if (!A || A.behind !== 'o') puppet(II, HO - 7.5, A ? A.o : {}); if (!A || A.behind !== 'i') puppet(O, HI - 7.5, A ? A.i : {}); }
     if (!hit) return;
     for (let k = 0; k < 3; k++) { const y = (R() * H | 0) * K, b = Math.min((1 + (R() * 3 | 0)) * K, h - y), d = (R() < .5 ? -1 : 1) * (1 + (R() * 2 | 0)) * K, s = x.getImageData(0, y, w, b); x.clearRect(0, y, w, b); x.putImageData(s, d, y); }
-    for (let k = 0; k < 3; k++) { x.fillStyle = k < 2 ? ink : other; x.fillRect((X0 + R() * (W - 12) | 0) * K, (R() * H | 0) * K, (2 + R() * 10 | 0) * K, K); }
+    for (let k = 0; k < 3; k++) { x.fillStyle = k < 2 ? ink : other; x.fillRect((20 + R() * (WIDE - 52) | 0) * K, (R() * H | 0) * K, (2 + R() * 10 | 0) * K, K); }
   }
   /* little acts between the mascots and the letters, only while somebody looks at 2D, 3D or 4D. Each gets u from 0 to 1 and says where everyone is */
   const ease = u => u * u * (3 - 2 * u), hop = u => Math.sin(Math.max(0, Math.min(1, u)) * Math.PI), step = t => -Math.abs(Math.sin(t / 90)) * 1.2, out = u => u < .42 ? ease(u / .42) : u < .58 ? 1 : ease((1 - u) / .42);
@@ -76,7 +73,7 @@ const Head = (() => {
     // the last letter turns into a ball: II kicks it over the word, O heads it back
     [4400, u => { const f = Math.max(0, Math.min(1, (u - .14) / .3)), g = Math.max(0, Math.min(1, (u - .5) / .3)), k = f - g, ball = Math.min(1, u * 9, (1 - u) * 7), dx = -79 * k, c = spots[4] + dx, L = press(c, 17, 9); L[4] = { dx, sy: 1 - .58 * ball, dy: -12.5 * ball * Math.min(1, Math.max(hop(f), hop(g), k) * 1.6) }; if (k < .06) L.forEach((m, n) => { if (n < 4) m.sy = 1 + (m.sy - 1) * k / .06; }); return { i: { x: -7 * hop((u - .06) * 7), y: -3 * hop((u - .74) * 5) }, o: { y: -5 * hop((u - .4) * 7) }, L }; }]];
   let skit = null, rest = 1500, playing = false, prev = -1, seen = 0, aim = 75, swipe = -9999, swiped = 0;
-  const act = n => { if (!calm) { prev = n; skit = { at: performance.now(), ms: ACTS[n][0], f: ACTS[n][1] }; } }, where = e => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 150; };
+  const act = n => { if (!calm) { prev = n; skit = { at: performance.now(), ms: ACTS[n][0], f: ACTS[n][1] }; } }, where = e => { const r = cv.getBoundingClientRect(); return 75 + ((e.clientX - r.left) / r.width * WIDE - WIDE / 2) / far; };
   // they watch your finger, hop when you swipe, and a tap on either one starts something (the word still goes to Explore)
   addEventListener('pointermove', e => { aim = where(e); seen = performance.now() + 1800; }, { passive: true }); addEventListener('pointerdown', e => { aim = where(e); seen = performance.now() + 1800; }, { passive: true });
   document.addEventListener('scroll', () => { const n = performance.now(); if (n - swiped > 250) swipe = n; swiped = n; }, { capture: true, passive: true });

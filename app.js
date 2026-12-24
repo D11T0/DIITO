@@ -27,13 +27,13 @@ const I = {
 $('#nav [data-go=explore]').innerHTML = I.find; $('[data-act=compose]').innerHTML = I.plus;
 // W and M are the same rainbow letter, turned over. One color to a pixel
 const LETTER = ['............', '##........##', '###......###', '####....####', '##.##..##.##', '##..####..##', '##...##...##', '##........##', '##........##', '##........##', '##........##', '............'];
-for (const [v, rows] of [['ideas', LETTER], ['wiib', [...LETTER].reverse().map(q => [...q].reverse().join(''))]]) $(`#nav [data-go=${v}]`).innerHTML = `<svg class="i" viewBox="0 0 12 12" aria-hidden="true">${rows.map((q, y) => [...q].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="hsl(${(x * 14 + y * 24) % 360} 100% 58%)"/>` : '').join('')).join('')}</svg>`;
+for (const [v, rows] of [['ideas', LETTER], ['wiib', [...LETTER].reverse().map(q => [...q].reverse().join(''))]]) $(`#nav [data-go=${v}]`).innerHTML = `<svg class="i" viewBox="0 0 12 12" aria-hidden="true">${rows.map((q, y) => [...q].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="currentColor"/>` : '').join('')).join('')}</svg>`;
 
 const RULES = 'Art for good. No threats, hate, nudity or harassment, and nobody else\'s face without their say.';
 // 1D is words, 2D is pictures, 3D is a video of up to 6 seconds, 4D of up to 3 minutes
 const LONG = { '3D': 6, '4D': 180 }, BIG = window.cloud ? 50 : 30;
-const KINDS = ['1D', '2D', '3D', '4D'], FEEDS = KINDS.map(k => k.toLowerCase()), isFeed = v => FEEDS.includes(v);
-const FORMS = { '1D': ['Poetry', 'Lyrics'], '4D': ['Film', 'Documentary', 'Music', 'Comedy', 'Dance', 'Theater', 'Cooking', 'Making of', 'Other'], '2D': ['Painting', 'Drawing', 'Cooking', 'Ceramics', 'Textiles', 'Printmaking', 'Photography', 'Sculpture', 'Fashion', 'Other'], '3D': ['Sculpture', 'Cooking', 'Ceramics', 'Textiles', 'Fashion', 'Dance', 'Animation', 'Making of', 'Other'] };
+const KINDS = ['1D', '2D', '3D', '4D'], FEEDS = ['2d', '3d', '4d'], isFeed = v => FEEDS.includes(v) || v === 'art'; // 'art' is one profile's own posts, 1D is a thread
+const FORMS = { '1D': ['Jokes', 'Poetry', 'Lyrics'], '4D': ['Film', 'Documentary', 'Music', 'Comedy', 'Dance', 'Theater', 'Cooking', 'Making of', 'Other'], '2D': ['Painting', 'Drawing', 'Cooking', 'Ceramics', 'Textiles', 'Printmaking', 'Photography', 'Sculpture', 'Fashion', 'Other'], '3D': ['Sculpture', 'Cooking', 'Ceramics', 'Textiles', 'Fashion', 'Dance', 'Animation', 'Making of', 'Other'] };
 
 /* ---------- sample people and posts, only here until real artists post ---------- */
 const cloud = window.cloud || null; // set only in the public beta
@@ -128,8 +128,8 @@ async function connect() {
   if (!cloud) db.doc('data/users/' + me + '/phones').get().then(s => { if (s.exists) phones = { ...clone(s.data()), ...phones }; }).catch(() => {});
   let first = true;
   db.collection('posts').onSnapshot(s => {
-    const before = posts.map(p => p.id).join(); posts = s.docs.map(x => ({ ...x.data(), likes: 0, sample: false, id: x.id })).filter(p => KINDS.includes(p.kind) && (p.kind === '1D' ? p.text : p.media)).sort((a, b) => b.at - a.at);
-    if (posts.map(p => p.id).join() === before) return; if (first || view === 'you') { first = false; refresh(); } else for (const k of FEEDS) V[k].dataset.stale = 1;
+    const before = JSON.stringify(posts); posts = s.docs.map(x => ({ ...x.data(), likes: 0, sample: false, id: x.id })).filter(p => KINDS.includes(p.kind) && (p.kind === '1D' ? p.text : p.media)).sort((a, b) => b.at - a.at);
+    if (JSON.stringify(posts) === before) return; if (first || view === 'you' || view === '1d') { first = false; refresh(); } else for (const k of FEEDS) V[k].dataset.stale = 1;
   }, () => {});
   db.collection('frats').onSnapshot(s => { clubs = s.docs.map(x => ({ ...x.data(), id: x.id })).filter(f => Array.isArray(f.letters) && Array.isArray(f.branches)).map(f => ({ ...f, hex: hexOk(f.hex) })); if (view === 'frats' && !sheet.open) drawFrats(); $$('[data-go="frats"]').forEach(x => { x.dataset.n = waiting(); }); }, () => {});
   db.collection('ideas').onSnapshot(s => { ideas = s.docs.map(x => ({ ...x.data(), id: x.id })); bag(); if (view === 'ideas' && !drafts.idea) drawIdeas(); }, () => {});
@@ -149,33 +149,33 @@ const night = matchMedia('(prefers-color-scheme:dark)'); let shade = ''; try { s
 const black = () => shade ? shade === 'black' : night.matches, ground = () => black() ? '#000000' : '#FFFFFF';
 // on a post the whole screen takes the artist's color, bars included. Everywhere else it is black or white
 const skin = (g, i) => { for (const e of [$('#app'), $('#stars')]) for (const [k, v] of [['--g', g], ['--i', i]]) g ? e.style.setProperty(k, v) : e.style.removeProperty(k); document.body.style.background = g; };
-function frame() { const feed = isFeed(view); Head.play(feed && view !== '1d'); if (!feed) { skin('', ''); Head.set(view === 'explore', black()); } const s = document.documentElement.style; s.setProperty('--g', ground()); s.setProperty('--i', black() ? '#ffffff' : '#000000'); s.colorScheme = black() ? 'dark' : 'light'; }
+function frame() { const feed = isFeed(view); Head.play(feed); if (!feed) { skin('', ''); Head.set(true, black()); } const s = document.documentElement.style; s.setProperty('--g', ground()); s.setProperty('--i', black() ? '#ffffff' : '#000000'); s.colorScheme = black() ? 'dark' : 'light'; }
 night.addEventListener('change', () => { frame(); refresh(); });
 function wear(c) { const i = ink(c); skin(`rgb(${c.map(Math.round)})`, i); Head.set(true, i === '#ffffff'); }
 
 /* ---------- views ---------- */
 let from = 'explore', view = 'explore', who = null, form = 'All', tab = 'All', homeTab = 'care', dressTab = 'hair';
-const V = { '1d': $('#v1d'), '2d': $('#v2d'), '3d': $('#v3d'), '4d': $('#v4d'), explore: $('#vexplore'), you: $('#vyou'), home: $('#vhome'), frats: $('#vfrats'), ideas: $('#videas'), wiib: $('#vwiib'), chat: $('#vchat') };
+const V = { '1d': $('#v1d'), '2d': $('#v2d'), '3d': $('#v3d'), '4d': $('#v4d'), art: $('#vart'), explore: $('#vexplore'), you: $('#vyou'), home: $('#vhome'), frats: $('#vfrats'), ideas: $('#videas'), wiib: $('#vwiib'), chat: $('#vchat') };
 function go(v, id = null) {
   if (cloud && !cloud.user && !id && (v === 'home' || v === 'you')) return join();
   if (!S.accounts.length && ready && cloud && cloud.user && !id && (v === 'home' || v === 'you')) return profile();
-  if (v === 'frats') club = id; if (v !== 'chat') pal = null; if (v === 'wiib' && view !== v) Wiib.home(); if (v === 'home') enter(id); if (view !== v) from = view; view = v; document.body.dataset.view = v; frame(); if (v === 'you') { if (who !== id) tab = 'All'; who = id; }
+  if (v === 'frats') club = id; if (v !== 'chat') pal = null; if (v === 'wiib' && view !== v) Wiib.home(); if (v === 'home') enter(id); if (view !== v && view !== 'art' && v !== 'art') from = view; view = v; document.body.dataset.view = v; frame(); if (v === 'you') { if (who !== id) tab = 'All'; who = id; }
   for (const k in V) V[k].hidden = k !== v;
-  $$('#nav [data-go],#bar [data-go]').forEach(b => b.dataset.go === v && !((v === 'you' || v === 'frats') && id) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $$('#nav [data-go]').forEach(b => b.dataset.go === (v === 'art' && !who ? 'you' : v) && !((v === 'you' || v === 'frats') && id) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const feed = isFeed(v); $('#chips').style.visibility = feed ? '' : 'hidden';
-  if (feed) { form = 'All'; chips(); if (!V[v].children.length || V[v].dataset.stale) drawFeed(v); tint(); } else redraw();
+  if (feed || v === '1d') form = 'All'; if (feed) { chips(); if (!V[v].children.length || V[v].dataset.stale) drawFeed(v); tint(); } else redraw(); if (v === '1d') V[v].scrollTop = 0;
   $$('video').forEach(playSeen);
-  if (!id) try { history.replaceState(null, '', '#' + v); } catch (e) {}
+  if (!id && v !== 'art') try { history.replaceState(null, '', '#' + v); } catch (e) {}
 }
-const clearFeeds = () => FEEDS.forEach(k => { V[k].innerHTML = ''; });
+const clearFeeds = () => [...FEEDS, 'art'].forEach(k => { V[k].innerHTML = ''; });
 function refresh() { $('#me').src = pic(acc()); if (cloud) badge(); clearFeeds(); if (isFeed(view)) { drawFeed(view); tint(); } else redraw(); }
-function redraw() { ({ explore: drawExplore, you: drawYou, home: drawHome, frats: drawFrats, ideas: drawIdeas, wiib: drawWiib, chat: drawChat })[view](); }
+function redraw() { ({ '1d': drawLines, explore: drawExplore, you: drawYou, home: drawHome, frats: drawFrats, ideas: drawIdeas, wiib: drawWiib, chat: drawChat })[view](); }
 function turn(e, fn) { // a circle of the new color opens from where you tapped
   const s = document.documentElement.style, r = e.target.getBoundingClientRect(); s.setProperty('--fx', r.x + r.width / 2 + 'px'); s.setProperty('--fy', r.y + r.height / 2 + 'px');
   document.startViewTransition && !still ? document.startViewTransition(fn) : fn();
 }
 
-function chips() { const f = $('#chips'); f.innerHTML = form === 'All' ? '' : `<button data-form="All">${esc(form)} ${I.x}</button>`; }
+function chips() { const f = $('#chips'), o = view === 'art' && person(shelf.by); f.innerHTML = o ? `<button data-back aria-label="Back to the profile">${I.back} ${esc(full(o))}</button>` : form === 'All' ? '' : `<button data-form="All">${esc(form)} ${I.x}</button>`; }
 const kindsIn = k => [...new Set(all().filter(p => p.kind === k).map(p => p.form))];
 // what you like, save and follow moves similar art up; your own new posts come first
 function ranked(kind) {
@@ -195,9 +195,28 @@ function postHTML(p) {
   const media = { '1D': () => `<div class="fit"><div class="poem">${wash(str(p.text, 4000))}</div></div>`, '2D': () => `<div class="fit"><img src="${esc(src(p.media))}" alt="${label}" draggable="false"></div>`, '3D': () => `<video ${clip} loop muted></video>`, '4D': () => `<div class="fit"><video ${clip} controls></video></div>` }[p.kind]();
   return `<article class="post ${v ? 'vid real' : ''}" data-id="${esc(p.id)}" data-hex="${esc(hexOk(a.hex))}" style="${v ? '' : `--i:${ink(rgb(a.hex))}`}"><div class="wall">${media}</div><div class="cap"><div><button class="who" data-who="${esc(a.id)}"><img src="${esc(pic(a))}" alt="">${esc(full(a))}</button><h2>${wash(p.title)}</h2>${why(p) ? `<p>${why(p)}</p>` : ''}${printOf(p) ? `<a class="buy" href="${esc(printOf(p))}" target="_blank" rel="noopener">Buy print</a>` : ''}</div>${acts(p)}</div></article>`;
 }
+// a post opened from a profile stays there: the same posts as in its grid, full screen, starting at the one that was tapped
+let shelf = { by: '', ids: [], at: '', y: 0 };
+function openShelf(id) { const mine = !who; shelf = { by: mine ? S.active : who, ids: $$('[data-open]', V.you).map(b => b.dataset.open), at: id, y: V.you.scrollTop }; V.art.innerHTML = ''; go('art', mine ? null : who); }
+function closeShelf() { const y = shelf.y, t = tab; go('you', S.accounts.some(a => a.id === shelf.by) ? null : shelf.by); if (tab !== t) { tab = t; drawYou(); } V.you.scrollTop = y; }
+function drawShelf(first = shelf.at) {
+  const L = shelf.ids.map(id => all().find(p => p.id === id)).filter(Boolean); if (!L.length) return closeShelf();
+  V.art.innerHTML = L.map(postHTML).join(''); const n = Math.max(0, L.findIndex(p => p.id === first)); V.art.scrollTop = n * V.art.clientHeight; $$('video', V.art).forEach(playSeen); $$('.poem', V.art).forEach(e => e.classList.toggle('long', e.scrollHeight > e.clientHeight + 4));
+}
+
+/* ---------- 1D: a thread of short words, each in its artist's color ---------- */
+const lineTitle = t => { const s = t.trim().split('\n')[0].trim(); return s.length > 60 ? s.slice(0, 57).trim() + '...' : s; };
+function drawLines(first) {
+  const kinds = FORMS['1D'].filter(f => kindsIn('1D').includes(f)), T = ['All', ...kinds]; if (!T.includes(form)) form = 'All'; const L = ranked('1D');
+  V['1d'].innerHTML = `<div class="tools"><div class="tabs">${(kinds.length > 1 ? T : ['All']).map(f => `<button data-form="${esc(f)}" aria-pressed="${f === form}">${esc(f)}</button>`).join('')}</div></div><button class="sayit" data-act="compose"><img src="${esc(pic(acc()))}" alt=""><span>Make someone smile</span></button>
+  ${L.map(p => { const a = person(p.by) || { id: '', name: 'GONE', hex: '#777777', look: {} }, c = hexOk(a.hex), own = plain(p.title) !== plain(lineTitle(p.text)); return `<article class="line" data-id="${esc(p.id)}" style="--g:${c};--i:${ink(rgb(c))}"><button class="who" data-who="${esc(a.id)}"><img src="${esc(pic(a))}" alt="">${esc(full(a))}</button>${own ? `<h2>${wash(p.title)}</h2>` : ''}<p class="txt">${wash(str(p.text, 4000))}</p><button class="full" data-full hidden>Read it all</button><div class="foot"><small>${esc(p.form)}${why(p) ? `. ${why(p)}` : ''}</small>${acts(p)}</div></article>`; }).join('') || '<div class="empty"><p>Jokes, poetry and lyrics go here.</p></div>'}`;
+  $$('.txt', V['1d']).forEach(t => { if (t.scrollHeight > t.clientHeight + 4) t.nextElementSibling.hidden = false; });
+  if (first) { const e = $(`.line[data-id="${CSS.escape(first)}"]`, V['1d']); if (e) V['1d'].scrollTop = e.offsetTop - 60; }
+}
 function drawFeed(v, first) {
+  if (v === 'art') return drawShelf(first);
   const k = v.toUpperCase(); let L = ranked(k); if (first) L = [all().find(p => p.id === first), ...L.filter(p => p.id !== first)];
-  V[v].innerHTML = L.map(postHTML).join('') + `<article class="post end" data-hex="${ground()}"><h2 class="wide">Your turn</h2>${L.length ? '' : `<p>${{ '1D': 'Poetry and lyrics go here.', '2D': 'Pictures go here.', '3D': 'Six seconds around something you made.', '4D': 'Videos up to three minutes go here.' }[k]}</p>`}<button class="btn" data-act="compose">Post</button></article>`;
+  V[v].innerHTML = L.map(postHTML).join('') + `<article class="post end" data-hex="${ground()}"><h2 class="wide">Your turn</h2>${L.length ? '' : `<p>${{ '2D': 'Pictures go here.', '3D': 'Six seconds around something you made.', '4D': 'Videos up to three minutes go here.' }[k]}</p>`}<button class="btn" data-act="compose">Post</button></article>`;
   delete V[v].dataset.stale; V[v].scrollTop = 0; $$('video', V[v]).forEach(playSeen); $$('.poem', V[v]).forEach(e => e.classList.toggle('long', e.scrollHeight > e.clientHeight + 4));
 }
 function tint() {
@@ -207,7 +226,7 @@ function tint() {
   const x = rgb(a.dataset.hex), y = rgb(b.dataset.hex), e = f * f * (3 - 2 * f); wear(x.map((v, n) => v + (y[n] - v) * e));
   if (!still) for (const [k, d] of [[a, -f], [b, 1 - f]]) { const w = k !== b || a !== b ? $('.fit', k) : null; if (w) w.style.transform = `scale(${1 - Math.abs(d) * .16}) translateY(${-d * 9}%)`; }
 }
-for (const k of FEEDS) V[k].addEventListener('scroll', () => requestAnimationFrame(tint), { passive: true });
+for (const k of [...FEEDS, 'art']) V[k].addEventListener('scroll', () => requestAnimationFrame(tint), { passive: true });
 const seen = new IntersectionObserver(es => es.forEach(e => { e.target._on = e.intersectionRatio > .6; playSeen(e.target); }), { threshold: [0, .6, 1] });
 // some phones refuse a video that is not served in pieces, so a clip that fails is fetched whole and tried once more
 document.addEventListener('error', async e => { const v = e.target, u = v.tagName === 'VIDEO' && v.getAttribute('src'); if (!u || v._full || !u.startsWith('vid/')) return; v._full = 1; const r = await fetch(u).catch(() => null); if (r && r.ok) { v.src = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'video/mp4' })); playSeen(v); } }, true);
@@ -253,7 +272,7 @@ function drawYou() {
   ${a.banned ? '<div class="todo">Closed after three pieces of AI art. A person should look at it before that is final.</div>' : miss.length ? `<button class="todo" data-act="edit"><span>Add ${miss.join(' and ')}</span><b>Finish</b></button>` : ''}
   <div class="row">${mine ? `<button class="btn" data-act="home">Room</button><button class="btn line" data-act="edit">Edit</button>` : `<button class="btn ${fol ? 'line' : ''}" data-follow="${esc(a.id)}">${fol ? 'Following' : 'Follow'}</button>${cloud && !a.sample ? `<button class="btn line" data-dm="${esc(a.id)}">Message</button>` : ''}`}</div>
   ${L.length || saved.length ? `<div class="tabs">${tabs.map(t => `<button data-tab="${esc(t)}" aria-pressed="${t === tab}">${esc(t)}</button>`).join('')}</div>` : ''}
-  ${show.length ? `<div class="grid">${show.map((p, i) => `<button data-open="${esc(p.id)}" style="animation-delay:${i * 40}ms" aria-label="${esc(plain(p.title))}">${thumb(p)}</button>`).join('')}</div>` : `<div class="empty"><button class="btn line" data-act="compose">First post</button></div>`}`;
+  ${show.length ? `<div class="grid">${show.map((p, i) => `<div class="cell"><button data-open="${esc(p.id)}" style="animation-delay:${i * 40}ms" aria-label="${esc(plain(p.title))}">${thumb(p)}</button>${mine && yours(p) ? `<button class="ed" data-more="${esc(p.id)}" aria-label="Edit or delete ${esc(plain(p.title))}">${I.pen}</button>` : ''}</div>`).join('')}</div>` : `<div class="empty"><button class="btn line" data-act="compose">First post</button></div>`}`;
   fit(); V.you.scrollTop = 0; twin = { look: a.look, until: still ? 0 : performance.now() + 2200, anim: 'wave', mood: mine ? mood(a.pet) : 'idle' };
 }
 let twin = {};
@@ -458,16 +477,17 @@ let file = null;
 function compose() {
   if (cloud && !cloud.user) return join(); if (!S.accounts.length) return profile(); const a = acc(); if (a.banned) return toast('This account is closed, so it cannot post.');
   if (!a.face || (!cloud && !S.phone)) { profile(a); return err('Finish your hero first. Then you can post.'); }
-  file = null; kind = isFeed(view) ? view.toUpperCase() : kind; open('Post', `<form data-form-post novalidate><div class="seg four" role="group" aria-label="What are you posting?">${KINDS.map(k => `<button type="button" class="wide" data-dim="${k}">${k}</button>`).join('')}</div><div id="work"></div>
+  file = null; kind = KINDS.includes(view.toUpperCase()) ? view.toUpperCase() : kind; open('Post', `<form data-form-post novalidate><div class="seg four" role="group" aria-label="What are you posting?">${KINDS.map(k => `<button type="button" class="wide" data-dim="${k}">${k}</button>`).join('')}</div><div id="work"></div>
   <p class="note" id="where"></p>
-  <label class="f"><span>Title</span><input id="ptitle" data-d maxlength="60" autocomplete="off"></label><label class="f"><span>Kind</span><select id="pform"></select></label>
+  <label class="f"><span id="ptn">Title</span><input id="ptitle" data-d maxlength="60" autocomplete="off"></label><label class="f"><span>Kind</span><select id="pform"></select></label>
   ${boss ? '<label class="f" id="shopf"><span>Print link</span><input id="pshop" data-d inputmode="url" autocomplete="off" placeholder="diito.com.co/products/..."><small>Optional. Adds a Buy print button.</small></label>' : ''}<label class="tick"><input type="checkbox" id="own"><span>I made this myself, without AI.</span></label><p class="note">AI art is taken down. Three times closes the account.</p>
   <p class="note">${RULES}</p><p class="err" role="alert"></p><button class="btn">Post</button></form>`); dim(kind);
 }
 let kind = '2D';
 function dim(k) { // the four kinds of post share one form
   const was = kind; kind = k; $$('[data-dim]', sheet).forEach(b => b.setAttribute('aria-pressed', b.dataset.dim === k)); if ($('#shopf')) $('#shopf').hidden = k !== '2D'; $('#pform').innerHTML = FORMS[k].map(f => `<option>${f}</option>`).join(''); err('');
-  $('#where').textContent = { '1D': 'Poetry or lyrics', '2D': 'A picture', '3D': 'Up to 6 seconds. Pan around something you made.', '4D': `Up to 3 minutes and ${BIG} MB` }[k];
+  $('#where').textContent = { '1D': 'A joke, poetry or lyrics', '2D': 'A picture', '3D': 'Up to 6 seconds. Pan around something you made.', '4D': `Up to 3 minutes and ${BIG} MB` }[k];
+  $('#ptn').textContent = k === '1D' ? 'Title, if it has one' : 'Title';
   const vid = k === '3D' || k === '4D'; if (file && (k === '1D' || vid !== file.type.startsWith('video'))) file = null; if (file && $('#media') && was !== k) return;
   if (k === '1D') { $('#work').innerHTML = '<label class="f"><span>Your words</span><textarea id="ptext" data-d rows="8" maxlength="4000"></textarea></label>'; $('#ptext').value = drafts.ptext || ''; return; }
   $('#work').innerHTML = `<label class="pick"><span id="prev">${vid ? 'Video' : 'Picture'}</span><input type="file" id="media" accept="${vid ? 'video/mp4,video/webm,video/quicktime' : 'image/png,image/jpeg,image/webp'}" aria-label="Choose a ${vid ? 'video' : 'picture'}"></label>`;
@@ -480,7 +500,7 @@ async function marks(f) { // labels that AI tools leave inside a file
 }
 async function frames(f) { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(f); await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 12000); }); const out = []; for (const k of [.15, .5, .85]) { await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 3000); v.currentTime = (isFinite(v.duration) ? v.duration : 1) * k; }); const c = document.createElement('canvas'), s = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)); c.width = v.videoWidth * s; c.height = v.videoHeight * s; c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); out.push(await new Promise(r => c.toBlob(r, 'image/jpeg', .85))); } URL.revokeObjectURL(v.src); return out; }
 async function post() {
-  const f = file, title = $('#ptitle').value.trim(), fm = $('#pform').value, by = S.active, k = kind, text = k === '1D' ? $('#ptext').value.trim() : ''; if (k === '1D' ? !text : !f) return err(k === '1D' ? 'Write something first.' : 'Choose a picture or a video first.'); if (!title) return err('Give it a title.'); if (!$('#own').checked) return err('Tick the box to say you made it yourself.');
+  const f = file, fm = $('#pform').value, by = S.active, k = kind, text = k === '1D' ? $('#ptext').value.trim() : '', title = $('#ptitle').value.trim() || lineTitle(text); if (k === '1D' ? !text : !f) return err(k === '1D' ? 'Write something first.' : 'Choose a picture or a video first.'); if (!title) return err('Give it a title.'); if (!$('#own').checked) return err('Tick the box to say you made it yourself.');
   const link = boss && k === '2D' ? $('#pshop').value.trim() : '', shop = link && printLink(link); if (link && !shop) return err('A print link looks like diito.com.co/products/wisdom');
   const vid = k === '3D' || k === '4D', b = $('form .btn:last-child', sheet); b.disabled = true; err('');
   const say = m => { $('#where') && ($('#where').innerHTML = esc(m) + '<div class="scan" style="margin-top:8px"></div>'); }; if (f) say('Looking for AI labels in the file');
@@ -584,14 +604,14 @@ function editPost(id) { // the words can change; the picture or video stays as i
   ${boss && p.kind === '2D' ? `<label class="f"><span>Print link</span><input id="eshop" inputmode="url" autocomplete="off" value="${esc(p.shop || '')}" placeholder="diito.com.co/products/..."><small>Empty means no Buy print button.</small></label>` : ''}${p.kind === '1D' ? '' : `<p class="note">To change the ${p.kind === '2D' ? 'picture' : 'video'}, delete this post and post again.</p>`}<p class="err" role="alert"></p><button class="btn">Save</button></form>`);
 }
 async function saveEdit(id) {
-  const p = all().find(q => q.id === id), title = $('#etitle').value.trim(), form = $('#eform').value, text = $('#etext') ? $('#etext').value.trim() : '', raw = $('#eshop') ? $('#eshop').value.trim() : p.shop || '', shop = raw && printLink(raw); if (!title) return err('Give it a title.'); if (p.kind === '1D' && !text) return err('Write something first.'); if (raw && !shop) return err('A print link looks like diito.com.co/products/wisdom');
+  const p = all().find(q => q.id === id), form = $('#eform').value, text = $('#etext') ? $('#etext').value.trim() : '', title = $('#etitle').value.trim() || lineTitle(text), raw = $('#eshop') ? $('#eshop').value.trim() : p.shop || '', shop = raw && printLink(raw); if (!title) return err('Give it a title.'); if (p.kind === '1D' && !text) return err('Write something first.'); if (raw && !shop) return err('A print link looks like diito.com.co/products/wisdom');
   const x = { title, form, ...(p.kind === '1D' ? { text } : {}), ...(shop || p.sample ? { shop } : {}) }, b = $('form .btn', sheet); b.disabled = true; err('');
   try {
     if (p.sample) { await put('samples/' + id, x); touched[id] = x; } else { const { id: _, likes, sample, hid, shop: old, ...was } = posts.find(q => q.id === id), next = { ...was, ...x }; if (db) await db.doc('posts/' + id).set(next); const i = posts.findIndex(q => q.id === id); if (i >= 0) { posts[i] = { ...posts[i], ...x }; if (!shop) delete posts[i].shop; } }
     sheet.close(); redo(id); toast('Saved.');
   } catch (e) { b.disabled = false; err(rude(e) ? RUDE : 'That did not save. Try again.'); }
 }
-const redo = id => { clearFeeds(); if (isFeed(view)) { drawFeed(view, all().some(p => p.id === id && p.kind.toLowerCase() === view) ? id : undefined); tint(); } else refresh(); }; // stay on the post that was changed
+const redo = id => { clearFeeds(); if (isFeed(view)) { drawFeed(view, view === 'art' || all().some(p => p.id === id && p.kind.toLowerCase() === view) ? id : undefined); tint(); } else { const y = V[view].scrollTop; refresh(); V[view].scrollTop = y; } }; // stay on the post that was changed
 function reportForm(id) { open('Report', `<div class="stack">${['Made with AI', 'Not their work', 'Threats or hate', 'Nudity', 'Somebody in danger', 'Something else'].map(w => `<button class="btn line" data-why="${w}" data-pid="${esc(id)}">${w}</button>`).join('')}</div>`); }
 function reviewList() { open('Reports', `<div>${reports.map(r => { const p = posts.find(q => q.id === r.post); return `<div class="idea"><div><p><b>${esc(str(r.why, 40))}</b></p><small>${r.msg ? `From ${esc(person(r.from) ? full(person(r.from)) : 'someone who left')}` : p ? esc(str(p.title, 60)) + (p.hid ? '. Hidden until you decide' : '') : 'The post is already gone'}</small>${r.msg ? `<p>${esc(str(r.text, 120))}</p>${r.pic ? `<canvas class="told" data-told="${esc(r.id)}"></canvas>` : ''}` : ''}<div class="opts">${p ? `<button data-open="${esc(p.id)}">Look</button>` : ''}<button data-clear="${esc(r.id)}">Clear report</button></div></div></div>`; }).join('') || '<p>Nothing to review.</p>'}</div>`); $$('[data-told]', sheet).forEach(c => drawInk(c, readInk(str(reports.find(r => r.id === c.dataset.told).pic, 2800)), false)); }
 
@@ -658,7 +678,7 @@ const inbox = () => S.accounts.length ? [...WELCOME.filter(m => m.at < 3 || !ins
 const talkOf = id => inbox().filter(m => (m.from === S.active && m.to === id) || (m.to === S.active && m.from === id)), key = id => S.active + '|' + id;
 const fresh = id => inbox().some(m => m.to === S.active && m.from === id && m.at > (reads[key(id)] || 0)) && !obj(S.blocked)[id];
 const newMail = () => new Set(inbox().filter(m => S.accounts.some(a => a.id === m.to) && !obj(S.blocked)[m.from] && m.at > (reads[m.to + '|' + m.from] || 0)).map(m => m.to + m.from)).size || '';
-const badge = () => { const n = newMail(); $$('[data-go="chat"],#bar [data-go="you"]').forEach(x => { x.dataset.n = n; }); };
+const badge = () => { const n = newMail(); $$('[data-go="chat"],#nav [data-go="you"]').forEach(x => { x.dataset.n = n; }); };
 function gotMail(L) { mail = L; badge(); if (view !== 'chat' || sheet.open) return; if (pal) letters(); else drawChat(); }
 function drawChat() {
   if (!cloud || !cloud.user) return go('explore'); const back = pal ? '<button class="ic" data-pal="" aria-label="All messages" style="margin-left:-10px">' + I.back + '</button>' : '';
@@ -719,14 +739,15 @@ document.addEventListener('click', e => {
   if ('close' in d) return b.closest('dialog').close();
   if (d.go === 'wiib' && view === 'wiib') return Wiib.open('');
   if (d.go) return d.go === view && d.go !== 'you' ? V[view].scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }) : go(d.go);
-  if (d.form) { if (sheet.open) sheet.close(); if (d.kind && d.kind !== view) go(d.kind); form = d.form; chips(); drawFeed(view); return tint(); }
+  if (d.form) { if (sheet.open) sheet.close(); if (d.kind && d.kind !== view) go(d.kind); form = d.form; if (view === '1d') { drawLines(); V[view].scrollTop = 0; return; } chips(); drawFeed(view); return tint(); }
+  if ('full' in d) { b.previousElementSibling.classList.add('all'); b.remove(); return; } if ('back' in d) return turn(e, closeShelf);
   if (d.like) return like(d.like); if (d.talk) return talk(d.talk);
   if (d.save) { const on = !!acc().saves[d.save], a = S.active; mutate(s => { const c = s.accounts.find(q => q.id === a); if (c) on ? delete c.saves[d.save] : c.saves[d.save] = 1; }); sheet.close(); toast(on ? 'Unsaved' : 'Saved'); return; }
   if (d.who) { if (sheet.open) sheet.close(); return turn(e, () => go('you', d.who)); }
   if (d.acc) { if (d.acc === S.active) return; return turn(e, () => { act = null; mutate(s => { s.active = d.acc; }); clearFeeds(); go('you'); }); }
   if (d.follow) { const on = !!acc().follows[d.follow], a = S.active; mutate(s => { const c = s.accounts.find(q => q.id === a); if (c) on ? delete c.follows[d.follow] : c.follows[d.follow] = 1; }); b.textContent = on ? 'Follow' : 'Following'; b.classList.toggle('line', !on); twin = { ...twin, anim: 'jump', until: on ? 0 : performance.now() + 1250 }; return; }
   if (d.tab) { const y = V.you.scrollTop; tab = d.tab; drawYou(); V.you.scrollTop = y; return; }
-  if (d.open) { const p = all().find(q => q.id === d.open), v = p.kind.toLowerCase(); return turn(e, () => { form = 'All'; go(v); drawFeed(v, p.id); tint(); }); }
+  if (d.open) { const p = all().find(q => q.id === d.open), v = p.kind.toLowerCase(); return turn(e, () => { if (view === 'you') return openShelf(p.id); form = 'All'; go(v); if (v === '1d') return drawLines(p.id); drawFeed(v, p.id); tint(); }); }
   if (d.care) return care(d.care); if (d.home) { homeTab = d.home; sel = -1; $$('[data-home]').forEach(x => x.setAttribute('aria-pressed', x === b)); return pane(); }
   if (d.dress) { dressTab = d.dress; return pane(); } if (d.wear) { dressUp(dressTab, d.wear); return pane(); } if (d.paint) { dressUp($('#anyc').dataset.k, d.paint); return pane(); }
   if (d.add) { const K = Room.KINDS[d.add]; if (acc().room.items.length >= 24) return toast('The room is full. Remove something first.'); setRoom(q => q.items.push({ k: d.add, x: K[3] ? 0 : .8, z: K[3] ? 0 : .8, r: 0, c: K[4] })); sel = acc().room.items.length - 1; return pane(); }
