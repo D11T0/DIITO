@@ -13,6 +13,7 @@ const I = {
   find: icon('............|..#####.....|.#.....#....|#.......#...|#.......#...|#.......#...|#.......#...|.#.....#....|..#####.#...|.........##.|..........##|...........#'),
   x: icon('............|.##......##.|.###....###.|..###..###..|...######...|....####....|....####....|...######...|..###..###..|.###....###.|.##......##.|............'),
   crest: icon('.....##.....|.....##.....|....#..#....|....#..#....|...#....#...|...#....#...|..#..##..#..|..#..##..#..|.#........#.|.#........#.|############|............'),
+  shop: icon('............|....####....|...#....#...|...#....#...|.##########.|.#........#.|.#........#.|.#........#.|.#........#.|.#........#.|.##########.|............'),
   more: icon('............|............|............|............|............|##...##...##|##...##...##|............|............|............|............|............'),
   up: icon('............|.....##.....|....####....|...######...|..########..|.....##.....|.....##.....|.....##.....|.....##.....|.....##.....|.....##.....|............'),
   back: icon('............|......##....|.....##.....|....##......|...##.......|..##........|..##........|...##.......|....##......|.....##.....|......##....|............'),
@@ -208,7 +209,7 @@ const thumb = p => { const c = hexOk((person(p.by) || {}).hex); return (p.kind =
 let sort = 'top'; // most smileys first whenever the app is opened
 function drawExplore() {
   const a = acc(), L = sort === 'top' ? all().map((p, i) => [count(p), i, p]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).map(x => x[2]) : ranked().filter(p => sort === 'you' || a.follows[p.by]);
-  V.explore.innerHTML = `<div class="tools"><div class="tabs">${[['top', 'Top'], ['you', 'For you'], ['friends', 'Friends']].map(([k, n]) => `<button data-sort="${k}" aria-pressed="${sort === k}">${n}</button>`).join('')}</div><button class="ic" id="find" aria-label="Search art and people">${I.find}</button><button class="ic" data-go="frats" data-n="${waiting()}" aria-label="Frats">${I.crest}</button></div>
+  V.explore.innerHTML = `<div class="tools"><div class="tabs">${[['top', 'Top'], ['you', 'For you'], ['friends', 'Friends']].map(([k, n]) => `<button data-sort="${k}" aria-pressed="${sort === k}">${n}</button>`).join('')}</div><button class="ic" id="find" aria-label="Search art and people">${I.find}</button><a class="ic" href="https://diito.com.co" target="_blank" rel="noopener" aria-label="DIITO store">${I.shop}</a><button class="ic" data-go="frats" data-n="${waiting()}" aria-label="Frats">${I.crest}</button></div>
   ${L.length ? `<div class="grid two">${L.map(p => { const n = count(p), w = person(p.by); return `<button data-open="${esc(p.id)}" aria-label="${esc(p.title)}${w ? ` by ${esc(full(w))}` : ''}, ${n} ${n === 1 ? 'smiley' : 'smileys'}">${thumb(p)}${n ? `<em>${I.smile}${n}</em>` : ''}</button>`; }).join('')}</div>` : `<div class="empty"><p>${sort === 'friends' ? 'Follow someone and their art shows up here.' : 'Nothing here yet.'}</p></div>`}`;
 }
 

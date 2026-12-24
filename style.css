@@ -243,3 +243,4 @@ input[type=range]{-webkit-appearance:none;appearance:none;background:linear-grad
 
 /* how many frats wait for MOZOW */
 .ic[data-go="frats"]{position:relative}.ic[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:2px;right:0;min-width:14px;padding:0 3px;font-size:11px;line-height:14px;text-align:center;background:var(--i);color:var(--g)}
+a.ic{color:inherit}
