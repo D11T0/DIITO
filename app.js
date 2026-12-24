@@ -32,7 +32,7 @@ for (const [v, rows] of [['ideas', LETTER], ['wiib', [...LETTER].reverse().map(q
 const RULES = 'Art for good. No threats, hate, nudity or harassment, and nobody else\'s face without their say.';
 // 1D is words, 2D is pictures, 3D is a video of up to 6 seconds, 4D of up to 3 minutes
 const LONG = { '3D': 6, '4D': 180 }, BIG = window.cloud ? 50 : 30;
-const KINDS = ['1D', '2D', '3D', '4D'], FEEDS = ['2d', '3d', '4d'], isFeed = v => FEEDS.includes(v) || v === 'art'; // 'art' is one profile's own posts, 1D is a thread
+const KINDS = ['1D', '2D', '3D', '4D'], FEEDS = ['2d', '3d'], isFeed = v => FEEDS.includes(v) || v === 'art'; // 'art' is one profile's own posts, 1D is a thread and 4D a list
 const FORMS = { '1D': ['Jokes', 'Poetry', 'Lyrics'], '4D': ['Film', 'Documentary', 'Music', 'Comedy', 'Dance', 'Theater', 'Cooking', 'Making of', 'Other'], '2D': ['Painting', 'Drawing', 'Cooking', 'Ceramics', 'Textiles', 'Printmaking', 'Photography', 'Sculpture', 'Fashion', 'Other'], '3D': ['Sculpture', 'Cooking', 'Ceramics', 'Textiles', 'Fashion', 'Dance', 'Animation', 'Making of', 'Other'] };
 
 /* ---------- sample people and posts, only here until real artists post ---------- */
@@ -41,7 +41,7 @@ const SAMPLES = []; // filled below with MOZOW's two heroes, so their samples ha
 const po = (id, by, kind, form, title, media, x = {}) => ({ id, by, kind, form, title, media, likes: 0, sample: true, ...x });
 // prints are sold on the DIITO store, and only links to it are ever shown
 const STORE = 'https://diito.com.co/products/', printOf = p => /^https:\/\/diito\.com\.co\/products\/[a-z0-9-]{1,100}$/.test(p.shop || '') ? p.shop : '';
-const SPOSTS = [].concat(['Wisdom', 'Beauty', 'Betrayal', 'Creation'].map((t, i) => po('poster' + (i + 1), 'white', '2D', 'Drawing', t, `img/poster${i + 1}.jpg`, { shop: STORE + t.toLowerCase() })), [1, 2].map(n => po('clip' + n, 'black', '4D', 'Comedy', 'Clip ' + n, `vid/clip${n}.mp4`, { poster: `vid/clip${n}.jpg` })),
+const SPOSTS = [].concat(['Wisdom', 'Beauty', 'Betrayal', 'Creation'].map((t, i) => po('poster' + (i + 1), 'white', '2D', 'Drawing', t, `img/poster${i + 1}.jpg`, { shop: STORE + t.toLowerCase() })), [1, 2].map(n => po('clip' + n, 'black', '4D', 'Comedy', 'Clip ' + n, `vid/clip${n}.mp4`, { len: [16, 20, 6][n - 1], poster: `vid/clip${n}.jpg` })),
   [['Beautiful butterfly'], ['Mantis magic'], ['Flower fly'], ['Something spider', 'spider'], ['Bold beetles'], ['Brave bugs'], ['Curious critters'], ['Ant anarchy']].map(([t, h], i) => po('photo' + (i + 1), 'black', '2D', 'Photography', t, `img/photo${i + 1}.jpg`, { shop: STORE + (h || t.toLowerCase().replace(' ', '-')) })));
 
 /* ---------- state ---------- */
@@ -129,7 +129,7 @@ async function connect() {
   let first = true;
   db.collection('posts').onSnapshot(s => {
     const before = JSON.stringify(posts); posts = s.docs.map(x => ({ ...x.data(), likes: 0, sample: false, id: x.id })).filter(p => KINDS.includes(p.kind) && (p.kind === '1D' ? p.text : p.media)).sort((a, b) => b.at - a.at);
-    if (JSON.stringify(posts) === before) return; if (first || view === 'you' || view === '1d') { first = false; refresh(); } else for (const k of FEEDS) V[k].dataset.stale = 1;
+    if (JSON.stringify(posts) === before) return; if (first || view === 'you' || view === '1d' || view === '4d' && !tube.id) { first = false; refresh(); } else for (const k of FEEDS) V[k].dataset.stale = 1;
   }, () => {});
   db.collection('frats').onSnapshot(s => { clubs = s.docs.map(x => ({ ...x.data(), id: x.id })).filter(f => Array.isArray(f.letters) && Array.isArray(f.branches)).map(f => ({ ...f, hex: hexOk(f.hex) })); if (view === 'frats' && !sheet.open) drawFrats(); $$('[data-go="frats"]').forEach(x => { x.dataset.n = waiting(); }); }, () => {});
   db.collection('ideas').onSnapshot(s => { ideas = s.docs.map(x => ({ ...x.data(), id: x.id })); bag(); if (view === 'ideas' && !drafts.idea) drawIdeas(); }, () => {});
@@ -149,7 +149,7 @@ const night = matchMedia('(prefers-color-scheme:dark)'); let shade = ''; try { s
 const black = () => shade ? shade === 'black' : night.matches, ground = () => black() ? '#000000' : '#FFFFFF';
 // on a post the whole screen takes the artist's color, bars included. Everywhere else it is black or white
 const skin = (g, i) => { for (const e of [$('#app'), $('#stars')]) for (const [k, v] of [['--g', g], ['--i', i]]) g ? e.style.setProperty(k, v) : e.style.removeProperty(k); document.body.style.background = g; };
-function frame() { const feed = isFeed(view); Head.play(feed); if (!feed) { skin('', ''); Head.set(true, black()); } const s = document.documentElement.style; s.setProperty('--g', ground()); s.setProperty('--i', black() ? '#ffffff' : '#000000'); s.colorScheme = black() ? 'dark' : 'light'; }
+function frame() { const feed = isFeed(view); Head.play(feed || view === '4d'); if (!feed) { skin('', ''); Head.set(true, black()); } const s = document.documentElement.style; s.setProperty('--g', ground()); s.setProperty('--i', black() ? '#ffffff' : '#000000'); s.colorScheme = black() ? 'dark' : 'light'; }
 night.addEventListener('change', () => { frame(); refresh(); });
 function wear(c) { const i = ink(c); skin(`rgb(${c.map(Math.round)})`, i); Head.set(true, i === '#ffffff'); }
 
@@ -160,16 +160,16 @@ function go(v, id = null) {
   if (cloud && !cloud.user && !id && (v === 'home' || v === 'you')) return join();
   if (!S.accounts.length && ready && cloud && cloud.user && !id && (v === 'home' || v === 'you')) return profile();
   if (v === 'frats') club = id; if (v !== 'chat') pal = null; if (v === 'wiib' && view !== v) Wiib.home(); if (v === 'home') enter(id); if (view !== v && view !== 'art' && v !== 'art') from = view; view = v; document.body.dataset.view = v; frame(); if (v === 'you') { if (who !== id) tab = 'All'; who = id; }
-  for (const k in V) V[k].hidden = k !== v;
+  for (const k in V) V[k].hidden = k !== v; Head.fit(v === '3d'); if (v !== '4d') tube.id = '';
   $$('#nav [data-go]').forEach(b => b.dataset.go === (v === 'art' && !who ? 'you' : v) && !((v === 'you' || v === 'frats') && id) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const feed = isFeed(v); $('#chips').style.visibility = feed ? '' : 'hidden';
-  if (feed || v === '1d') form = 'All'; if (feed) { chips(); if (!V[v].children.length || V[v].dataset.stale) drawFeed(v); tint(); } else redraw(); if (v === '1d') V[v].scrollTop = 0;
+  if (KINDS.includes(v.toUpperCase())) form = 'All'; if (feed) { chips(); if (!V[v].children.length || V[v].dataset.stale) drawFeed(v); tint(); } else redraw(); if (v === '1d' || v === '4d') V[v].scrollTop = 0; mark = V[v].scrollTop;
   $$('video').forEach(playSeen);
   if (!id && v !== 'art') try { history.replaceState(null, '', '#' + v); } catch (e) {}
 }
 const clearFeeds = () => [...FEEDS, 'art'].forEach(k => { V[k].innerHTML = ''; });
 function refresh() { $('#me').src = pic(acc()); if (cloud) badge(); clearFeeds(); if (isFeed(view)) { drawFeed(view); tint(); } else redraw(); }
-function redraw() { ({ '1d': drawLines, explore: drawExplore, you: drawYou, home: drawHome, frats: drawFrats, ideas: drawIdeas, wiib: drawWiib, chat: drawChat })[view](); }
+function redraw() { ({ '1d': drawLines, '4d': drawTube, explore: drawExplore, you: drawYou, home: drawHome, frats: drawFrats, ideas: drawIdeas, wiib: drawWiib, chat: drawChat })[view](); }
 function turn(e, fn) { // a circle of the new color opens from where you tapped
   const s = document.documentElement.style, r = e.target.getBoundingClientRect(); s.setProperty('--fx', r.x + r.width / 2 + 'px'); s.setProperty('--fy', r.y + r.height / 2 + 'px');
   document.startViewTransition && !still ? document.startViewTransition(fn) : fn();
@@ -189,11 +189,14 @@ const num = n => n ? `<span>${n}</span>` : '<span></span>';
 const printLink = u => printOf({ shop: u.split(/[?#]/)[0].replace(/^(https?:\/\/)?(www\.)?/i, 'https://').replace(/\/$/, '') });
 const yours = p => p.sample ? !!cloud && boss : S.accounts.some(a => a.id === p.by); // posts this person can edit or delete
 const acts = p => `<div class="acts"><button data-like="${esc(p.id)}" class="${acc().likes[p.id] ? 'on' : ''}" aria-pressed="${!!acc().likes[p.id]}" aria-label="Smile">${I.smile}${num(count(p))}</button><button data-talk="${esc(p.id)}" aria-label="Comments">${I.talk}${num(notes(p.id).length)}</button><button data-more="${esc(p.id)}" aria-label="${yours(p) ? 'Edit or delete' : 'More'}">${yours(p) ? I.pen : I.more}<span>${yours(p) ? 'Edit' : ''}</span></button></div>`;
+const tag = p => `<button class="tag" data-kindof="${esc(p.form)}" aria-label="More ${esc(p.form)}">${esc(p.form)}</button>`; // opens Explore with only this kind of art
+const titled = p => `<div class="ttl"><h2>${wash(p.title)}</h2>${tag(p)}</div>`;
 const why = p => p.sample && !printOf(p) ? 'Sample' : p.check === 'review' || p.hid ? 'In review' : '';
 function postHTML(p) {
   const a = person(p.by) || { id: '', name: 'GONE', hex: '#777777', look: {} }, v = p.kind === '3D', label = `${esc(plain(p.title))}, ${esc(p.form.toLowerCase())} by ${esc(full(a))}`, clip = `src="${esc(src(p.media))}" ${p.poster ? `poster="${esc(p.poster)}" preload="none"` : 'preload="metadata"'} playsinline aria-label="${label}"`;
   const media = { '1D': () => `<div class="fit"><div class="poem">${wash(str(p.text, 4000))}</div></div>`, '2D': () => `<div class="fit"><img src="${esc(src(p.media))}" alt="${label}" draggable="false"></div>`, '3D': () => `<video ${clip} loop muted></video>`, '4D': () => `<div class="fit"><video ${clip} controls></video></div>` }[p.kind]();
-  return `<article class="post ${v ? 'vid real' : ''}" data-id="${esc(p.id)}" data-hex="${esc(hexOk(a.hex))}" style="${v ? '' : `--i:${ink(rgb(a.hex))}`}"><div class="wall">${media}</div><div class="cap"><div><button class="who" data-who="${esc(a.id)}"><img src="${esc(pic(a))}" alt="">${esc(full(a))}</button><h2>${wash(p.title)}</h2>${why(p) ? `<p>${why(p)}</p>` : ''}${printOf(p) ? `<a class="buy" href="${esc(printOf(p))}" target="_blank" rel="noopener">Buy print</a>` : ''}</div>${acts(p)}</div></article>`;
+  if (v) return `<article class="post vid real" data-id="${esc(p.id)}" data-hex="#000000"><div class="wall" style="background:${esc(hexOk(a.hex))}">${media}</div><div class="cap"><div><button class="who" data-who="${esc(a.id)}">${esc(full(a))}</button>${titled(p)}${why(p) ? `<p>${why(p)}</p>` : ''}</div><div class="side"><button data-who="${esc(a.id)}" aria-label="${esc(full(a))}"><img src="${esc(pic(a))}" alt=""></button>${acts(p)}</div></div></article>`;
+  return `<article class="post" data-id="${esc(p.id)}" data-hex="${esc(hexOk(a.hex))}" style="--i:${ink(rgb(a.hex))}"><div class="wall">${media}</div><div class="cap"><div><button class="who" data-who="${esc(a.id)}"><img src="${esc(pic(a))}" alt="">${esc(full(a))}</button>${titled(p)}${why(p) ? `<p>${why(p)}</p>` : ''}${printOf(p) ? `<a class="buy" href="${esc(printOf(p))}" target="_blank" rel="noopener">Buy print</a>` : ''}</div>${acts(p)}</div></article>`;
 }
 // a post opened from a profile stays there: the same posts as in its grid, full screen, starting at the one that was tapped
 let shelf = { by: '', ids: [], at: '', y: 0 };
@@ -209,14 +212,31 @@ const lineTitle = t => { const s = t.trim().split('\n')[0].trim(); return s.leng
 function drawLines(first) {
   const kinds = FORMS['1D'].filter(f => kindsIn('1D').includes(f)), T = ['All', ...kinds]; if (!T.includes(form)) form = 'All'; const L = ranked('1D');
   V['1d'].innerHTML = `<div class="tools"><div class="tabs">${(kinds.length > 1 ? T : ['All']).map(f => `<button data-form="${esc(f)}" aria-pressed="${f === form}">${esc(f)}</button>`).join('')}</div></div><button class="sayit" data-act="compose"><img src="${esc(pic(acc()))}" alt=""><span>Make someone smile</span></button>
-  ${L.map(p => { const a = person(p.by) || { id: '', name: 'GONE', hex: '#777777', look: {} }, c = hexOk(a.hex), own = plain(p.title) !== plain(lineTitle(p.text)); return `<article class="line" data-id="${esc(p.id)}" style="--g:${c};--i:${ink(rgb(c))}"><button class="who" data-who="${esc(a.id)}"><img src="${esc(pic(a))}" alt="">${esc(full(a))}</button>${own ? `<h2>${wash(p.title)}</h2>` : ''}<p class="txt">${wash(str(p.text, 4000))}</p><button class="full" data-full hidden>Read it all</button><div class="foot"><small>${esc(p.form)}${why(p) ? `. ${why(p)}` : ''}</small>${acts(p)}</div></article>`; }).join('') || '<div class="empty"><p>Jokes, poetry and lyrics go here.</p></div>'}`;
+  ${L.map(p => { const a = person(p.by) || { id: '', name: 'GONE', hex: '#777777', look: {} }, c = hexOk(a.hex), own = plain(p.title) !== plain(lineTitle(p.text)); return `<article class="line" data-id="${esc(p.id)}" style="--g:${c};--i:${ink(rgb(c))}"><button class="who" data-who="${esc(a.id)}"><img src="${esc(pic(a))}" alt="">${esc(full(a))}</button>${own ? titled(p) : ''}<p class="txt">${wash(str(p.text, 4000))}</p><button class="full" data-full hidden>Read it all</button><div class="foot"><div>${own ? '' : tag(p)}${why(p) ? ` <small>${why(p)}</small>` : ''}</div>${acts(p)}</div></article>`; }).join('') || '<div class="empty"><p>Jokes, poetry and lyrics go here.</p></div>'}`;
   $$('.txt', V['1d']).forEach(t => { if (t.scrollHeight > t.clientHeight + 4) t.nextElementSibling.hidden = false; });
-  if (first) { const e = $(`.line[data-id="${CSS.escape(first)}"]`, V['1d']); if (e) V['1d'].scrollTop = e.offsetTop - 60; }
+  if (first) { const e = $(`.line[data-id="${CSS.escape(first)}"]`, V['1d']); if (e) V['1d'].scrollTop = e.offsetTop - 60 - $('#bar').offsetHeight; }
+}
+
+/* ---------- 4D: a list of videos, and the one you are watching on top ---------- */
+let tube = { id: '', y: 0 };
+const clock = s => s >= 1 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '';
+const ago = at => { const s = (Date.now() - at) / 1000; if (!at) return ''; for (const [n, w] of [[31536000, 'year'], [2592000, 'month'], [604800, 'week'], [86400, 'day'], [3600, 'hour'], [60, 'minute']]) if (s >= n) { const k = Math.floor(s / n); return `${k} ${w}${k > 1 ? 's' : ''} ago`; } return 'Just now'; };
+const facts = p => { const n = count(p); return [n && `${n} ${n === 1 ? 'smiley' : 'smileys'}`, ago(p.at), why(p)].filter(Boolean).join(' • '); };
+function watch(id) { if (!tube.id) tube.y = V['4d'].scrollTop; tube.id = id; drawTube(); V['4d'].scrollTop = 0; Head.fit(false); mark = 0; const v = $('.now video', V['4d']); if (v) v.play().catch(() => {}); }
+function drawTube() {
+  const el = V['4d'], was = $('.now video', el), keep = was && was.dataset.of === tube.id && { t: was.currentTime, on: !was.paused }, one = tube.id && all().find(p => p.id === tube.id && p.kind === '4D'); if (!one) tube.id = '';
+  const kinds = kindsIn('4D'), L = ranked('4D').filter(p => p !== one && p.id !== tube.id), art = p => person(p.by) || { id: '', name: 'GONE', hex: '#777777', look: {} }, skinOf = a => `--g:${hexOk(a.hex)};--i:${ink(rgb(a.hex))}`;
+  const top = one && (a => `<section class="now" data-id="${esc(one.id)}" style="${skinOf(a)}"><div class="play"><video data-of="${esc(one.id)}" src="${esc(src(one.media))}" ${one.poster ? `poster="${esc(one.poster)}"` : ''} controls playsinline aria-label="${esc(plain(one.title))}"></video></div><div class="info">${titled(one)}<small>${esc(facts(one))}</small><div class="foot"><button class="who" data-who="${esc(a.id)}"><img src="${esc(pic(a))}" alt="">${esc(full(a))}</button>${acts(one)}</div></div></section>`)(art(one));
+  el.innerHTML = `${one ? `<div class="tools"><button class="up" data-untube>${I.back} All videos</button></div>${top}` : kinds.length > 1 ? `<div class="tools"><div class="tabs">${['All', ...kinds].map(f => `<button data-form="${esc(f)}" aria-pressed="${f === form}">${esc(f)}</button>`).join('')}</div></div>` : ''}
+  ${L.map(p => { const a = art(p); return `<article class="tv" data-id="${esc(p.id)}" style="${skinOf(a)}"><button class="still" data-watch="${esc(p.id)}" aria-label="Play ${esc(plain(p.title))}">${p.poster ? `<img src="${esc(p.poster)}" alt="">` : `<video src="${esc(src(p.media))}#t=0.1" muted playsinline preload="metadata"></video>`}<span>${clock(p.len)}</span></button><div class="info"><button data-who="${esc(a.id)}" aria-label="${esc(full(a))}"><img src="${esc(pic(a))}" alt=""></button><div class="words"><div class="ttl"><button data-watch="${esc(p.id)}"><h2>${wash(p.title)}</h2></button>${tag(p)}</div><small>${esc([full(a), facts(p)].filter(Boolean).join(' • '))}</small></div><button data-more="${esc(p.id)}" aria-label="${yours(p) ? 'Edit or delete' : 'More'}">${yours(p) ? I.pen : I.more}</button></div></article>`; }).join('')}
+  ${L.length || one ? '' : '<div class="empty"><p>Videos up to three minutes go here.</p></div>'}<div class="empty"><button class="btn line" data-act="compose">Post a video</button></div>`;
+  $$('.still video', el).forEach(v => v.addEventListener('loadedmetadata', () => { if (isFinite(v.duration)) v.nextElementSibling.textContent = clock(v.duration); }));
+  if (keep) { const v = $('.now video', el); if (v) { v.currentTime = keep.t; if (keep.on) v.play().catch(() => {}); } }
 }
 function drawFeed(v, first) {
   if (v === 'art') return drawShelf(first);
   const k = v.toUpperCase(); let L = ranked(k); if (first) L = [all().find(p => p.id === first), ...L.filter(p => p.id !== first)];
-  V[v].innerHTML = L.map(postHTML).join('') + `<article class="post end" data-hex="${ground()}"><h2 class="wide">Your turn</h2>${L.length ? '' : `<p>${{ '2D': 'Pictures go here.', '3D': 'Six seconds around something you made.', '4D': 'Videos up to three minutes go here.' }[k]}</p>`}<button class="btn" data-act="compose">Post</button></article>`;
+  V[v].innerHTML = L.map(postHTML).join('') + `<article class="post end" data-hex="${ground()}"><h2 class="wide">Your turn</h2>${L.length ? '' : `<p>${{ '2D': 'Pictures go here.', '3D': 'Six seconds around something you made.' }[k]}</p>`}<button class="btn" data-act="compose">Post</button></article>`;
   delete V[v].dataset.stale; V[v].scrollTop = 0; $$('video', V[v]).forEach(playSeen); $$('.poem', V[v]).forEach(e => e.classList.toggle('long', e.scrollHeight > e.clientHeight + 4));
 }
 function tint() {
@@ -230,7 +250,10 @@ for (const k of [...FEEDS, 'art']) V[k].addEventListener('scroll', () => request
 const seen = new IntersectionObserver(es => es.forEach(e => { e.target._on = e.intersectionRatio > .6; playSeen(e.target); }), { threshold: [0, .6, 1] });
 // some phones refuse a video that is not served in pieces, so a clip that fails is fetched whole and tried once more
 document.addEventListener('error', async e => { const v = e.target, u = v.tagName === 'VIDEO' && v.getAttribute('src'); if (!u || v._full || !u.startsWith('vid/')) return; v._full = 1; const r = await fetch(u).catch(() => null); if (r && r.ok) { v.src = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'video/mp4' })); playSeen(v); } }, true);
-function playSeen(v) { if (!v._w) { v._w = 1; seen.observe(v); } if (v.controls) { if (!v._on || !v.offsetParent) v.pause(); } else if (v._on && v.offsetParent) v.play().catch(() => {}); else v.pause(); }
+let loud = false; // sound stays on or off from one 3D video to the next
+// a tall video fills the whole screen, a wide one is shown whole on its artist's color
+document.addEventListener('loadedmetadata', e => { const v = e.target; if (v.closest && v.closest('.post.vid')) v.classList.toggle('flat', v.videoWidth > v.videoHeight * .9); }, true);
+function playSeen(v) { if (!v._w) { v._w = 1; seen.observe(v); } if (v.controls) { if (!v._on || !v.offsetParent) v.pause(); } else if (v._on && v.offsetParent) { v.muted = !loud; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else v.pause(); }
 
 function like(id, only) {
   const on = !!acc().likes[id]; if (on && only) return; const p = all().find(q => q.id === id), a = S.active;
@@ -243,16 +266,21 @@ function tapWall(e, art) {
   const id = art.dataset.id, now = Date.now();
   if (tapId === id && now - tapT < 300) { clearTimeout(tapWall.t); tapT = 0; like(id, true); const r = art.getBoundingClientRect(), b = document.createElement('div'); b.className = 'burst'; b.innerHTML = I.smile; b.style.left = e.clientX - r.x + 'px'; b.style.top = e.clientY - r.y + 'px'; art.append(b); setTimeout(() => b.remove(), 850); return; }
   tapT = now; tapId = id;
-  tapWall.t = setTimeout(() => { const v = $('video', art), i = $('.wall img', art), w = $('.poem', art); if (v && v.controls) return; if (w) { $('#look').innerHTML = `<button class="ic" data-close aria-label="Close">${I.x}</button><div class="read"></div>`; $('#look .read').textContent = w.textContent; $('#look').showModal(); } else if (v) { v.muted = !v.muted; toast(v.muted ? 'Sound off' : 'Sound on'); } else if (i) { $('#look').innerHTML = `<button class="ic" data-close aria-label="Close">${I.x}</button><img src="${esc(i.getAttribute('src'))}" alt="${esc(i.alt)}">`; $('#look').showModal(); } }, 310);
+  tapWall.t = setTimeout(() => { const v = $('video', art), i = $('.wall img', art), w = $('.poem', art); if (v && v.controls) return; if (w) { $('#look').innerHTML = `<button class="ic" data-close aria-label="Close">${I.x}</button><div class="read"></div>`; $('#look .read').textContent = w.textContent; $('#look').showModal(); } else if (v) { v.muted = !v.muted; loud = !v.muted; toast(v.muted ? 'Sound off' : 'Sound on'); } else if (i) { $('#look').innerHTML = `<button class="ic" data-close aria-label="Close">${I.x}</button><img src="${esc(i.getAttribute('src'))}" alt="${esc(i.alt)}">`; $('#look').showModal(); } }, 310);
 }
+
+// swiping up through a page folds the title into the little logo, and coming back down unfolds it
+let mark = 0;
+document.addEventListener('scroll', e => { const v = V[view]; if (e.target !== v || view === '3d') return; const y = Math.max(0, v.scrollTop); if (y < 20) { mark = y; return Head.fit(false); } if (Head.small ? y > mark : y < mark) mark = y; else if (Math.abs(y - mark) > 14) { mark = y; Head.fit(!Head.small); } }, { capture: true, passive: true });
 
 /* ---------- explore ---------- */
 const thumb = p => { const c = hexOk((person(p.by) || {}).hex); return (p.kind === '1D' ? `<div class="lines" style="background:${c};color:${ink(rgb(c))}">${wash(str(p.text, 160))}</div>` : p.kind === '2D' || p.poster ? `<img src="${esc(p.poster || src(p.media))}" alt="">` : `<video src="${esc(src(p.media))}#t=0.1" muted playsinline preload="metadata"></video>`) + (p.kind === '2D' ? '' : `<span>${p.kind}</span>`); };
+let only = ''; // one kind of art, picked by its tag
 let sort = 'top'; // most smileys first whenever the app is opened
 function drawExplore() {
-  const a = acc(), L = sort === 'top' ? all().map((p, i) => [count(p), i, p]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).map(x => x[2]) : ranked().filter(p => sort === 'you' || a.follows[p.by]);
+  const a = acc(), L = (sort === 'top' ? all().map((p, i) => [count(p), i, p]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).map(x => x[2]) : ranked().filter(p => sort === 'you' || a.follows[p.by])).filter(p => !only || p.form === only);
   V.explore.innerHTML = `<div class="tools"><div class="tabs">${[['top', 'Top'], ['you', 'For you'], ['friends', 'Friends']].map(([k, n]) => `<button data-sort="${k}" aria-pressed="${sort === k}">${n}</button>`).join('')}</div><button class="ic" id="find" aria-label="Search art and people">${I.find}</button><a class="ic" href="https://diito.com.co" target="_blank" rel="noopener" aria-label="DIITO store">${I.shop}</a><button class="ic" data-go="frats" data-n="${waiting()}" aria-label="Frats">${I.crest}</button></div>
-  ${L.length ? `<div class="grid two">${L.map(p => { const n = count(p), w = person(p.by); return `<button data-open="${esc(p.id)}" aria-label="${esc(plain(p.title))}${w ? ` by ${esc(full(w))}` : ''}, ${n} ${n === 1 ? 'smiley' : 'smileys'}">${thumb(p)}${n ? `<em>${I.smile}${n}</em>` : ''}</button>`; }).join('')}</div>` : `<div class="empty"><p>${sort === 'friends' ? 'Follow someone and their art shows up here.' : 'Nothing here yet.'}</p></div>`}`;
+  ${only ? `<div class="onlytop"><h1 class="wide">${esc(only)}</h1><button class="ic" data-kindof="" aria-label="Show every kind of art">${I.x}</button></div>` : ''}${L.length ? `<div class="grid two">${L.map(p => { const n = count(p), w = person(p.by); return `<button data-open="${esc(p.id)}" aria-label="${esc(plain(p.title))}${w ? ` by ${esc(full(w))}` : ''}, ${n} ${n === 1 ? 'smiley' : 'smileys'}">${thumb(p)}${n ? `<em>${I.smile}${n}</em>` : ''}</button>`; }).join('')}</div>` : `<div class="empty"><p>${sort === 'friends' ? 'Follow someone and their art shows up here.' : 'Nothing here yet.'}</p></div>`}`;
 }
 
 /* ---------- profile ---------- */
@@ -492,7 +520,7 @@ function dim(k) { // the four kinds of post share one form
   if (k === '1D') { $('#work').innerHTML = '<label class="f"><span>Your words</span><textarea id="ptext" data-d rows="8" maxlength="4000"></textarea></label>'; $('#ptext').value = drafts.ptext || ''; return; }
   $('#work').innerHTML = `<label class="pick"><span id="prev">${vid ? 'Video' : 'Picture'}</span><input type="file" id="media" accept="${vid ? 'video/mp4,video/webm,video/quicktime' : 'image/png,image/jpeg,image/webp'}" aria-label="Choose a ${vid ? 'video' : 'picture'}"></label>`;
   $('#media').onchange = async e => { let f = e.target.files[0]; if (!f) return; if (/quicktime|m4v/.test(f.type)) f = new File([f], 'video.mp4', { type: 'video/mp4' }); // an iPhone's file is an MP4 by another name
-    if (f.type.startsWith('video') !== vid) return err(`Choose a ${vid ? 'video' : 'picture'}, or switch the kind above.`); if (f.size > BIG * 1e6) return err(`That file is over ${BIG} MB. Pick a shorter or smaller one.`); if (vid) { err('Checking how long it is'); const s = await secs(f); if (kind !== k) return; if (!s) return err('That video could not be opened here. Save it as an MP4 and try again.'); if (s > LONG[k] + .9) return err(k === '3D' ? `3D stops at 6 seconds, and this is ${Math.round(s)}. Trim it${s <= LONG['4D'] + .9 ? ', or post it in 4D' : ''}.` : `4D stops at 3 minutes, and this is ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}. Trim it first.`); } err(''); file = f; const u = URL.createObjectURL(f); $('#prev').innerHTML = vid ? `<video src="${u}" muted loop autoplay playsinline></video>` : `<img src="${u}" alt="Your picture">`; };
+    if (f.type.startsWith('video') !== vid) return err(`Choose a ${vid ? 'video' : 'picture'}, or switch the kind above.`); if (f.size > BIG * 1e6) return err(`That file is over ${BIG} MB. Pick a shorter or smaller one.`); if (vid) { err('Checking how long it is'); const s = await secs(f); f.len = Math.round(s * 10) / 10; if (kind !== k) return; if (!s) return err('That video could not be opened here. Save it as an MP4 and try again.'); if (s > LONG[k] + .9) return err(k === '3D' ? `3D stops at 6 seconds, and this is ${Math.round(s)}. Trim it${s <= LONG['4D'] + .9 ? ', or post it in 4D' : ''}.` : `4D stops at 3 minutes, and this is ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}. Trim it first.`); } err(''); file = f; const u = URL.createObjectURL(f); $('#prev').innerHTML = vid ? `<video src="${u}" muted loop autoplay playsinline></video>` : `<img src="${u}" alt="Your picture">`; };
 }
 const secs = f => new Promise(ok => { const v = document.createElement('video'), u = URL.createObjectURL(f), end = s => { clearTimeout(t); URL.revokeObjectURL(u); ok(s); }, t = setTimeout(() => end(0), 15000); v.muted = true; v.preload = 'metadata'; v.onerror = () => end(0); v.onloadedmetadata = () => { if (!v.videoWidth) return end(0); if (isFinite(v.duration)) return end(v.duration); v.ondurationchange = () => isFinite(v.duration) && end(v.duration); v.currentTime = 1e7; }; v.src = u; });
 async function marks(f) { // labels that AI tools leave inside a file
@@ -511,7 +539,7 @@ async function post() {
       if (r) { ai = r.verdict === 'ai' && r.confidence >= .85; check = r.verdict === 'human' ? 'passed' : 'review'; reason = String(r.reason || '').slice(0, 240); }
     }
     if (ai) { let n = 0; mutate(s => { const a = s.accounts.find(q => q.id === by); if (a) { a.strikes++; a.banned = a.strikes >= 3; } }); n = S.accounts.find(q => q.id === by).strikes; file = null; drafts = {}; open(n >= 3 ? 'Account closed' : 'Taken down', `<div class="empty" style="padding:0"><p>${esc(reason)}</p><p><b>${n >= 3 ? 'That was the third time, so this account can no longer post.' : `That is ${n} of 3. At 3 the account closes.`}</b></p><p class="note">The check can be wrong. If you made this by hand, it should go to a person to decide.</p><button class="btn" data-close>Close</button></div>`); return; }
-    say('Hanging it up'); const p = { by, kind: k, form: fm, title, ...(f ? { media: await keep(blob) } : { text }), at: Date.now(), check, ...(shop ? { shop } : {}) };
+    say('Hanging it up'); const p = { by, kind: k, form: fm, title, ...(f && f.len ? { len: f.len } : {}), ...(f ? { media: await keep(blob) } : { text }), at: Date.now(), check, ...(shop ? { shop } : {}) };
     if (db) await db.doc('posts/' + uid()).set(p); else posts.unshift({ ...p, id: uid() });
     mutate(s => { const a = s.accounts.find(q => q.id === by); if (a) { Object.assign(a.pet, now4(a.pet), { at: Date.now() }); a.pet.joy = 100; a.pet.points += 10; if (!a.forms.includes(fm) && fm !== 'Other') a.forms.push(fm); } });
     drafts = {}; sheet.close(); form = 'All'; clearFeeds(); go(k.toLowerCase()); toast(cloud || !f ? 'Posted. Your DIITO earned 10 points.' : check === 'passed' ? 'Posted. Your DIITO is thrilled: 10 points.' : check === 'review' ? 'Posted, and marked for a human look.' : 'Posted. The AI check could not run this time.');
@@ -734,20 +762,24 @@ document.addEventListener('click', e => {
   if (e.target.matches('#look img')) return e.target.classList.toggle('big');
   if (!b) { if (art && e.target.closest('.wall')) tapWall(e, art); return; }
   const d = b.dataset;
-  if (b.id === 'logo') return go('explore'); if (b.id === 'find') return find(); if (d.sort) { sort = d.sort; drawExplore(); V.explore.scrollTop = 0; return; } if (d.act === 'ideas') { if (sheet.open) sheet.close(); return go('ideas'); } if (d.act === 'settings') return settings(); if (d.act === 'shade') { shade = black() ? 'white' : 'black'; try { localStorage.setItem('diito-shade', shade); } catch (e) {} return turn(e, () => { sheet.close(); frame(); refresh(); }); }
+  if (only && (b.id === 'logo' || d.go === 'explore')) { only = ''; if (view === 'explore') { drawExplore(); V.explore.scrollTop = 0; return; } }
+  if (b.id === 'logo') return view === 'explore' ? V.explore.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }) : go('explore'); if (b.id === 'find') return find(); if (d.sort) { sort = d.sort; drawExplore(); V.explore.scrollTop = 0; return; } if (d.act === 'ideas') { if (sheet.open) sheet.close(); return go('ideas'); } if (d.act === 'settings') return settings(); if (d.act === 'shade') { shade = black() ? 'white' : 'black'; try { localStorage.setItem('diito-shade', shade); } catch (e) {} return turn(e, () => { sheet.close(); frame(); refresh(); }); }
   if (cloud && !cloud.user && (d.like || d.save || d.follow || d.vote || d.joinfrat || d.more || d.act === 'newfrat')) return join();
   if ('close' in d) return b.closest('dialog').close();
+  if (d.go === '4d' && tube.id) { tube.id = ''; drawTube(); V['4d'].scrollTop = 0; return; }
   if (d.go === 'wiib' && view === 'wiib') return Wiib.open('');
   if (d.go) return d.go === view && d.go !== 'you' ? V[view].scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }) : go(d.go);
-  if (d.form) { if (sheet.open) sheet.close(); if (d.kind && d.kind !== view) go(d.kind); form = d.form; if (view === '1d') { drawLines(); V[view].scrollTop = 0; return; } chips(); drawFeed(view); return tint(); }
+  if (d.form) { if (sheet.open) sheet.close(); if (d.kind && d.kind !== view) go(d.kind); form = d.form; if (view === '1d' || view === '4d') { redraw(); V[view].scrollTop = 0; return; } chips(); drawFeed(view); return tint(); }
   if ('full' in d) { b.previousElementSibling.classList.add('all'); b.remove(); return; } if ('back' in d) return turn(e, closeShelf);
+  if (d.watch) return watch(d.watch); if ('untube' in d) { tube.id = ''; drawTube(); V['4d'].scrollTop = tube.y; return; }
+  if ('kindof' in d) { only = d.kindof; if (only) sort = 'top'; if (sheet.open) sheet.close(); return turn(e, () => { go('explore'); V.explore.scrollTop = 0; Head.fit(false); mark = 0; }); }
   if (d.like) return like(d.like); if (d.talk) return talk(d.talk);
   if (d.save) { const on = !!acc().saves[d.save], a = S.active; mutate(s => { const c = s.accounts.find(q => q.id === a); if (c) on ? delete c.saves[d.save] : c.saves[d.save] = 1; }); sheet.close(); toast(on ? 'Unsaved' : 'Saved'); return; }
   if (d.who) { if (sheet.open) sheet.close(); return turn(e, () => go('you', d.who)); }
   if (d.acc) { if (d.acc === S.active) return; return turn(e, () => { act = null; mutate(s => { s.active = d.acc; }); clearFeeds(); go('you'); }); }
   if (d.follow) { const on = !!acc().follows[d.follow], a = S.active; mutate(s => { const c = s.accounts.find(q => q.id === a); if (c) on ? delete c.follows[d.follow] : c.follows[d.follow] = 1; }); b.textContent = on ? 'Follow' : 'Following'; b.classList.toggle('line', !on); twin = { ...twin, anim: 'jump', until: on ? 0 : performance.now() + 1250 }; return; }
   if (d.tab) { const y = V.you.scrollTop; tab = d.tab; drawYou(); V.you.scrollTop = y; return; }
-  if (d.open) { const p = all().find(q => q.id === d.open), v = p.kind.toLowerCase(); return turn(e, () => { if (view === 'you') return openShelf(p.id); form = 'All'; go(v); if (v === '1d') return drawLines(p.id); drawFeed(v, p.id); tint(); }); }
+  if (d.open) { const p = all().find(q => q.id === d.open), v = p.kind.toLowerCase(); return turn(e, () => { if (view === 'you') return openShelf(p.id); form = 'All'; go(v); if (v === '1d') return drawLines(p.id); if (v === '4d') return watch(p.id); drawFeed(v, p.id); tint(); }); }
   if (d.care) return care(d.care); if (d.home) { homeTab = d.home; sel = -1; $$('[data-home]').forEach(x => x.setAttribute('aria-pressed', x === b)); return pane(); }
   if (d.dress) { dressTab = d.dress; return pane(); } if (d.wear) { dressUp(dressTab, d.wear); return pane(); } if (d.paint) { dressUp($('#anyc').dataset.k, d.paint); return pane(); }
   if (d.add) { const K = Room.KINDS[d.add]; if (acc().room.items.length >= 24) return toast('The room is full. Remove something first.'); setRoom(q => q.items.push({ k: d.add, x: K[3] ? 0 : .8, z: K[3] ? 0 : .8, r: 0, c: K[4] })); sel = acc().room.items.length - 1; return pane(); }

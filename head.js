@@ -22,6 +22,7 @@ const Head = (() => { // everything is worked out on a line 150 long, then stret
   function beta(t, y) { BETA.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '#') return; x.fillStyle = `hsl(${(i * 16 + j * 8 - (calm ? 0 : t / 26)) % 360} 100% ${dark ? 60 : 46}%)`; x.fillRect((WIDE / 2 - 9.5 + i) * K, y * K + j * K, K, K); })); }
   const PACE = [[19, 0, 13.3, .1], [14.7, .15, 11.1, .55], [16.1, .5, 12.3, .2], [21.1, .35, 14.3, .7], [13.7, .75, 10.7, .4]]; // seconds for one slow breath
   const HO = 19, HI = 131, S = .75; // where the middle of II, on the left, and of O, on the right, stands, and how big they are
+  let geo = [], m = 0, small = false; // the outline and the hole of each letter as last drawn, and how far the word has turned into the logo
   let span = [[28, 30, 26, 21], [61, 5, 26, 21], [68, 5, 26, 21], [76, 26, 26, 21], [104, 9, 26, 21]]; // left, width, foot and height of each letter at rest
   let spots = [43, 62, 69, 88, 108]; // where the middle of each letter was last drawn
   function word(t, mid, ink, dx = 0, mod = []) { // D, I, I, T, O. Each has its own height and stroke, and together they always span the same width
@@ -29,6 +30,7 @@ const Head = (() => { // everything is worked out on a line 150 long, then stret
     const wI = q => 4 + (calm ? 0 : q.s * 3.6 - 1.6), wO = 9 + (L[4].h / Z - 9) * .32, room = 84 - wI(L[1]) - wI(L[2]) - wO, lean = .5 + (wave(t, 23, .3) - (calm ? 0 : .5)) * .07, w = [room * lean, wI(L[1]), wI(L[2]), room * (1 - lean), wO], gap = [3, 2, 3, 2, 0]; let X = X0 + dx; x.fillStyle = ink;
     L.forEach((q, i) => {
       const m = mod[i] || {}, h = q.h * (m.sy ?? 1), y = mid + q.h / 2 - h + (m.dy || 0), z = w[i] * (m.sx ?? 1), was = X; spots[i] = X + w[i] / 2; span[i] = [X, w[i], mid + q.h / 2, q.h]; X += m.dx || 0; const k = calm ? 3 : Math.min(1.6 + q.s * 4.2, h * .34), v = calm ? 4 : 2 + q.s * 5;
+      geo[i] = [X, y, z, h, ...(i === 0 ? [X + v, y + k, z - 2 * v - 1.5, h - 2 * k] : i === 4 ? (b => [X + b, y + Math.min(b, h * .34), z - 2 * b, h - 2 * Math.min(b, h * .34)])(Math.min(calm ? 3 : 1.6 + q.s * 3, z * .34)) : [])]; if (i === 3) geo[3].push(k + .6, v);
       if (i === 0) { rect(X, y, v, h); rect(X, y, z - 1, k); rect(X, y + h - k, z - 1, k); rect(X + z - v - 1.5, y + 1, v + 1.5, h - 2); }
       else if (i < 3) rect(X, y, z, h);
       else if (i === 3) { rect(X, y, z, k + .6); rect(X + z / 2 - v / 2, y, v, h); }
@@ -36,11 +38,25 @@ const Head = (() => { // everything is worked out on a line 150 long, then stret
       X = was + w[i] + gap[i];
     });
   }
+  // the word folds up into the logo: II stands on top of O, and everything else slips in behind them
+  const mix = (a, b, e) => a + (b - a) * e, LOGO = [[], [82.4, 3, 4.5, 8.1], [89.1, 3, 4.5, 8.1], [], [82.4, 12.9, 11.2, 8.1, 86.9, 16.2, 2.2, 1.5]], MID = [88, 12];
+  function fold(e, t, ink, other, dolls) {
+    const f = Math.max(0, 1 - e * 1.7), q = v => Math.round(v * K), box = (l, u, w, h, c) => { x.fillStyle = c; x.fillRect(q(l), q(u), Math.max(1, q(l + w) - q(l)), Math.max(1, q(u + h) - q(u))); }, tuck = (l, u, w, h, c) => box(mix(MID[0], l, f), mix(MID[1], u, f), w * f, h * f, c);
+    if (f > .04) {
+      dolls.forEach(([c, l, u, w, h]) => x.drawImage(c, q(mix(MID[0], l, f)), q(mix(MID[1], u, f)), q(w * f), q(h * f)));
+      const [l, u, w, h, a, b, c, d] = geo[0], left = at(l), k = b - u, s = (a - l) * far; tuck(left, u, w * far, k, ink); tuck(left, u + h - k, w * far, k, ink); tuck(left, u, s, h, ink); tuck(at(a + c), u, (l + w - a - c) * far, h, ink);
+      const [tl, tu, tw, th, tk, tv] = geo[3]; tuck(at(tl), tu, tw * far, tk, ink); tuck(at(tl + tw / 2 - tv / 2), tu, tv * far, th, ink);
+    }
+    const part = i => { const g = geo[i], to = LOGO[i], sway = i < 3 && !calm ? e * .7 * wave(t, 3.1, i * .3) : 0; return [mix(at(g[0]), to[0], e), mix(g[1], to[1], e) + sway, mix(g[2] * far, to[2], e), mix(g[3], to[3], e) - sway, ...(i === 4 ? [mix(at(g[4]), to[4], e), mix(g[5], to[5], e), mix(g[6] * far, to[6], e), mix(g[7], to[7], e)] : [])]; }, P = [1, 2, 4].map(part), r = e * .75;
+    const shape = (p, grow, c) => { const [l, u, w, h] = p; x.fillStyle = c; x.beginPath(); x.roundRect(q(l - grow), q(u - grow), q(w + 2 * grow), q(h + 2 * grow), p.length > 4 ? q(1.5 * e) : 0); if (p.length > 4) x.rect(q(p[4] + grow), q(p[5] + grow), Math.max(0, q(p[6] - 2 * grow)), Math.max(0, q(p[7] - 2 * grow))); x.fill('evenodd'); };
+    if (e > .3) P.forEach(p => shape(p, r, other)); P.forEach(p => shape(p, 0, ink)); // a thin line of the other color keeps the logo readable on any picture
+  }
   function paint(t, hit) {
     const H = big ? 36 : 26, mid = big ? 15.5 : 8.5, ink = dark ? '#ffffff' : '#000000', other = dark ? '#000000' : '#ffffff', bob = calm ? 0 : Math.sin(t / 1100) * .5, R = Math.random, w = WIDE * K, h = H * K;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } x.imageSmoothingEnabled = false; x.clearRect(0, 0, w, h);
-    if (hit && R() < .5) { word(t, mid, other, R() < .5 ? -1.5 : 1.5); }
+    if (m) hit = false; if (hit && R() < .5) { word(t, mid, other, R() < .5 ? -1.5 : 1.5); }
     const look = (rows, mx) => { if ((t + (rows === O ? 1700 : 0)) % 4300 < 130) return 'z'; const g = t < seen ? aim : t % 9000 < 5200 ? mx < 75 ? 140 : 10 : 75 + (mx < 75 ? -75 : 75); return g < mx - 9 ? '<' : g > mx + 9 ? '>' : ''; };
+    if (m) { word(t, mid, ink); x.clearRect(0, 0, w, h); const e = m * m * (3 - 2 * m), doll = (rows, px) => { const c = mascot(rows, rows === O ? (dark ? '#fff' : '') : dark ? '' : '#000'), h = c.height * S; return [c, at(px) - 7.5, 28 - h, c.width * S, h]; }; fold(e, t, ink, other, [doll(II, HO), doll(O, HI)]); if (m < .4) { x.globalAlpha = 1 - m * 2.5; beta(t, 30.5); x.globalAlpha = 1; } return; }
     const A = big && skit ? skit.f(Math.min(1, (t - skit.at) / skit.ms), t) : null, puppet = (rows, px, p = {}) => { const lift = p.x ? 0 : -3.5 * hop((t - swipe) / 420), c = mascot(rows, p.x ? other : rows === O ? (dark ? '#fff' : '') : dark ? '' : '#000', look(rows, px + 7 + (p.x || 0))), sy = p.sy ?? 1, h = c.height * S * sy; x.drawImage(c, Math.round((at(px + 7.5 + (p.x || 0)) - 7.5) * K), Math.round((28 - h + (p.y || 0) + lift + (p.x ? 0 : rows === O ? bob : -bob)) * K), c.width * S * K, Math.round(h * K)); };
     if (A && A.behind) puppet(A.behind === 'o' ? II : O, A.behind === 'o' ? HO - 7.5 : HI - 7.5, A[A.behind]);
     word(t, mid, ink, 0, A ? A.L : []); beta(t, big ? 30.5 : 18.5);
@@ -80,14 +96,16 @@ const Head = (() => { // everything is worked out on a line 150 long, then stret
   cv.parentNode.addEventListener('click', e => { if (!big || !e.detail) return; const a = where(e), o = a < 27, i = a > 123; if (!o && !i) return; e.stopPropagation(); if (skit) return; const L = o ? [1, 3, 6, 5] : [0, 2, 4, 7]; act(L[Math.random() * 4 | 0]); });
   function acts(ms) {
     if (skit && (ms - skit.at > skit.ms || !big)) { skit = null; rest = ms + 2200 + Math.random() * 2600; }
-    if (!skit && playing && big && ms > rest) { let n; do n = Math.random() * ACTS.length | 0; while (n === prev); prev = n; skit = { at: ms, ms: ACTS[n][0], f: ACTS[n][1] }; }
+    if (!skit && playing && big && !small && !m && ms > rest) { let n; do n = Math.random() * ACTS.length | 0; while (n === prev); prev = n; skit = { at: ms, ms: ACTS[n][0], f: ACTS[n][1] }; }
   }
   function play(on) { if (on && !playing) rest = performance.now() + 900; playing = on; }
   function set(isBig, isDark) { if (big === isBig && dark === isDark) return; big = isBig; dark = isDark; cv.classList.toggle('big', isBig); paint(performance.now(), false); }
   function tick(ms) {
-    requestAnimationFrame(tick); const hit = ms < burst; if (big === null || document.hidden || ms - last < (hit ? 80 : 30)) return; last = ms; acts(ms);
+    requestAnimationFrame(tick); const hit = ms < burst, on = m !== +small; if (big === null || document.hidden || ms - last < (on ? 14 : hit ? 80 : 30)) return; if (on) { const d = Math.min(.12, (ms - last) / 420); m = small ? Math.min(1, m + d) : Math.max(0, m - d); } last = ms; acts(ms);
     if (ms > next) { burst = ms + 160 + Math.random() * 120; next = burst + 11000 + Math.random() * 9000; } paint(ms, hit);
   }
   if (!calm) requestAnimationFrame(tick);
-  return { set, play, act, cheer: () => { if (big && !skit) act(5); } };
+  // true turns the title into the little logo, false brings the long title and the mascots back
+  function fit(on) { if (small === on) return; small = on; skit = null; document.body.classList.toggle('mini', on); if (calm) { m = +on; if (big !== null) paint(0, false); } }
+  return { set, play, act, fit, get small() { return small; }, cheer: () => { if (big && !skit) act(5); } };
 })();
