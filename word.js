@@ -15,9 +15,9 @@ const Word = (() => {
   const row = (g, i) => { const done = i < st.tries.length, r = done ? score(g) : []; return `<div class="wr ${!done && i === st.tries.length && shake ? 'no' : ''} ${i === fresh ? 'flip' : ''}">${Array.from({ length: N }, (_, k) => `<b class="${done ? 's' + r[k] : g[k] ? 'on' : ''}" style="--n:${k}"${done ? ` aria-label="${g[k]}, ${NAME[r[k]]}"` : ''}>${g[k] || ''}</b>`).join('')}</div>`; };
   function html(ctx) {
     X = ctx; roll(); const w = today(), n = st.tries.length;
-    if (st.end) return `<div class="word over"><canvas data-twin class="wpal" aria-hidden="true"></canvas><p>${st.end === 'won' ? `You got it in ${n}${st.run > 1 ? `. ${st.run} days in a row` : ''}` : 'That\'s okay. The word was'}</p><h1 class="wide">${w}</h1><p>Now make it. Draw it, write it, film it, build it.</p><div class="stack"><button class="btn" data-word="make">Make it</button><button class="btn line" data-word="go">Explore</button><button class="btn line" data-word="share">Share your tries</button></div></div>`;
+    if (st.end) return `<div class="word over"><p>${st.end === 'won' ? `You got it in ${n}${st.run > 1 ? `. ${st.run} days in a row` : ''}` : 'That\'s okay. The word was'}</p><h1 class="wide">${w}</h1><p>Now make it. Draw it, write it, film it, build it.</p><div class="stack"><button class="btn" data-word="make">Make it</button><button class="btn line" data-word="go">Explore</button><button class="btn line" data-word="share">Share your tries</button></div></div>`;
     const best = {}; st.tries.forEach(g => score(g).forEach((v, i) => { best[g[i]] = Math.max(best[g[i]] ?? 0, v); }));
-    return `<div class="word"><div class="whead"><canvas data-twin class="wpal" aria-hidden="true"></canvas><div><h1 class="wide">Word of the day</h1><p>Guess it to open Explore. Six letters, six tries.</p></div></div>
+    return `<div class="word"><div class="whead"><div><h1 class="wide">Word of the day</h1><p>Guess it to open Explore. Six letters, six tries.</p></div></div>
       <div class="wrows6" role="group" aria-label="Your tries">${Array.from({ length: N }, (_, i) => row(st.tries[i] || (i === n ? typed : ''), i)).join('')}</div>
       <div class="wleg"><span><b class="s2">A</b>Right spot</span><span><b class="s1">A</b>Wrong spot</span></div>
       <div class="keys">${['QWERTYUIOP', 'ASDFGHJKL', '+ZXCVBNM-'].map(r => `<div>${[...r].map(c => c === '+' ? '<button data-key="Enter" class="big">Enter</button>' : c === '-' ? '<button data-key="Backspace" class="big" aria-label="Delete letter">Del</button>' : `<button data-key="${c}" class="${best[c] === undefined ? '' : 's' + best[c]}">${c}</button>`).join('')}</div>`).join('')}</div>${n ? '<button class="wskip" data-word="skip">Just show me</button>' : ''}</div>`;
@@ -29,7 +29,7 @@ const Word = (() => {
     if (k === 'Backspace') typed = typed.slice(0, -1); else if (/^[a-z]$/i.test(k)) { if (typed.length < N) typed += k.toUpperCase(); }
     else if (k === 'Enter') {
       if (typed.length < N || st.tries.includes(typed)) { shake = true; X.say(typed.length < N ? 'Six letters.' : 'You tried that one.'); return again(), true; }
-      const g = typed; st.tries.push(g); typed = ''; fresh = st.tries.length - 1; keep(); const win = g === today(), lost = !win && st.tries.length === N; X.react(win ? 'win' : lost ? 'lost' : score(g).filter(Boolean).length > 1 ? 'warm' : 'cold');
+      const g = typed; st.tries.push(g); typed = ''; fresh = st.tries.length - 1; keep(); const win = g === today(), lost = !win && st.tries.length === N;
       again(); if (win || lost) { const d = st.day; st.wait = 1; setTimeout(() => { st.wait = 0; if (st.day === d && !st.end) { end(win ? 'won' : 'lost'); X.draw(); } }, X.still ? 300 : 1500); } return true;
     } else return false;
     again(); return true;
