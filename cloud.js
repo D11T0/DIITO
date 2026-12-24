@@ -15,17 +15,33 @@ window.cloud = (() => {
     const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {} if (!r.ok) throw new Error((j && (j.message || j.error || j.msg)) || 'failed ' + r.status); return j;
   }
   const subs = {}, last = {};
-  const wrap = (c, r) => { const d = { ...r.doc }; if (c === 'people' && (r.strikes || r.banned)) d.accounts = (d.accounts || []).map(a => ({ ...a, strikes: r.strikes, banned: r.banned })); return { id: r.id, exists: true, data: () => d }; };
-  async function pull(c) { const rows = await call(`/rest/v1/${c}?select=*&order=${c === 'people' ? 'updated_at' : 'created_at'}.desc&limit=${c === 'posts' ? 300 : 1000}`), s = JSON.stringify(rows); if (s === last[c]) return; last[c] = s; const snap = { metadata: { fromCache: false }, docs: rows.map(r => wrap(c, r)) }; (subs[c] || []).forEach(f => f(snap)); }
+  // hidden people, saved posts and tastes live in a row only their owner can read, and are put back together here
+  let mine = null; const PRIV = ['saves', 'taste'];
+  const split = doc => { const pub = { ...doc, accounts: (doc.accounts || []).map(a => { const b = { ...a }; PRIV.forEach(k => delete b[k]); return b; }) }, own = { blocked: doc.blocked || {}, heroes: Object.fromEntries((doc.accounts || []).map(a => [a.id, Object.fromEntries(PRIV.map(k => [k, a[k] || {}]))])) }; delete pub.blocked; return [pub, own]; };
+  const whole = doc => mine ? { ...doc, blocked: mine.blocked || {}, accounts: (doc.accounts || []).map(a => ({ ...a, ...((mine.heroes || {})[a.id] || {}) })) } : doc;
+  async function keepMine(own) { if (JSON.stringify(own) === JSON.stringify(mine)) return; await call('/rest/v1/mine?on_conflict=id', { method: 'POST', json: { id: ses.id, doc: own }, headers: { prefer: 'resolution=merge-duplicates,return=minimal' } }); mine = own; }
+  const wrap = (c, r) => { const d = { ...(c === 'people' && ses && r.id === ses.id ? whole(r.doc) : r.doc) }; if (c === 'people' && (r.strikes || r.banned)) d.accounts = (d.accounts || []).map(a => ({ ...a, strikes: r.strikes, banned: r.banned })); return { id: r.id, exists: true, data: () => d }; };
+  async function pull(c) {
+    if (c === 'people') { // people change often and are the biggest list, so first ask whether anything is new
+      if (ses && !mine) { const m = await call(`/rest/v1/mine?id=eq.${ses.id}&select=doc`); if (m.length) mine = m[0].doc; }
+      const r = await fetch(`${url}/rest/v1/people?select=updated_at&order=updated_at.desc&limit=1`, { headers: { apikey: key, authorization: 'Bearer ' + await token(), prefer: 'count=exact' } }), sig = r.ok ? (r.headers.get('content-range') || Math.random()) + await r.text() : Math.random(); if (sig === last.sig) return; last.sig = sig;
+    }
+    const rows = await call(`/rest/v1/${c}?select=*&order=${c === 'people' ? 'updated_at' : 'created_at'}.desc&limit=${c === 'posts' ? 300 : 1000}`), s = JSON.stringify(rows); if (s === last[c]) return; last[c] = s; const snap = { metadata: { fromCache: false }, docs: rows.map(r => wrap(c, r)) }; (subs[c] || []).forEach(f => f(snap)); }
   const db = {
     collection: c => ({ onSnapshot(ok, no) { if (!T[c]) return; (subs[c] = subs[c] || []).push(ok); pull(c).catch(e => no && no(e)); } }),
     doc(path) { const [c, id] = path.split('/'); return {
       get: async () => ({ exists: false, data: () => undefined }),
       // a new row is added; one that exists is updated, so each goes through its own rule
-      set: async doc => { const q = `/rest/v1/${c}?id=eq.${encodeURIComponent(id)}`, had = await call(q + '&select=id').catch(() => []); if (had && had.length) { const r = await call(q, { method: 'PATCH', json: { doc }, headers: { prefer: 'return=representation' } }); if (!r || !r.length) throw new Error('not allowed'); } else await call('/rest/v1/' + c, { method: 'POST', json: { id, doc }, headers: { prefer: 'return=minimal' } }); pull(c).catch(() => {}); },
-      delete: async () => { await call(`/rest/v1/${c}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }); pull(c).catch(() => {}); } }; },
+      set: async full => { let doc = full; if (c === 'people') { const [pub, own] = split(full); doc = pub; await keepMine(own); } const q = `/rest/v1/${c}?id=eq.${encodeURIComponent(id)}`, had = await call(q + '&select=id').catch(() => []); if (had && had.length) { const r = await call(q, { method: 'PATCH', json: { doc }, headers: { prefer: 'return=representation' } }); if (!r || !r.length) throw new Error('not allowed'); } else await call('/rest/v1/' + c, { method: 'POST', json: { id, doc }, headers: { prefer: 'return=minimal' } }); pull(c).catch(() => {}); },
+      delete: async () => { if (c === 'posts') await wipe([((JSON.parse(last.posts || '[]').find(r => r.id === id) || {}).doc || {}).media]); await call(`/rest/v1/${c}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }); pull(c).catch(() => {}); } }; },
   };
   setInterval(() => { if (!document.hidden) Object.keys(subs).forEach(c => pull(c).catch(() => {})); }, 20000);
+  // files go when the post or the account they belong to goes
+  const wipe = async L => { const names = L.filter(m => /^m\//.test(m || '')).map(m => m.slice(2)); if (names.length) await call('/storage/v1/object/m', { method: 'DELETE', json: { prefixes: names } }).catch(() => {}); };
+  // messages: only what is new since the last look, more often while the app is open on them
+  let box = [], since = '', onMail = null, looking = false;
+  async function post() { if (!ses || !onMail || looking) return; looking = true; try { const rows = await call('/rest/v1/messages?select=id,doc,created_at' + (since ? `&created_at=gt.${encodeURIComponent(since)}&order=created_at.asc&limit=200` : '&order=created_at.desc&limit=200')); if (!since) rows.reverse(); if (rows.length) { since = rows[rows.length - 1].created_at; const had = new Set(box.map(m => m.id)); box = [...box, ...rows.filter(r => !had.has(r.id)).map(r => ({ ...r.doc, id: r.id, at: Date.parse(r.created_at) }))]; } onMail(box); } finally { looking = false; } }
+  let beat = 0; setInterval(() => { if (!document.hidden && (document.body.dataset.view === 'chat' || ++beat % 5 === 0)) post().catch(() => {}); }, 4000);
   const assets = { async upload(blob) { const ext = { 'image/jpeg': 'jpg', 'video/mp4': 'mp4', 'video/webm': 'webm' }[blob.type]; if (!ext) throw new Error('type'); const p = `${ses.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}.${ext}`; await call('/storage/v1/object/m/' + p, { method: 'POST', body: blob, headers: { 'content-type': blob.type, 'cache-control': 'max-age=31536000' } }); return { id: 'm/' + p }; } };
   const api = {
     get user() { return ses && ses.id; }, admin: false, prompt: null,
@@ -34,7 +50,12 @@ window.cloud = (() => {
     async signup(phone, password) { const r = await fetch(url + '/functions/v1/join', { method: 'POST', headers: { apikey: key, authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ phone, password, adult13: true }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Sign-up is not working right now. Try again soon.'); await api.login(phone, password); },
     async reset(phone, code, password) { const r = await fetch(url + '/functions/v1/reset', { method: 'POST', headers: { apikey: key, authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ phone, code, password }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'That did not work. Try again soon.'); await api.login(phone, password); },
     code: () => call('/rest/v1/rpc/new_code', { method: 'POST', json: {} }),
-    logout() { keepS(null); }, takeDown: id => call('/rest/v1/rpc/take_down', { method: 'POST', json: { post_id: id, ai: true } }), removeMe: () => call('/rest/v1/rpc/delete_me', { method: 'POST', json: {} }).then(() => keepS(null)),
+    mail(f) { onMail = f; post().catch(() => {}); }, async send(m) { await call('/rest/v1/messages', { method: 'POST', json: m, headers: { prefer: 'return=minimal' } }); await post().catch(() => {}); },
+    async unsend(id) { await call('/rest/v1/messages?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }); box = box.filter(m => m.id !== id); onMail && onMail(box); },
+    note: n => call('/functions/v1/feedback', { method: 'POST', json: n }), notes: () => call('/rest/v1/feedback?select=*&order=id.desc&limit=200'), clearNote: id => call('/rest/v1/feedback?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }),
+    logout() { keepS(null); }, takeDown: async id => { await wipe([((JSON.parse(last.posts || '[]').find(r => r.id === id) || {}).doc || {}).media]); return call('/rest/v1/rpc/take_down', { method: 'POST', json: { post_id: id, ai: true } }); }, async removeMe() { // every file first, while there is still an account to remove them with
+      for (let n = 0; n < 50; n++) { const L = await call('/storage/v1/object/list/m', { method: 'POST', json: { prefix: ses.id, limit: 100, offset: 0 } }); if (!L.length) break; await call('/storage/v1/object/m', { method: 'DELETE', json: { prefixes: L.map(f => ses.id + '/' + f.name) } }); }
+      await call('/rest/v1/rpc/delete_me', { method: 'POST', json: {} }); keepS(null); },
   };
   const ready = ses ? call('/rest/v1/rpc/is_admin', { method: 'POST', json: {} }).then(v => { api.admin = v === true; }).catch(() => {}) : Promise.resolve();
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); api.prompt = e; });

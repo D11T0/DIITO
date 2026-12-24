@@ -14,6 +14,7 @@ const I = {
   x: icon('............|.##......##.|.###....###.|..###..###..|...######...|....####....|....####....|...######...|..###..###..|.###....###.|.##......##.|............'),
   crest: icon('.....##.....|.....##.....|....#..#....|....#..#....|...#....#...|...#....#...|..#..##..#..|..#..##..#..|.#........#.|.#........#.|############|............'),
   shop: icon('............|....####....|...#....#...|...#....#...|.##########.|.#........#.|.#........#.|.#........#.|.#........#.|.#........#.|.##########.|............'),
+  chat: icon('............|############|##........##|#.##....##.#|#...#..#...#|#....##....#|#..........#|#..........#|#..........#|############|............|............'),
   more: icon('............|............|............|............|............|##...##...##|##...##...##|............|............|............|............|............'),
   up: icon('............|.....##.....|....####....|...######...|..########..|.....##.....|.....##.....|.....##.....|.....##.....|.....##.....|.....##.....|............'),
   back: icon('............|......##....|.....##.....|....##......|...##.......|..##........|..##........|...##.......|....##......|.....##.....|......##....|............'),
@@ -23,11 +24,14 @@ const I = {
   joy: icon('...########.|...########.|...#......#.|...#......#.|...#......#.|...#......#.|...#......#.|.###....###.|####...####.|####...####.|.##.....##..|............'),
 };
 $('#nav [data-go=explore]').innerHTML = I.find; $('[data-act=compose]').innerHTML = I.plus;
+// a rainbow question mark, one color to a pixel
+$('#nav [data-act=note]').innerHTML = `<svg class="i" viewBox="0 0 12 12" aria-hidden="true">${'....####....|...######...|..##....##..|..##....##..|........##..|.......##...|......##....|.....##.....|.....##.....|............|.....##.....|.....##.....'.split('|').map((r, y) => [...r].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="hsl(${(x * 14 + y * 24) % 360} 100% 58%)"/>` : '').join('')).join('')}</svg>`;
 
 const RULES = 'Art for good. No threats, hate, nudity or harassment, and nobody else\'s face without their say.';
-// 1D is words, 2D is pictures, 3D is short video, 4D is long video
+// 1D is words, 2D is pictures, 3D is a video of up to 6 seconds, 4D of up to 3 minutes
+const LONG = { '3D': 6, '4D': 180 }, BIG = window.cloud ? 50 : 30;
 const KINDS = ['1D', '2D', '3D', '4D'], FEEDS = KINDS.map(k => k.toLowerCase()), isFeed = v => FEEDS.includes(v);
-const FORMS = { '1D': ['Poetry', 'Lyrics'], '4D': ['Film', 'Documentary', 'Music', 'Comedy', 'Cooking', 'Making of', 'Other'], '2D': ['Painting', 'Drawing', 'Cooking', 'Ceramics', 'Textiles', 'Printmaking', 'Photography', 'Sculpture', 'Fashion', 'Other'], '3D': ['Dance', 'Comedy', 'Music', 'Theater', 'Cooking', 'Animation', 'Making of', 'Other'] };
+const FORMS = { '1D': ['Poetry', 'Lyrics'], '4D': ['Film', 'Documentary', 'Music', 'Comedy', 'Dance', 'Theater', 'Cooking', 'Making of', 'Other'], '2D': ['Painting', 'Drawing', 'Cooking', 'Ceramics', 'Textiles', 'Printmaking', 'Photography', 'Sculpture', 'Fashion', 'Other'], '3D': ['Sculpture', 'Cooking', 'Ceramics', 'Textiles', 'Fashion', 'Dance', 'Animation', 'Making of', 'Other'] };
 
 /* ---------- sample people and posts, only here until real artists post ---------- */
 const cloud = window.cloud || null; // set only in the public beta
@@ -35,7 +39,7 @@ const SAMPLES = []; // filled below with MOZOW's two heroes, so their samples ha
 const po = (id, by, kind, form, title, media, x = {}) => ({ id, by, kind, form, title, media, likes: 0, sample: true, ...x });
 // prints are sold on the DIITO store, and only links to it are ever shown
 const STORE = 'https://diito.com.co/products/', printOf = p => /^https:\/\/diito\.com\.co\/products\/[a-z0-9-]{1,100}$/.test(p.shop || '') ? p.shop : '';
-const SPOSTS = [].concat(['Wisdom', 'Beauty', 'Betrayal', 'Creation'].map((t, i) => po('poster' + (i + 1), 'white', '2D', 'Drawing', t, `img/poster${i + 1}.jpg`, { shop: STORE + t.toLowerCase() })), [1, 2].map(n => po('clip' + n, 'black', '3D', 'Comedy', 'Clip ' + n, `vid/clip${n}.mp4`, { poster: `vid/clip${n}.jpg` })),
+const SPOSTS = [].concat(['Wisdom', 'Beauty', 'Betrayal', 'Creation'].map((t, i) => po('poster' + (i + 1), 'white', '2D', 'Drawing', t, `img/poster${i + 1}.jpg`, { shop: STORE + t.toLowerCase() })), [1, 2].map(n => po('clip' + n, 'black', '4D', 'Comedy', 'Clip ' + n, `vid/clip${n}.mp4`, { poster: `vid/clip${n}.jpg` })),
   [['Beautiful butterfly'], ['Mantis magic'], ['Flower fly'], ['Something spider', 'spider'], ['Bold beetles'], ['Brave bugs'], ['Curious critters'], ['Ant anarchy']].map(([t, h], i) => po('photo' + (i + 1), 'black', '2D', 'Photography', t, `img/photo${i + 1}.jpg`, { shop: STORE + (h || t.toLowerCase().replace(' ', '-')) })));
 
 /* ---------- state ---------- */
@@ -120,6 +124,7 @@ async function connect() {
   }, () => {});
   db.collection('frats').onSnapshot(s => { clubs = s.docs.map(x => ({ ...x.data(), id: x.id })).filter(f => Array.isArray(f.letters) && Array.isArray(f.branches)).map(f => ({ ...f, hex: hexOk(f.hex) })); if (view === 'frats' && !sheet.open) drawFrats(); $$('[data-go="frats"]').forEach(x => { x.dataset.n = waiting(); }); }, () => {});
   db.collection('ideas').onSnapshot(s => { ideas = s.docs.map(x => ({ ...x.data(), id: x.id })); if (view === 'ideas' && !drafts.idea) drawIdeas(); }, () => {});
+  if (cloud && me) cloud.mail(gotMail); if (cloud && boss) cloud.notes().then(L => { mailbag = L || []; bag(); }, () => {});
   if (boss) db.collection('reports').onSnapshot(s => { reports = s.docs.map(x => ({ ...x.data(), id: x.id })); }, () => {});
 }
 
@@ -133,17 +138,17 @@ const night = matchMedia('(prefers-color-scheme:dark)'); let shade = ''; try { s
 const black = () => shade ? shade === 'black' : night.matches, ground = () => black() ? '#000000' : '#FFFFFF';
 // on a post the whole screen takes the artist's color, bars included. Everywhere else it is black or white
 const skin = (g, i) => { for (const e of [$('#app'), $('#stars')]) for (const [k, v] of [['--g', g], ['--i', i]]) g ? e.style.setProperty(k, v) : e.style.removeProperty(k); document.body.style.background = g; };
-function frame() { const feed = isFeed(view); if (!feed) { skin('', ''); Head.set(view === 'explore', black()); } const s = document.documentElement.style; s.setProperty('--g', ground()); s.setProperty('--i', black() ? '#ffffff' : '#000000'); s.colorScheme = black() ? 'dark' : 'light'; }
+function frame() { const feed = isFeed(view); Head.play(feed && view !== '1d'); if (!feed) { skin('', ''); Head.set(view === 'explore', black()); } const s = document.documentElement.style; s.setProperty('--g', ground()); s.setProperty('--i', black() ? '#ffffff' : '#000000'); s.colorScheme = black() ? 'dark' : 'light'; }
 night.addEventListener('change', () => { frame(); refresh(); });
 function wear(c) { const i = ink(c); skin(`rgb(${c.map(Math.round)})`, i); Head.set(true, i === '#ffffff'); }
 
 /* ---------- views ---------- */
 let from = 'explore', view = 'explore', who = null, form = 'All', tab = 'All', homeTab = 'care', dressTab = 'hair';
-const V = { '1d': $('#v1d'), '2d': $('#v2d'), '3d': $('#v3d'), '4d': $('#v4d'), explore: $('#vexplore'), you: $('#vyou'), home: $('#vhome'), frats: $('#vfrats'), ideas: $('#videas') };
+const V = { '1d': $('#v1d'), '2d': $('#v2d'), '3d': $('#v3d'), '4d': $('#v4d'), explore: $('#vexplore'), you: $('#vyou'), home: $('#vhome'), frats: $('#vfrats'), ideas: $('#videas'), chat: $('#vchat') };
 function go(v, id = null) {
   if (cloud && !cloud.user && !id && (v === 'home' || v === 'you')) return join();
   if (!S.accounts.length && ready && cloud && cloud.user && !id && (v === 'home' || v === 'you')) return profile();
-  if (v === 'frats') club = id; if (v === 'home') enter(id); if (view !== v) from = view; view = v; document.body.dataset.view = v; frame(); if (v === 'you') { if (who !== id) tab = 'All'; who = id; }
+  if (v === 'frats') club = id; if (v !== 'chat') pal = null; if (v === 'home') enter(id); if (view !== v) from = view; view = v; document.body.dataset.view = v; frame(); if (v === 'you') { if (who !== id) tab = 'All'; who = id; }
   for (const k in V) V[k].hidden = k !== v;
   $$('#nav [data-go],#bar [data-go]').forEach(b => b.dataset.go === v && !((v === 'you' || v === 'frats') && id) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const feed = isFeed(v); $('#chips').style.visibility = feed ? '' : 'hidden';
@@ -152,8 +157,8 @@ function go(v, id = null) {
   if (!id) try { history.replaceState(null, '', '#' + v); } catch (e) {}
 }
 const clearFeeds = () => FEEDS.forEach(k => { V[k].innerHTML = ''; });
-function refresh() { $('#me').src = pic(acc()); clearFeeds(); if (isFeed(view)) { drawFeed(view); tint(); } else redraw(); }
-function redraw() { ({ explore: drawExplore, you: drawYou, home: drawHome, frats: drawFrats, ideas: drawIdeas })[view](); }
+function refresh() { $('#me').src = pic(acc()); if (cloud) badge(); clearFeeds(); if (isFeed(view)) { drawFeed(view); tint(); } else redraw(); }
+function redraw() { ({ explore: drawExplore, you: drawYou, home: drawHome, frats: drawFrats, ideas: drawIdeas, chat: drawChat })[view](); }
 function turn(e, fn) { // a circle of the new color opens from where you tapped
   const s = document.documentElement.style, r = e.target.getBoundingClientRect(); s.setProperty('--fx', r.x + r.width / 2 + 'px'); s.setProperty('--fy', r.y + r.height / 2 + 'px');
   document.startViewTransition && !still ? document.startViewTransition(fn) : fn();
@@ -179,7 +184,7 @@ function postHTML(p) {
 }
 function drawFeed(v, first) {
   const k = v.toUpperCase(); let L = ranked(k); if (first) L = [all().find(p => p.id === first), ...L.filter(p => p.id !== first)];
-  V[v].innerHTML = L.map(postHTML).join('') + `<article class="post end" data-hex="${ground()}"><h2 class="wide">Your turn</h2>${L.length ? '' : `<p>${{ '1D': 'Poetry and lyrics go here.', '2D': 'Pictures go here.', '3D': 'Short videos go here.', '4D': 'Long videos go here.' }[k]}</p>`}<button class="btn" data-act="compose">Post</button></article>`;
+  V[v].innerHTML = L.map(postHTML).join('') + `<article class="post end" data-hex="${ground()}"><h2 class="wide">Your turn</h2>${L.length ? '' : `<p>${{ '1D': 'Poetry and lyrics go here.', '2D': 'Pictures go here.', '3D': 'Six seconds around something you made.', '4D': 'Videos up to three minutes go here.' }[k]}</p>`}<button class="btn" data-act="compose">Post</button></article>`;
   delete V[v].dataset.stale; V[v].scrollTop = 0; $$('video', V[v]).forEach(playSeen); $$('.poem', V[v]).forEach(e => e.classList.toggle('long', e.scrollHeight > e.clientHeight + 4));
 }
 function tint() {
@@ -227,13 +232,13 @@ function drawYou() {
   const tabs = ['All', ...kinds, ...(saved.length ? ['Saved'] : [])]; if (!tabs.includes(tab)) tab = 'All';
   const show = tab === 'Saved' ? saved : L.filter(p => tab === 'All' || p.form === tab), fol = acc().follows[a.id];
   const miss = mine ? [!a.face && 'your mask', !cloud && !S.phone && 'your phone'].filter(Boolean) : [], F = a.frat && fratOf(a.frat.id);
-  V.you.innerHTML = `${mine ? `<div class="swap"><div role="group" aria-label="Switch account">${S.accounts.map(c => `<button class="sw" data-acc="${esc(c.id)}" aria-pressed="${c.id === a.id}" aria-label="${esc(full(c))}"><i style="background:${esc(hexOk(c.hex))}"></i></button>`).join('')}<button class="sw" data-act="signup" aria-label="Add a hero identity">${I.plus}</button></div><div><button class="ic" data-go="frats" data-n="${waiting()}" aria-label="Frats">${I.crest}</button><button class="ic" data-act="settings" aria-label="Settings">${I.more}</button></div></div>` : `<div class="swap"><button class="ic" data-go="${isFeed(from) ? from : 'explore'}" aria-label="Back" style="margin-left:-10px">${I.back}</button></div>`}
+  V.you.innerHTML = `${mine ? `<div class="swap"><div role="group" aria-label="Switch account">${S.accounts.map(c => `<button class="sw" data-acc="${esc(c.id)}" aria-pressed="${c.id === a.id}" aria-label="${esc(full(c))}"><i style="background:${esc(hexOk(c.hex))}"></i></button>`).join('')}<button class="sw" data-act="signup" aria-label="Add a hero identity">${I.plus}</button></div><div>${cloud ? `<button class="ic" data-go="chat" data-n="${newMail()}" aria-label="Messages">${I.chat}</button>` : ''}<button class="ic" data-go="frats" data-n="${waiting()}" aria-label="Frats">${I.crest}</button><button class="ic" data-act="settings" aria-label="Settings">${I.more}</button></div></div>` : `<div class="swap"><button class="ic" data-go="${isFeed(from) ? from : 'explore'}" aria-label="Back" style="margin-left:-10px">${I.back}</button></div>`}
   <div class="duo"><div class="facebox">${a.face || a.sample ? `<img src="${esc(pic(a))}" alt="${esc(a.name)}">` : `<button class="none" data-act="edit">${I.plus}Mask</button>`}</div><button class="twin" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${mine ? 'Go home with your DIITO' : `Visit ${esc(full(a))} in their room`}"><canvas data-twin></canvas></button></div>
   <h1 class="name wide">${esc(full(a))}</h1>
   <div class="meta"><b class="hex"><i style="background:${esc(hexOk(a.hex))}"></i>${esc(a.hex.toUpperCase())}</b>${F ? `<button data-club="${esc(F.id)}">${esc(greek(F))}${a.frat.br ? ` ${esc(a.frat.br)}` : ''}</button>` : ''}${a.sample ? '<span>Sample</span>' : ''}</div>
   ${a.bio ? `<p class="bio">${esc(a.bio)}</p>` : ''}
   ${a.banned ? '<div class="todo">Closed after three pieces of AI art. A person should look at it before that is final.</div>' : miss.length ? `<button class="todo" data-act="edit"><span>Add ${miss.join(' and ')}</span><b>Finish</b></button>` : ''}
-  <div class="row">${mine ? `<button class="btn" data-act="home">Room</button><button class="btn line" data-act="edit">Edit</button>` : `<button class="btn ${fol ? 'line' : ''}" data-follow="${esc(a.id)}">${fol ? 'Following' : 'Follow'}</button>`}</div>
+  <div class="row">${mine ? `<button class="btn" data-act="home">Room</button><button class="btn line" data-act="edit">Edit</button>` : `<button class="btn ${fol ? 'line' : ''}" data-follow="${esc(a.id)}">${fol ? 'Following' : 'Follow'}</button>${cloud && !a.sample ? `<button class="btn line" data-dm="${esc(a.id)}">Message</button>` : ''}`}</div>
   ${L.length || saved.length ? `<div class="tabs">${tabs.map(t => `<button data-tab="${esc(t)}" aria-pressed="${t === tab}">${esc(t)}</button>`).join('')}</div>` : ''}
   ${show.length ? `<div class="grid">${show.map((p, i) => `<button data-open="${esc(p.id)}" style="animation-delay:${i * 40}ms" aria-label="${esc(p.title)}">${thumb(p)}</button>`).join('')}</div>` : `<div class="empty"><button class="btn line" data-act="compose">First post</button></div>`}`;
   fit(); V.you.scrollTop = 0; twin = { look: a.look, until: still ? 0 : performance.now() + 2200, anim: 'wave', mood: mine ? mood(a.pet) : 'idle' };
@@ -363,7 +368,7 @@ function find() {
   const run = () => { const q = $('#q').value.trim().toLowerCase(), L = everyone().filter(p => !q || [full(p), p.hex, ...p.forms].join(' ').toLowerCase().includes(q)); $('#hits').innerHTML = L.map(p => `<button class="who" data-who="${esc(p.id)}"><img src="${esc(pic(p))}" alt=""><span>${esc(full(p))}</span></button>`).join('') || '<p class="note">No one yet</p>'; };
   $('#q').oninput = run; run();
 }
-function settings() { open('More', `<div class="stack"><button class="btn" data-act="ideas">Help build DIITO</button><button class="btn line" data-act="shade">Turn ${black() ? 'white' : 'black'}</button><button class="btn line" data-act="signup">New identity</button>${cloud ? '<button class="btn line" data-act="install">Add to home screen</button><button class="btn line" data-act="code">Recovery code</button><button class="btn line" data-act="signout">Sign out</button><button class="btn line" data-act="leave">Delete my account</button>' : ''}<claude-share></claude-share></div>`); }
+function settings() { open('More', `<div class="stack"><button class="btn" data-act="ideas">Help build DIITO</button><button class="btn line" data-act="shade">Turn ${black() ? 'white' : 'black'}</button><button class="btn line" data-act="signup">New identity</button>${cloud ? '<button class="btn line" data-act="invitefriend">Invite a friend</button><button class="btn line" data-act="install">Add to home screen</button><button class="btn line" data-act="code">Recovery code</button><button class="btn line" data-act="signout">Sign out</button><a class="btn line" href="privacy.html" target="_blank" rel="noopener">Privacy</a><button class="btn line" data-act="leave">Delete my account</button>' : ''}<claude-share></claude-share></div>`); }
 
 /* hero form, used for a new identity and for editing one */
 let faceBlob = null, mask = null;
@@ -448,12 +453,14 @@ function compose() {
 let kind = '2D';
 function dim(k) { // the four kinds of post share one form
   const was = kind; kind = k; $$('[data-dim]', sheet).forEach(b => b.setAttribute('aria-pressed', b.dataset.dim === k)); if ($('#shopf')) $('#shopf').hidden = k !== '2D'; $('#pform').innerHTML = FORMS[k].map(f => `<option>${f}</option>`).join(''); err('');
-  $('#where').textContent = { '1D': 'Poetry or lyrics', '2D': 'A picture', '3D': 'A short video', '4D': 'A long video, up to 30 MB for now' }[k];
+  $('#where').textContent = { '1D': 'Poetry or lyrics', '2D': 'A picture', '3D': 'Up to 6 seconds. Pan around something you made.', '4D': `Up to 3 minutes and ${BIG} MB` }[k];
   const vid = k === '3D' || k === '4D'; if (file && (k === '1D' || vid !== file.type.startsWith('video'))) file = null; if (file && $('#media') && was !== k) return;
   if (k === '1D') { $('#work').innerHTML = '<label class="f"><span>Your words</span><textarea id="ptext" data-d rows="8" maxlength="4000"></textarea></label>'; $('#ptext').value = drafts.ptext || ''; return; }
-  $('#work').innerHTML = `<label class="pick"><span id="prev">${vid ? 'Video' : 'Picture'}</span><input type="file" id="media" accept="${vid ? 'video/mp4,video/webm' : 'image/png,image/jpeg,image/webp'}" aria-label="Choose a ${vid ? 'video' : 'picture'}"></label>`;
-  $('#media').onchange = e => { const f = e.target.files[0]; if (!f) return; if (f.type.startsWith('video') !== vid) return err(`Choose a ${vid ? 'video' : 'picture'}, or switch the kind above.`); if (f.size > 30e6) return err('That file is over 30 MB. Pick a shorter one.'); err(''); file = f; const u = URL.createObjectURL(f); $('#prev').innerHTML = vid ? `<video src="${u}" muted loop autoplay playsinline></video>` : `<img src="${u}" alt="Your picture">`; };
+  $('#work').innerHTML = `<label class="pick"><span id="prev">${vid ? 'Video' : 'Picture'}</span><input type="file" id="media" accept="${vid ? 'video/mp4,video/webm,video/quicktime' : 'image/png,image/jpeg,image/webp'}" aria-label="Choose a ${vid ? 'video' : 'picture'}"></label>`;
+  $('#media').onchange = async e => { let f = e.target.files[0]; if (!f) return; if (/quicktime|m4v/.test(f.type)) f = new File([f], 'video.mp4', { type: 'video/mp4' }); // an iPhone's file is an MP4 by another name
+    if (f.type.startsWith('video') !== vid) return err(`Choose a ${vid ? 'video' : 'picture'}, or switch the kind above.`); if (f.size > BIG * 1e6) return err(`That file is over ${BIG} MB. Pick a shorter or smaller one.`); if (vid) { err('Checking how long it is'); const s = await secs(f); if (kind !== k) return; if (!s) return err('That video could not be opened here. Save it as an MP4 and try again.'); if (s > LONG[k] + .9) return err(k === '3D' ? `3D stops at 6 seconds, and this is ${Math.round(s)}. Trim it${s <= LONG['4D'] + .9 ? ', or post it in 4D' : ''}.` : `4D stops at 3 minutes, and this is ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}. Trim it first.`); } err(''); file = f; const u = URL.createObjectURL(f); $('#prev').innerHTML = vid ? `<video src="${u}" muted loop autoplay playsinline></video>` : `<img src="${u}" alt="Your picture">`; };
 }
+const secs = f => new Promise(ok => { const v = document.createElement('video'), u = URL.createObjectURL(f), end = s => { clearTimeout(t); URL.revokeObjectURL(u); ok(s); }, t = setTimeout(() => end(0), 15000); v.muted = true; v.preload = 'metadata'; v.onerror = () => end(0); v.onloadedmetadata = () => { if (!v.videoWidth) return end(0); if (isFinite(v.duration)) return end(v.duration); v.ondurationchange = () => isFinite(v.duration) && end(v.duration); v.currentTime = 1e7; }; v.src = u; });
 async function marks(f) { // labels that AI tools leave inside a file
   const s = new TextDecoder('latin1').decode(await f.arrayBuffer()); return [/trainedAlgorithmicMedia/, /Stable Diffusion/i, /Midjourney/i, /DALL[·-]E/, /ComfyUI/i, /Sampler: [^,]{2,30}, CFG scale/, /Made with Google AI/i].some(r => r.test(s));
 }
@@ -535,13 +542,13 @@ function more(id) {
   open(esc(p.title), `<div class="stack"><button class="btn" data-save="${esc(id)}">${acc().saves[id] ? 'Unsave' : 'Save'}</button>${!p.sample && (mine || boss) ? `<button class="btn" data-kill="${esc(id)}">${mine ? 'Delete' : 'Take down'}</button>` : ''}${boss && cloud && !mine && !p.sample ? `<button class="btn" data-kill="${esc(id)}" data-ai="1">Take down as AI art</button>` : ''}${mine ? '' : `<button class="btn line" data-report="${esc(id)}">Report</button><button class="btn line" data-block="${esc(p.by)}">Hide ${esc(a ? full(a) : 'this hero')}</button>`}</div>`);
 }
 function reportForm(id) { open('Report', `<div class="stack">${['Made with AI', 'Not their work', 'Threats or hate', 'Nudity', 'Somebody in danger', 'Something else'].map(w => `<button class="btn line" data-why="${w}" data-pid="${esc(id)}">${w}</button>`).join('')}</div>`); }
-function reviewList() { open('Reports', `<div>${reports.map(r => { const p = posts.find(q => q.id === r.post); return `<div class="idea"><div><p><b>${esc(str(r.why, 40))}</b></p><small>${p ? esc(str(p.title, 60)) : 'The post is already gone'}</small><div class="opts">${p ? `<button data-open="${esc(p.id)}">Look</button>` : ''}<button data-clear="${esc(r.id)}">Clear report</button></div></div></div>`; }).join('') || '<p>Nothing to review.</p>'}</div>`); }
+function reviewList() { open('Reports', `<div>${reports.map(r => { const p = posts.find(q => q.id === r.post); return `<div class="idea"><div><p><b>${esc(str(r.why, 40))}</b></p><small>${r.msg ? `From ${esc(person(r.from) ? full(person(r.from)) : 'someone who left')}` : p ? esc(str(p.title, 60)) : 'The post is already gone'}</small>${r.msg ? `<p>${esc(str(r.text, 120))}</p>${r.pic ? `<canvas class="told" data-told="${esc(r.id)}"></canvas>` : ''}` : ''}<div class="opts">${p ? `<button data-open="${esc(p.id)}">Look</button>` : ''}<button data-clear="${esc(r.id)}">Clear report</button></div></div></div>`; }).join('') || '<p>Nothing to review.</p>'}</div>`); $$('[data-told]', sheet).forEach(c => drawInk(c, readInk(str(reports.find(r => r.id === c.dataset.told).pic, 2800)), false)); }
 
 /* ---------- signing up, public beta only ---------- */
 function join(mode = 'up') {
   if (mode === 'reset') return open('New password', `<form data-form-auth="reset" novalidate><label class="f"><span>Phone number</span><input id="aphone" type="tel" autocomplete="tel" placeholder="With country code"></label><label class="f"><span>Recovery code</span><input id="acode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX"><small>You saved it when you joined.</small></label><label class="f"><span>New password</span><input id="apass" type="password" autocomplete="new-password" minlength="8"><small>At least 8 characters.</small></label><p class="err" role="alert"></p><button class="btn">Save new password</button><button type="button" class="btn line" data-auth="in">Back</button></form>`);
   const up = mode === 'up'; open(up ? 'Join' : 'Sign in', `<form data-form-auth="${mode}" novalidate><label class="f"><span>Phone number</span><input id="aphone" type="tel" autocomplete="tel" placeholder="With country code"><small>${up ? 'One account per number. No texts in this beta, and nobody else can see it.' : ''}</small></label><label class="f"><span>Password</span><input id="apass" type="password" autocomplete="${up ? 'new' : 'current'}-password" minlength="8">${up ? '<small>At least 8 characters.</small>' : ''}</label>
-  ${up ? `<label class="tick"><input type="checkbox" id="aage"><span>I am 13 or older, and I will follow the rules.</span></label><p class="note">${RULES}</p>` : ''}<p class="err" role="alert"></p><button class="btn">${up ? 'Join' : 'Sign in'}</button><button type="button" class="btn line" data-auth="${up ? 'in' : 'up'}">${up ? 'I already have an account' : 'I am new here'}</button>${up ? '' : '<button type="button" class="btn line" data-auth="reset">I forgot my password</button>'}</form>`);
+  ${up ? `<label class="tick"><input type="checkbox" id="aage"><span>I am 13 or older, and I will follow the rules.</span></label><p class="note"><a href="privacy.html" target="_blank" rel="noopener">What DIITO keeps about you</a></p><p class="note">${RULES}</p>` : ''}<p class="err" role="alert"></p><button class="btn">${up ? 'Join' : 'Sign in'}</button><button type="button" class="btn line" data-auth="${up ? 'in' : 'up'}">${up ? 'I already have an account' : 'I am new here'}</button>${up ? '' : '<button type="button" class="btn line" data-auth="reset">I forgot my password</button>'}</form>`);
 }
 async function auth(mode) {
   const ph = $('#aphone').value.replace(/\D/g, ''), pw = $('#apass').value; if (ph.length < 8 || ph.length > 15) return err('Enter a full phone number with its country code.'); if (pw.length < 8) return err('The password needs at least 8 characters.'); if (mode === 'up' && !$('#aage').checked) return err('Tick the box to say you are 13 or older.');
@@ -564,17 +571,79 @@ function clubTap(b, d, e) {
   if ('step' in d) { const i = ideas.find(q => q.id === d.idea); if (!d.step) drop('ideas/' + i.id).then(drawIdeas, () => toast('That did not work. Try again.')); else { i.status = d.step; const { id, ...x } = i; put('ideas/' + id, x).catch(() => toast('That did not save.')); drawIdeas(); } return 1; }
   if (d.mask) { mask.type = d.mask; maskUI(); return 1; } if (d.more) { more(d.more); return 1; } if (d.report) { reportForm(d.report); return 1; } if (d.act === 'reports') { reviewList(); return 1; }
   if (d.why) { put('reports/' + uid(), { post: d.pid, why: d.why, by: S.active, at: Date.now() }).then(() => { sheet.close(); toast(d.why === 'Somebody in danger' ? 'Reported. If someone is in danger now, call your local emergency number.' : 'Thank you. MOZOW will look at it.'); }, () => toast('The report did not send. Try again.')); return 1; }
-  if (d.block) { mutate(s => { s.blocked = { ...obj(s.blocked), [d.block]: 1 }; }); sheet.close(); refresh(); toast('You will not see their posts.'); return 1; }
+  if (d.block) { mutate(s => { s.blocked = { ...obj(s.blocked), [d.block]: 1 }; }); sheet.close(); refresh(); if (view === 'chat') { pal = null; drawChat(); } toast('You will not see their posts.'); return 1; }
   if (d.kill) { (d.ai ? cloud.takeDown(d.kill).then(() => { posts = posts.filter(p => p.id !== d.kill); }) : drop('posts/' + d.kill)).then(() => { sheet.close(); refresh(); toast('The post is gone.'); }, () => toast('That did not work. Try again.')); return 1; }
   if (d.clear) { drop('reports/' + d.clear).then(reviewList, () => toast('That did not work. Try again.')); return 1; }
-  if (d.auth) { join(d.auth); return 1; } if (d.act === 'leave') { open('Delete your account?', '<p>This removes your heroes, posts, frats you started and ideas for good. It cannot be undone.</p><div class="stack" style="margin-top:14px"><button class="btn" data-act="leavenow">Delete everything</button><button class="btn line" data-close>Keep my account</button></div>'); return 1; } if (d.act === 'leavenow') { cloud.removeMe().then(() => location.reload(), () => toast('That did not work. Try again.')); return 1; }
+  if (d.auth) { join(d.auth); return 1; } if (d.act === 'leave') { open('Delete your account?', '<p>This removes your heroes, posts, pictures, videos, messages, comments, frats you started and ideas for good. It cannot be undone.</p><div class="stack" style="margin-top:14px"><button class="btn" data-act="leavenow">Delete everything</button><button class="btn line" data-close>Keep my account</button></div>'); return 1; } if (d.act === 'leavenow') { cloud.removeMe().then(() => location.reload(), () => toast('That did not work. Try again.')); return 1; }
+  if (d.act === 'invitefriend') { const u = location.origin + location.pathname; if (navigator.share) navigator.share({ title: 'DIITO', text: 'Join me on DIITO, a home for original art.', url: u }).catch(() => {}); else open('Invite a friend', `<input class="in" id="ilink" readonly value="${esc(u)}" aria-label="DIITO link" style="margin-bottom:12px"><button class="btn" data-act="copy">Copy link</button>`); return 1; }
   if (d.act === 'signout') { cloud.logout(); location.reload(); return 1; }
   if (d.act === 'install') { if (cloud.prompt) cloud.prompt.prompt(); else open('Put DIITO on your phone', '<p><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.</p><p style="margin-top:10px"><b>Android:</b> open it in Chrome, tap the three dots, then Add to Home screen.</p>'); return 1; }
 }
 function clubSubmit(d) {
+  if ('formCard' in d) { sendCard(); return 1; } if ('formNote' in d) { sendNote(); return 1; }
   if ('formFrat' in d) { saveFrat(d.formFrat); return 1; } if (d.formAuth) { auth(d.formAuth); return 1; }
   if ('formIdea' in d) { if (cloud && !cloud.user) { join(); return 1; } if (!S.accounts.length) { profile(); return 1; } const text = $('#idea').value.trim(); if (!text) return 1; const id = uid(), x = { text, by: S.active, at: Date.now(), status: 'New' }; put('ideas/' + id, x).then(() => { if (!ideas.some(i => i.id === id)) ideas.push({ ...x, id }); drafts = {}; mutate(s => { s.votes = { ...obj(s.votes), [id]: 1 }; }); drawIdeas(); toast('It is on the board.'); }, () => toast('That did not send. Try again.')); return 1; }
 }
+
+/* ---------- messages: a small ruled card you draw and type on, public app only ---------- */
+const CW = 224, CH = 72, cards = { ink: new Uint8Array(CW * CH), pen: 1, fat: 0, rain: false }; let pal = null, mail = [], reads = {}; try { reads = JSON.parse(localStorage.getItem('diito-reads') || '{}'); } catch (e) {}
+const packInk = a => { if (!a.some(Boolean)) return ''; let s = ''; for (let i = 0; i < a.length; i += 8) { let v = 0; for (let k = 0; k < 8; k++) v = v << 1 | (a[i + k] ? 1 : 0); s += String.fromCharCode(v); } return btoa(s); };
+const readInk = p => { const a = new Uint8Array(CW * CH); try { const s = atob(p); for (let i = 0; i < Math.min(s.length, a.length / 8); i++) for (let k = 0; k < 8; k++) a[i * 8 + k] = s.charCodeAt(i) >> 7 - k & 1; } catch (e) {} return a; };
+const HUES = Array.from({ length: 24 }, (_, i) => { const f = n => { const k = (n + i * .5) % 12; return Math.round(255 * (.5 - .5 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; });
+function drawInk(cv, a, rain) { cv.width = CW; cv.height = CH; const x = cv.getContext('2d'), m = x.createImageData(CW, CH), w = rgb(getComputedStyle(cv).getPropertyValue('--i').trim() || '#000000'); for (let i = 0; i < a.length; i++) if (a[i]) { const c = rain ? HUES[((i % CW) + (i / CW | 0) >> 3) % 24] : w; m.data.set([c[0], c[1], c[2], 255], i * 4); } x.putImageData(m, 0, 0); }
+const mutual = id => { const a = acc(), b = person(id); return !!(b && !b.sample && a.follows[id] && b.follows && b.follows[a.id] && !obj(S.blocked)[id]); };
+const talkOf = id => mail.filter(m => (m.from === S.active && m.to === id) || (m.to === S.active && m.from === id)), key = id => S.active + '|' + id;
+const fresh = id => mail.some(m => m.to === S.active && m.from === id && m.at > (reads[key(id)] || 0)) && !obj(S.blocked)[id];
+const newMail = () => new Set(mail.filter(m => S.accounts.some(a => a.id === m.to) && !obj(S.blocked)[m.from] && m.at > (reads[m.to + '|' + m.from] || 0)).map(m => m.to + m.from)).size || '';
+const badge = () => { const n = newMail(); $$('[data-go="chat"],#bar [data-go="you"]').forEach(x => { x.dataset.n = n; }); };
+function gotMail(L) { mail = L; badge(); if (view !== 'chat' || sheet.open) return; if (pal) letters(); else drawChat(); }
+function drawChat() {
+  if (!cloud || !cloud.user) return go('explore'); const back = pal ? '<button class="ic" data-pal="" aria-label="All messages" style="margin-left:-10px">' + I.back + '</button>' : '';
+  if (!pal || !person(pal)) {
+    pal = null; const ids = [...new Set([...mail.filter(m => m.from === S.active || m.to === S.active).map(m => m.from === S.active ? m.to : m.from), ...real().filter(p => mutual(p.id)).map(p => p.id)])].filter(id => person(id) && !obj(S.blocked)[id]), last = id => Math.max(0, ...talkOf(id).map(m => m.at));
+    V.chat.innerHTML = `<div class="top"><h1 class="wide">Messages</h1></div>${ids.sort((a, b) => last(b) - last(a)).map(id => { const p = person(id); return `<button class="fcard pal" data-pal="${esc(id)}"><img src="${esc(pic(p))}" alt=""><span><strong>${esc(full(p))}</strong><small>${fresh(id) ? 'New' : last(id) ? 'Open' : 'Say hi'}</small></span></button>`; }).join('') || '<div class="empty"><p>You can message anyone you follow who follows you back.</p><button class="btn" data-act="finder">Find people</button></div>'}`; return;
+  }
+  const p = person(pal), ok = mutual(pal);
+  V.chat.innerHTML = `<div class="chat" style="--h:${hexOk(p.hex)};--hi:${ink(rgb(p.hex))}"><div class="swap">${back}<button class="who" data-who="${esc(p.id)}"><img src="${esc(pic(p))}" alt="">${esc(full(p))}</button><button class="ic" data-act="paltools" aria-label="More">${I.more}</button></div><div class="log" aria-live="polite"></div>
+  ${ok ? `<form data-form-card novalidate><div class="card mine"><b>${esc(acc().name)}</b><p id="cardsays"></p><canvas id="cardcv" width="${CW}" height="${CH}" aria-label="Draw here"></canvas></div>
+  <div class="kit"><button type="button" data-kit="pen" aria-pressed="${cards.pen === 1 && !cards.rain}">Pen</button><button type="button" data-kit="rain" aria-pressed="${cards.rain}" class="rain">Rainbow</button><button type="button" data-kit="rub" aria-pressed="${!cards.pen}">Eraser</button><button type="button" data-kit="fat" aria-pressed="${!!cards.fat}">Thick</button><button type="button" data-kit="wipe">Clear</button></div>
+  <div class="say2"><input class="in" id="cardtext" data-d maxlength="120" autocomplete="off" aria-label="Type a message" placeholder="Type or draw" value="${esc(drafts.cardtext || '')}"><button class="btn">Send</button></div></form>` : '<p class="bio" style="padding-bottom:16px">You can message each other once you both follow each other.</p>'}</div>`;
+  letters(true); const cv = $('#cardcv'); if (!cv) return; drawInk(cv, cards.ink, cards.rain); $('#cardsays').textContent = drafts.cardtext || ''; $('#cardtext').oninput = e => { drafts.cardtext = $('#cardsays').textContent = e.target.value; };
+  let at = null; const spot = e => { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * CW), Math.floor((e.clientY - r.top) / r.height * CH)]; };
+  const dab = (x, y) => { const s = (cards.fat ? 3 : 1) + (cards.pen ? 0 : 3); for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const a = x + i - (s >> 1), b = y + j - (s >> 1); if (a >= 0 && b >= 0 && a < CW && b < CH) cards.ink[b * CW + a] = cards.pen; } };
+  const to = p2 => { const [x0, y0] = at || p2, n = Math.max(1, Math.abs(p2[0] - x0), Math.abs(p2[1] - y0)); for (let k = 0; k <= n; k++) dab(Math.round(x0 + (p2[0] - x0) * k / n), Math.round(y0 + (p2[1] - y0) * k / n)); at = p2; drawInk(cv, cards.ink, cards.rain); };
+  cv.onpointerdown = e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} at = null; to(spot(e)); }; cv.onpointermove = e => { if (at) for (const q of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) to(spot(q)); }; cv.onpointerup = cv.onpointercancel = () => { at = null; };
+}
+function letters(force) { // the conversation so far, oldest first
+  const box = $('.log', V.chat); if (!box) return; const L = talkOf(pal), sig = pal + L.map(m => m.id).join(); if (L.length) { reads[key(pal)] = Math.max(reads[key(pal)] || 0, ...L.map(m => m.at)); try { localStorage.setItem('diito-reads', JSON.stringify(reads)); } catch (e) {} } badge();
+  if (!force && box.dataset.sig === sig) return; const low = force || box.scrollHeight - box.scrollTop - box.clientHeight < 80; box.dataset.sig = sig;
+  box.innerHTML = L.map(m => { const p = person(m.from) || acc(), me2 = m.from === S.active; return `<button class="card ${m.pic ? '' : 'words'}" data-letter="${esc(m.id)}" style="--h:${hexOk(p.hex)};--hi:${ink(rgb(p.hex))}" aria-label="${esc(p.name)}: ${esc(str(m.text, 120)) || 'a drawing'}"><span><b>${esc(p.name)}</b><p>${esc(str(m.text, 120))}</p></span>${m.pic ? `<canvas data-m="${esc(m.id)}" width="${CW}" height="${CH}"></canvas>` : ''}</button>`; }).join('') || '<p class="note" style="margin:auto">Draw something.</p>';
+  for (const c of $$('canvas', box)) { const m = L.find(q => q.id === c.dataset.m); drawInk(c, readInk(m.pic), m.rain); } if (low) box.scrollTop = box.scrollHeight;
+}
+async function sendCard() {
+  const text = $('#cardtext').value.trim(), pic2 = packInk(cards.ink); if (!text && !pic2) return toast('Draw or type something first.'); const b = $('.say2 .btn'); b.disabled = true;
+  try { await cloud.send({ id: uid(), doc: { from: S.active, to: pal, text, pic: pic2, rain: cards.rain } }); cards.ink.fill(0); drafts = {}; if (view === 'chat' && $('#cardcv')) { drawInk($('#cardcv'), cards.ink, false); $('#cardtext').value = ''; $('#cardsays').textContent = ''; } }
+  catch (e) { toast(/not_friends/.test(e.message) ? 'You can message each other once you both follow each other.' : /slow_down/.test(e.message) ? 'That is a lot of messages. Wait a while.' : 'That did not send. Try again.'); } b.disabled = false;
+}
+function chatTap(d) {
+  if ('pal' in d) { cards.ink.fill(0); drafts = {}; pal = d.pal || null; if (view === 'chat') drawChat(); else go('chat'); return 1; }
+  if (d.dm) { if (!cloud.user) { join(); return 1; } if (!mutual(d.dm) && !talkOf(d.dm).length) { toast(acc().follows[d.dm] ? 'You can message once they follow you back.' : 'Follow each other first, then you can message.'); return 1; } cards.ink.fill(0); drafts = {}; pal = d.dm; go('chat'); return 1; }
+  if (d.kit) { if (d.kit === 'wipe') cards.ink.fill(0); if (d.kit === 'pen') { cards.pen = 1; cards.rain = false; } if (d.kit === 'rain') { cards.pen = 1; cards.rain = !cards.rain; } if (d.kit === 'rub') cards.pen = 0; if (d.kit === 'fat') cards.fat = !cards.fat; for (const [k, v] of [['pen', cards.pen === 1 && !cards.rain], ['rain', cards.pen === 1 && cards.rain], ['rub', !cards.pen], ['fat', !!cards.fat]]) $(`[data-kit=${k}]`).setAttribute('aria-pressed', v); drawInk($('#cardcv'), cards.ink, cards.rain); return 1; }
+  if (d.letter) { const m = mail.find(q => q.id === d.letter); if (!m) return 1; open('Message', `<div class="stack">${m.from === S.active ? `<button class="btn" data-unsend="${esc(m.id)}">Delete for both of you</button>` : `<button class="btn" data-tell="${esc(m.id)}">Report to MOZOW</button><p class="note">MOZOW sees only the message you report.</p>`}</div>`); return 1; }
+  if (d.unsend) { cloud.unsend(d.unsend).then(() => { sheet.close(); letters(true); }, () => toast('That did not work. Try again.')); return 1; }
+  if (d.tell) { const m = mail.find(q => q.id === d.tell); put('reports/' + uid(), { msg: m.id, why: 'Message', from: m.from, text: m.text, pic: m.pic, by: S.active, at: Date.now() }).then(() => { sheet.close(); toast('Thank you. MOZOW will look at it.'); }, () => toast('The report did not send. Try again.')); return 1; }
+  if (d.act === 'paltools') { open(esc(full(person(pal))), `<div class="stack"><button class="btn line" data-block="${esc(pal)}">Block</button></div><p class="note" style="margin-top:12px">They will not be able to message you, and you will not see their posts.</p>`); return 1; }
+  if (d.act === 'finder') { find(); return 1; }
+}
+
+/* ---------- what people think of the app ---------- */
+let mailbag = [];
+function noteForm() {
+  if (boss) return noteList(); open('What do you think?', `<form data-form-note novalidate><label class="f"><span>What do you think of DIITO?</span><textarea id="nthink" data-d rows="3" maxlength="1500">${esc(drafts.nthink || '')}</textarea></label><label class="f"><span>What would make it better?</span><textarea id="nbetter" data-d rows="3" maxlength="1500">${esc(drafts.nbetter || '')}</textarea></label><p class="err" role="alert"></p><button class="btn">Send to MOZOW</button></form>`);
+}
+const noteList = () => open('Feedback', cloud ? `<div>${mailbag.map(n => `<div class="idea"><div><small>${esc(n.hero || 'A guest')}, ${esc(new Date(n.created_at).toLocaleDateString())}</small>${n.think ? `<p>${esc(n.think)}</p>` : ''}${n.better ? `<p><b>Better:</b> ${esc(n.better)}</p>` : ''}<div class="opts"><button data-notedone="${esc(n.id)}">Done</button></div></div></div>`).join('') || '<p>Nothing yet. What people send from the ? lands here.</p>'}</div>` : '<p>What people send from the ? in the public app lands there.</p>');
+const bag = () => { $('#nav [data-act=note]').dataset.n = mailbag.length || ''; };
+async function sendNote() { const think = $('#nthink').value.trim(), better = $('#nbetter').value.trim(), b = $('form > .btn', sheet); if (!think && !better) return err('Write something first.'); b.disabled = true; err(''); try { await cloud.note({ think, better }); drafts = {}; sheet.close(); toast('Sent. Thank you.'); } catch (e) { b.disabled = false; err(e.message); } }
 
 /* ---------- every tap ---------- */
 document.addEventListener('click', e => {
@@ -598,7 +667,8 @@ document.addEventListener('click', e => {
   if (d.dress) { dressTab = d.dress; return pane(); } if (d.wear) { dressUp(dressTab, d.wear); return pane(); } if (d.paint) { dressUp($('#anyc').dataset.k, d.paint); return pane(); }
   if (d.add) { const K = Room.KINDS[d.add]; if (acc().room.items.length >= 24) return toast('The room is full. Remove something first.'); setRoom(q => q.items.push({ k: d.add, x: K[3] ? 0 : .8, z: K[3] ? 0 : .8, r: 0, c: K[4] })); sel = acc().room.items.length - 1; return pane(); }
   if (d.ract) { const i = sel; if (d.ract === 'turn') setRoom(q => { q.items[i].r = (q.items[i].r + 1) % (Room.KINDS[q.items[i].k][3] ? 2 : 4); }); if (d.ract === 'remove') { setRoom(q => q.items.splice(i, 1)); sel = -1; } if (d.ract === 'done') sel = -1; if (d.ract === 'undo') { const w = undo.pop(); setRoom(q => { Object.assign(q, clone(w)); }, true); } return pane(); }
-  if (clubTap(b, d, e)) return;
+  if (d.act === 'note') return noteForm(); if (d.notedone) { cloud.clearNote(d.notedone).then(() => { mailbag = mailbag.filter(n => String(n.id) !== d.notedone); bag(); noteList(); }, () => toast('That did not work. Try again.')); return; }
+  if (chatTap(d)) return; if (clubTap(b, d, e)) return;
   if (d.pf) return b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
   if (d.dim) return dim(d.dim); if (d.act === 'compose') return compose(); if (d.act === 'signup') return profile(); if (d.act === 'edit') return profile(S.accounts.length ? acc() : null); if (d.act === 'home') return go('home'); if (d.act === 'trick') return perform(); if (d.visit) return turn(e, () => go('home', d.visit));
 });

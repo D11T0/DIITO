@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>DIITO</title>
-<meta name="claude:search" content="DIITO is a phone-sized social app for original art, in black and white with pixel lettering. 1D holds poetry and lyrics, 2D pictures, 3D short videos and 4D long videos, each shown full screen in its artist's own hex color. Explore ranks everything by smileys, or shows picks for you or from friends. People make masked hero identities, join frats with their own philosophies, vote on suggestions, and look after a pixel person in a small cube room. Like a mix of Instagram, TikTok and Tamagotchi.">
+<meta name="claude:search" content="DIITO is a phone-sized social app for original art, in black and white with pixel lettering. 1D holds poetry and lyrics, 2D pictures, 3D videos of up to six seconds, such as a slow turn around a sculpture or a plate of food, and 4D videos of up to three minutes, each shown full screen in its artist's own hex color. Explore ranks everything by smileys, or shows picks for you or from friends. People make masked hero identities, join frats with their own philosophies, vote on suggestions, and look after a pixel person in a small cube room. Like a mix of Instagram, TikTok and Tamagotchi.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Jersey+15&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -32,12 +32,14 @@
     <section id="vyou" class="view" aria-label="Profile" hidden></section>
     <section id="vhome" class="view" aria-label="Your DIITO" hidden></section>
     <section id="vfrats" class="view" aria-label="Frats" hidden></section>
+    <section id="vchat" class="view" aria-label="Messages" hidden></section>
     <section id="videas" class="view" aria-label="Suggestion board" hidden></section>
   </main>
   <nav id="nav" aria-label="Main">
     <button data-go="1d">1D</button>
     <button data-go="2d">2D</button>
     <button data-go="explore" aria-label="Explore"></button>
+    <button data-act="note" aria-label="Tell MOZOW what you think"></button>
     <button data-go="3d">3D</button>
     <button data-go="4d">4D</button>
   </nav>
