@@ -3,7 +3,7 @@
 const Word = (() => {
   const LIST = 'WINTER MIRROR PUDDLE DRAGON CANDLE SHADOW GUITAR ISLAND BUBBLE ROCKET FLOWER PIRATE CASTLE SPIRAL TEACUP JUNGLE BRIDGE WINDOW COCOON THREAD PLANET MONKEY VELVET HIDDEN ANCHOR SPIDER CIRCUS POCKET GOLDEN MUSEUM SUNSET PARROT TANGLE BOUNCE SECRET LETTER MEADOW ROBOTS NEEDLE COFFEE STATUE GLITCH FOREST TICKLE HELMET COSMIC BUTTON CANYON VIOLET ESCAPE RABBIT MELODY LADDER FROZEN WIZARD PEPPER SUBWAY INSECT MEMORY PUPPET ORANGE STREAM TEMPLE GIGGLE FOSSIL TUNNEL COMICS SPRING BOTTLE HEROES SILENT MOSAIC CHERRY MOTION KITTEN DESERT RIBBON FRIEND SPLASH PILLOW KNIGHT MAGNET LEAVES CAMERA BROKEN TURTLE BREEZE DOODLE FUTURE MARKET CIRCLE BANANA RITUAL VOYAGE STREET SQUARE NATURE COOKIE SCREAM WINGED PIXELS GARDEN SAILOR GINGER SIGNAL DREAMS TOMATO BRIGHT SAFARI STAIRS LEGEND NECTAR MASKED YELLOW FABRIC WONDER BASKET ENGINE BEETLE FLIGHT CORNER MOTHER ARCADE CHEESE GALAXY STRIPE MITTEN VALLEY SPIRIT INVENT PURPLE WOBBLE JACKET SUMMER POLLEN BALLET ORIGIN DINNER FALLEN SKETCH GROWTH ANIMAL SANDAL RHYTHM MELTED PEOPLE THORNS SILVER VIOLIN CHANGE KETTLE STATIC FATHER LAYERS PICKLE ENERGY AUTUMN SHRINE GENTLE ACORNS HARBOR POSTER FIERCE MUFFIN SISTER DOUBLE BRANCH HUMANS MYSTIC GARAGE TENDER CANVAS'.split(' ');
   const N = 6, KEY = 'diito-word', now = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
-  const today = () => LIST[(((now() - 20811) % LIST.length) + LIST.length) % LIST.length]; // the first word was on 24 December 2026
+  const on = n => LIST[(((n - 20811) % LIST.length) + LIST.length) % LIST.length], today = () => on(now()); // the first word was on 24 December 2026
   const blank = () => ({ day: now(), tries: [], end: '', seen: false, run: 0, won: 0 });
   let st = blank(), typed = '', X = null, shake = false, fresh = -1; try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.tries)) st = { ...blank(), ...s, tries: s.tries.filter(q => /^[A-Z]{6}$/.test(q)).slice(0, N) }; } catch (e) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
@@ -43,5 +43,5 @@ const Word = (() => {
   }
   // closed the app after the last try but before the answer: finish it now
   if (st.day === now() && !st.end && (st.tries.includes(today()) || st.tries.length >= N)) { const w = st.tries.includes(today()); st.end = w ? 'won' : 'lost'; if (w) { st.run = st.won === now() - 1 ? st.run + 1 : 1; st.won = now(); } else st.run = 0; keep(); }
-  return { LIST, typing: () => !!typed, today, id: now, open, found, html, press: k => !st.wait && press(k), tap };
+  return { LIST, on, typing: () => !!typed, today, id: now, open, found, html, press: k => !st.wait && press(k), tap };
 })();
