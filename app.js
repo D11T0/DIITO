@@ -142,7 +142,7 @@ async function connect() {
   sample = null; use('sample')?.then(s => sample = s); use('assets')?.then(a => assets = a);
   const [d, u] = await Promise.all([use('db'), use('user')]); if (cloud) boss = cloud.admin; else if (u) u.isOwner().then(b => { boss = b; });
   if (!d || !u) { try { const l = localStorage.getItem('diito'); adopt(l && JSON.parse(l)); } catch (e) { ready = true; } refresh(); return; }
-  db = d; me = await u.id(); if (cloud && !me) { ready = true; } if (cloud && me) try { if (sessionStorage.getItem('newcode')) codeSheet(); } catch (e) {}
+  db = d; me = await u.id(); if (cloud && !me) { ready = true; } if (cloud && me) try { if (sessionStorage.getItem('newcode')) codeSheet(crew); else crew(); } catch (e) {}
   db.collection('people').onSnapshot(s => {
     others = s.docs.filter(x => x.id !== me).map(x => x.data()).filter(Boolean).map(o => ({ votes: obj(o.votes), comments: obj(o.comments), accounts: (Array.isArray(o.accounts) ? o.accounts : []).map(a => norm(a)) }));
     entTell();
@@ -925,12 +925,27 @@ function join(mode = 'up') {
 }
 async function auth(mode) {
   const ph = $('#aphone').value.replace(/\D/g, ''), pw = $('#apass').value; if (ph.length < 8 || ph.length > 15) return err('Enter a full phone number with its country code.'); if (pw.length < 8) return err('The password needs at least 8 characters.'); if (mode === 'up' && !$('#aage').checked) return err('Tick the box to say you are 13 or older.');
-  const b = $('form > .btn', sheet); b.disabled = true; err(''); try { if (mode === 'reset') await cloud.reset(ph, $('#acode').value.toUpperCase().replace(/[^0-9A-F]/g, ''), pw); else await cloud[mode === 'up' ? 'signup' : 'login'](ph, pw); if (mode !== 'in') try { sessionStorage.setItem('newcode', '1'); } catch (e) {} location.reload(); } catch (e) { b.disabled = false; err(e.message); }
+  const b = $('form > .btn', sheet); b.disabled = true; err(''); try { if (mode === 'reset') await cloud.reset(ph, $('#acode').value.toUpperCase().replace(/[^0-9A-F]/g, ''), pw); else await cloud[mode === 'up' ? 'signup' : 'login'](ph, pw); try { if (mode !== 'in') sessionStorage.setItem('newcode', '1'); if (mode === 'up') localStorage.setItem('crew', '0'); else localStorage.removeItem('crew'); } catch (e) {} location.reload(); } catch (e) { b.disabled = false; err(e.message); }
 }
 
 // the only way back in without the password, so it is shown at sign-up and can be made again any time
-function codeSheet() {
-  cloud.code().then(c => { try { sessionStorage.removeItem('newcode'); } catch (e) {} open('Recovery code', `<p>This gets you back in if you forget your password. Save it somewhere safe. Anyone who has it can open your account.</p><input class="in" id="ilink" readonly value="${esc(c)}" aria-label="Recovery code" style="margin:12px 0"><div class="stack"><button class="btn" data-act="copy">Copy code</button><button class="btn line" data-close>I saved it</button></div><p class="note" style="margin-top:12px">Only the newest code works, and only once.</p>`); }, () => toast('That did not work. Try again.'));
+function codeSheet(then = () => {}) {
+  cloud.code().then(c => { sheet.addEventListener('close', then, { once: true }); try { sessionStorage.removeItem('newcode'); } catch (e) {} open('Recovery code', `<p>This gets you back in if you forget your password. Save it somewhere safe. Anyone who has it can open your account.</p><input class="in" id="ilink" readonly value="${esc(c)}" aria-label="Recovery code" style="margin:12px 0"><div class="stack"><button class="btn" data-act="copy">Copy code</button><button class="btn line" data-close>I saved it</button></div><p class="note" style="margin-top:12px">Only the newest code works, and only once.</p>`); }, () => { toast('That did not work. Try again.'); then(); });
+}
+// a new account sends DIITO to two friends before the app opens, or says it has none. The phone tells if a share went out, never who got it
+function crew() {
+  let n = null; try { n = localStorage.getItem('crew'); } catch (e) {} if (n === null || $('#crew')) return; n = Math.min(1, +n || 0);
+  const box = document.createElement('dialog'), hue = ['#ff2dd0', '#00c8ff']; let done = false; box.id = 'crew'; box.setAttribute('aria-labelledby', 'crewh');
+  box.innerHTML = `<h1 class="wide" id="crewh">Bring two friends</h1><p>Send DIITO to two people who make things. Then you are in.</p><div class="pals2">${hue.map((c, i) => `<img src="${Sprite.portrait({ ...Sprite.PLAIN, topC: c, hair: i ? 'Curl' : 'None' })}" alt="">`).join('')}</div><p class="tell" role="status"></p><div class="stack"><button class="btn" data-send></button><button class="wlink" data-none>I don't have friends</button></div>`;
+  const draw = m => { $$('.pals2 img', box).forEach((q, i) => q.classList.toggle('came', i < n)); $('[data-send]', box).textContent = n > 1 ? 'All sent' : n ? 'Send to one more' : 'Send to a friend'; $('.tell', box).textContent = m || `${n} of 2 sent`; };
+  const enter = m => { done = true; try { localStorage.removeItem('crew'); } catch (e) {} box.close(); box.remove(); toast(m); };
+  const went = m => { n++; try { localStorage.setItem('crew', n); } catch (e) {} draw(m); if (n > 1) { $$('button', box).forEach(b => { b.disabled = true; }); setTimeout(() => enter('You are in. Welcome.'), 1100); } };
+  $('[data-send]', box).onclick = () => { const url = location.origin + location.pathname, text = 'I just joined DIITO, a home for original art. Come make something.';
+    if (navigator.share) navigator.share({ title: 'DIITO', text, url }).then(() => went(), e => draw(e && e.name === 'AbortError' ? 'That one did not go out. Try again.' : 'Sharing did not open. Try again.'));
+    else (navigator.clipboard ? navigator.clipboard.writeText(`${text}\n${url}`) : Promise.reject()).then(() => went(`Link copied. Paste it to ${n ? 'your other friend' : 'a friend'}.`), () => draw(`Copying is blocked here. The link is ${url}`)); };
+  $('[data-none]', box).onclick = () => enter('You do now. DIITO is your friend.');
+  box.addEventListener('cancel', e => e.preventDefault()); box.addEventListener('close', () => { if (!done) box.showModal(); }); // the back button can close it anyway, so it opens again
+  document.body.append(box); draw(); box.showModal();
 }
 function clubTap(b, d, e) {
   if (d.act === 'code') { codeSheet(); return 1; }
