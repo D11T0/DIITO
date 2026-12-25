@@ -349,7 +349,7 @@ a.ic{color:inherit}
 .wday{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px 12px}.wday small{display:block;font-size:18px;opacity:.75}.wday b{font-size:50px;line-height:.8}.wday .btn{width:auto;padding:0 20px}
 #vyou .grid{grid-template-columns:repeat(4,minmax(0,1fr))}#vyou .grid span{font-size:16px;padding:1px 4px}
 .vitals{position:absolute;right:max(7cqw,16px);top:4px;z-index:2;width:min(36cqw,190px);display:grid;gap:7px;text-align:center}.vitals b{font-size:clamp(22px,6.4cqw,32px);white-space:nowrap}.vitals span{display:flex;justify-content:space-between}.vitals i{display:grid;justify-items:center;gap:4px}.vitals svg{width:clamp(20px,5.6cqw,26px);height:clamp(20px,5.6cqw,26px)}.vitals u{display:flex;gap:2px;text-decoration:none}.vitals s{width:5px;height:6px;background:color-mix(in srgb,var(--i) 25%,transparent)}.vitals s.on{background:var(--i)}.vitals .bad{animation:bad 1s steps(2) infinite}@keyframes bad{50%{opacity:.3}}
-.self{gap:8px}.self p{margin:0;font-size:20px}#vhome[data-tab=me] .say{display:block}
+
 @media(prefers-reduced-motion:reduce){.wr.flip b,.wr.no,.vitals .bad{animation:none}}
 
 /* smaller characters, follower numbers, hashtags, frat chat */
@@ -408,3 +408,17 @@ a.ic{color:inherit}
 /* the rainbow question mark, the spider and the butterfly */
 #nav [data-go=explore] svg.riddle{background:#000;color:#fff;padding:4px 10px}
 #nav [data-go=wiib] svg,#nav [data-go=ideas] svg{width:30px;height:30px}@media(max-width:374px){#nav [data-go=wiib] svg,#nav [data-go=ideas] svg{width:25px;height:25px}}
+
+/* home: care buttons, the wardrobe, and the floor plan */
+.care button{height:98px;padding:0;place-content:end center;padding-bottom:9px;background:color-mix(in srgb,var(--i) 9%,transparent)}.care canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-1}.care b{font-weight:400;line-height:1}.care button:disabled{opacity:.4}
+.roomwrap canvas[data-star]{inset:auto;image-rendering:pixelated;touch-action:none}.roomwrap canvas[hidden]{display:none}
+.who{position:absolute;left:12px;top:2px;display:flex}.who button{min-width:44px;height:44px;padding:0 8px;font-size:24px;opacity:.55}.who button[aria-pressed=true]{opacity:1;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-skip-ink:none}#vhome[data-tab=care] .who{display:none}
+.dress{height:min(41vh,336px)}
+.hues{display:flex;flex-wrap:nowrap;max-width:none;overflow-x:auto;scrollbar-width:none;padding:3px 0}.hues button,.hues label{width:39px}.hues::-webkit-scrollbar{display:none}.hues>*{flex:none}
+.two{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;font-size:20px}
+.racks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:3px}.racks button{position:relative;aspect-ratio:1;display:grid;place-items:center;background:color-mix(in srgb,var(--i) 9%,transparent);overflow:hidden}.racks img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.racks [aria-pressed=true]{box-shadow:0 0 0 3px var(--i)}.racks [data-need] img{opacity:.35}.racks b{position:absolute;right:0;bottom:0;padding:1px 5px;font-weight:400;font-size:18px;line-height:1;background:var(--i);color:var(--g)}.racks button:active img{transform:scale(1.12)}
+.win{margin:0;font-size:22px}.dress .handmade{min-height:46px;width:100%}
+.plan{position:relative;margin:2px auto 0;touch-action:none}.plan button{position:absolute;padding:0}.spot:before{content:"";position:absolute;inset:5px;border:2px dashed color-mix(in srgb,var(--i) 26%,transparent)}.cell{touch-action:none;cursor:grab;z-index:1}.cell i{position:absolute;inset:2px;display:grid;place-items:center;font-style:normal;font-size:22px;box-shadow:0 0 0 2px color-mix(in srgb,var(--i) 45%,var(--g))}.cell[aria-pressed=true] i{box-shadow:0 0 0 3px var(--i)}.cell.up{z-index:4;cursor:grabbing}.cell.up i{transform:scale(1.08)}
+.gate{width:28px;height:28px;margin:-14px;display:grid;place-items:center;z-index:2}.gate i{width:11px;height:11px;background:var(--g);box-shadow:0 0 0 3px var(--i)}.gate[aria-pressed=true] i{background:var(--i);box-shadow:0 0 0 3px var(--g),0 0 0 5px var(--i)}
+.pword{display:flex;gap:10px;margin-bottom:12px}.pword .in{flex:1;min-width:0}.pword .btn{flex:none;width:auto}.pword [hidden]{display:none}.easel{aspect-ratio:4/5;height:min(48vh,400px)}
+@media(max-height:620px){.dress{height:200px}.care button{height:84px}}

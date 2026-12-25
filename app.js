@@ -379,37 +379,54 @@ let twin = {};
 function fit() { const h = $('.name', V.you); if (!h) return; h.style.fontSize = '100px'; const r = document.createRange(); r.selectNodeContents(h); const w = r.getBoundingClientRect().width; if (w) h.style.fontSize = Math.min(130, 100 * (h.clientWidth - 34) / w) + 'px'; }
 document.fonts && document.fonts.addEventListener('loadingdone', () => view === 'you' && fit());
 
-/* ---------- the DIITO: care and clothes ---------- */
+/* ---------- the DIITO: care, clothes and rooms ---------- */
 const RATE = { food: 5, drink: 6, rest: 4 }; // lost per hour
-const CARE = { food: ['Eat', 40], drink: ['Drink', 50], rest: ['Sleep', 60] }, SNACKS = { apple: ['Apple', 'Crunch'], banana: ['Banana', 'Bananas'], cookie: ['Cookie', 'Crumbs'] };
+const CARE = { food: ['Eat', 40], drink: ['Drink', 50], rest: ['Sleep', 60] }, YUM = { apple: 'Crunch', banana: 'Bananas', cookie: 'Crumbs', pizza: 'Cheesy', donut: 'Sprinkles', melon: 'Juicy' };
 const levels = p => Object.fromEntries(Object.keys(RATE).map(k => [k, Math.max(0, Math.min(100, p[k] - (Date.now() - p.at) / 36e5 * RATE[k]))]));
 const mood = p => { const v = Object.values(levels(p)); return v.some(q => q < 25) ? 'low' : v.every(q => q > 60) ? 'glad' : 'idle'; };
 const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, omiins = n => `${n} ${n === 1 ? 'OMIIN' : 'OMIINS'}`;
-let part = 'wall', drag = null, menu = false;
-let guest = null; // you can visit anybody's cube, but only your own can be changed
+let part = 'layout', drag = null;
+let guest = null; // you can visit anybody's room, but only your own can be changed
 const host = () => guest && person(guest) || acc(), tabNow = () => guest ? 'visit' : homeTab;
 const OFTEN = { Painting: /paint|draw|illus|comic|digital|pixel|graffiti/i, Music: /music|rap|lyric|beat|dj|spoken/i, Cooking: /cook|bak|recipe/i, Reading: /poet|stor|essay|haiku|quote|letter|journal|philos/i, Making: /sculpt|ceram|wood|model|game|print|craft|design|anim/i, Movies: /film|comedy|skit|doc|vlog/i, Dancing: /danc|perform|circus|skat/i, Gardening: /garden|flower|photo/i };
 const likesOf = a => { const L = obj(a.me).likes || []; return L.length ? L : Object.keys(OFTEN).filter(k => (a.forms || []).some(f => OFTEN[k].test(f))).slice(0, 3); };
 const asleep = a => { const h = new Date().getHours(); return obj(a.me).owl ? h >= 3 && h < 11 : h >= 23 || h < 7; };
 
-/* Everybody in the cubes. Each one follows a list of steps, one at a time:
-   to: walk there. lift: jump to the cube above or below. do: a move for some seconds. hop: a jump that ends somewhere. call: anything else, right away. */
+/* The house: where everybody's room is, and which doors are shut. at holds [across, up] for every room, doors the pairs you can walk between.
+   A room nobody has placed yet goes next to the others, so a new identity always has somewhere to live. */
+const duo = (a, b) => [a, b].sort().join('|'), NEAR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+function house() {
+  const L = homes(), H = guest ? {} : obj(S.house), key = JSON.stringify([L.map(a => a.id), H]); if (house.key === key) return house.now;
+  const A = obj(H.at), shut = Array.isArray(H.shut) ? H.shut : [], used = new Set(), at = L.map(a => { const q = A[a.id]; if (!Array.isArray(q) || q.length !== 2 || !q.every(n => Number.isInteger(n) && n >= 0 && n < 4) || used.has(q + '')) return null; used.add(q + ''); return [...q]; });
+  at.forEach((q, i) => { if (q) return; let p = [i % 2, i >> 1]; const near = p => !used.size || NEAR.some(([a, b]) => used.has([p[0] + a, p[1] + b] + '')); if (used.has(p + '') || !near(p)) p = at.filter(Boolean).flatMap(o => NEAR.map(([a, b]) => [o[0] + a, o[1] + b])).find(o => o[0] >= 0 && o[1] >= 0 && !used.has(o + '')); at[i] = p; used.add(p + ''); });
+  const ok = Room.normal(Room.whole(at) ? at : L.map((a, i) => [i % 2, i >> 1])); house.key = key; return house.now = { at: ok, doors: Room.doors(ok, (i, j) => shut.includes(duo(L[i].id, L[j].id))) };
+}
+function setHouse(fn) { mutate(s => { const h = obj(s.house); s.house = { at: { ...obj(h.at) }, shut: Array.isArray(h.shut) ? [...h.shut] : [] }; fn(s.house); }); folk.forEach(d => { const L = d.steps.filter(s => s.cell !== undefined); if (!L.length) return; d.cell = L[L.length - 1].cell; d.x = 0; d.y = 0; d.steps = d.steps.slice(d.steps.lastIndexOf(L[L.length - 1]) + 1); }); /* whoever was on the way arrives */ }
+function moveRoom(i, spot) {
+  const at = house().at.map(q => [...q]), j = at.findIndex(q => q[0] === spot[0] && q[1] === spot[1]); if (j === i) return; if (j >= 0) at[j] = at[i]; at[i] = spot; if (!Room.whole(at)) return toast('Rooms have to touch each other.');
+  const L = homes(), N = Room.normal(at); setHouse(h => { h.at = Object.fromEntries(L.map((a, k) => [a.id, N[k]])); }); pane();
+}
+function door(i, j) { const L = homes(), k = duo(L[i].id, L[j].id); setHouse(h => { h.shut = h.shut.includes(k) ? h.shut.filter(q => q !== k) : [...h.shut, k]; }); pane(); }
+
+/* Everybody in the rooms. Each one follows a list of steps, one at a time:
+   to: walk there. side: walk through a doorway into cell. lift: climb the rope to cell. do: a move for some seconds. hop: a jump that ends somewhere. call: anything else, right away. */
 let folk = [];
 const homes = () => guest ? [host()] : S.accounts.slice(0, MOST), rnd = (a, b) => a + Math.random() * (b - a), whoOf = d => homes().find(a => a.id === d.id) || GUEST;
-function gather() { const L = homes(); folk = L.map((a, i) => folk.find(d => d.id === a.id) || { id: a.id, home: i, cell: i, x: rnd(-.4, .4), z: Z, y: 0, on: 0, vy: 0, dir: 0, steps: [], wait: performance.now() + 2500 + i * 1700, seed: i * 1.7, t0: 0 }); folk.forEach((d, i) => { d.home = i; if (d.cell >= L.length) { d.cell = i; d.steps = []; d.y = 0; } }); }
+function gather() { const L = homes(); folk = L.map((a, i) => folk.find(d => d.id === a.id) || { id: a.id, home: i, cell: i, x: rnd(-.4, .4), z: Z, y: 0, on: 0, vy: 0, dir: 0, steps: [], wait: performance.now() + 2500 + i * 1700, seed: i * 1.7, t0: 0, rag: {} }); folk.forEach((d, i) => { d.home = i; if (d.cell >= L.length) { d.cell = i; d.steps = []; d.y = 0; } }); }
 const me1 = () => folk.find(d => d.id === (guest || S.active)) || folk[0];
 const BED = Room.AT.bed, COLD = Room.AT.fridge, Z = Room.LANE; // everybody walks in front of the bed, never through it
 const free = d => !d.busy && !d.held && !d.steps.length;
 function halt(d) { d.steps = []; d.abed = d.cold = 0; d.busy = 0; d.on = 0; d.roll = 0; d.scale = 1; d.t0 = 0; d.anim = ''; if (d.lie) { d.lie = 0; d.z = Z; d.y = .5; } if (d.up1) { d.up1 = 0; d.y = d.y || .01; } }
-// the way from one cube to another: along the floor first, then up or down
-function way(from, to) { const n = homes().length, out = []; let [x, y] = Room.spot(from); const [X, Y] = Room.spot(to), ok = (a, b) => b * 2 + a < n, over = () => { if (x !== X && ok(X, y)) { out.push({ side: X > x ? 1 : -1 }); x = X; } }; over(); if (y !== Y) { out.push({ to: [.6, Z] }, { lift: Y > y ? 1 : -1 }); y = Y; } over(); return out; }
+// the rooms to go through to get from one to another, by the open doors. Nothing when there is no way
+function route(from, to) { const was = { [from]: null }, todo = [from], D = house().doors; while (todo.length) { const c = todo.shift(); if (c === to) { const out = []; for (let k = to; was[k]; k = was[k].from) out.unshift({ ...was[k], cell: k }); return out; } for (const [a, b, k] of D) for (const [p, q, s] of [[a, b, 1], [b, a, -1]]) if (p === c && !(q in was)) { was[q] = { from: c, [k === 'x' ? 'side' : 'lift']: s }; todo.push(q); } } return null; }
+function way(from, to) { const L = route(from, to); if (L) return L.flatMap(s => s.lift ? [{ to: [Room.ROPE, Z] }, s] : [s]); return [move('jump', .45, { say: 'Poof', fn: (d, u) => { d.scale = Math.max(.06, 1 - u); }, end: d => { d.cell = to; d.x = 0; d.scale = .06; } }), move('claws', .4, { fn: (d, u) => { d.scale = Math.max(.06, u); } })]; }
 const walkTo = (cell, x, z = Z) => [{ way: cell }, { to: [x, z] }];
 const move = (anim, s, more) => ({ do: anim, s, ...more });
 const inBed = (cell, s, then) => [...walkTo(cell, BED.x), { hop: [BED.x - .54, .8, BED.z - .02], lie: 1 }, move('bed', s, { lie: 1, call: d => { d.abed = 1; then && then(d); } }), { hop: [BED.x, 0, Z] }, move('wave', .9)];
 
 // what one DIITO gets up to when nobody is asking anything of it
 function whim(d) {
-  const a = whoOf(d), n = homes().length, others = folk.filter(o => o !== d && free(o) && !o.lie);
+  const a = whoOf(d), n = homes().length, others = folk.filter(o => o !== d && free(o) && !o.lie && route(d.cell, o.cell));
   if (!guest && asleep(a) && !d.woke) { d.steps = inBed(d.home, 40); return; }
   if (mood(a.pet) === 'low' && !a.sample) { d.steps = [move('low', 5)]; return; }
   if (n > 1 && others.length && Math.random() < .62) return together(d, others[Math.floor(Math.random() * others.length)]);
@@ -419,7 +436,7 @@ function whim(d) {
   d.steps = [{ to: [rnd(-1.5, 1.5), rnd(Z - .08, Z + .12)] }];
 }
 function love(d, k) { const [anim, say] = LIKES[k]; d.steps = [{ to: [anim === 'dream' ? Room.AT.window.x : rnd(-1.3, 1.3), Z] }, move(anim, rnd(5, 9), { say, dir: anim === 'dream' ? 4 : 0 })]; }
-// the silly things two of them do in each other's cubes
+// the silly things two of them do in each other's rooms
 function together(d, o) {
   const c = o.cell, right = o.x < .6, x = o.x + (right ? .95 : -.95), at = right ? 6 : 2, back = right ? 2 : 6;
   const both = (anim, s, say, more = {}) => [...walkTo(c, x, o.z), { call: () => { if (o.cell !== c || !free(o)) { d.steps = []; return; } o.steps = [move(anim, s, { dir: back, ...more })]; } }, move(anim, s, { dir: at, say, ...more })];
@@ -435,14 +452,14 @@ function together(d, o) {
 }
 // one DIITO, one moment
 function live1(d, ms, dt) {
-  if (d.held) return; const a = whoOf(d);
+  if (d.held) return; const a = whoOf(d); if (d.rock) d.rock = Math.max(0, d.rock - dt * 1.6);
   if (!d.steps.length) { d.anim = ''; d.roll = 0; d.scale = 1; if (d.y > 0) { d.vy -= 16 * dt; d.y += d.vy * dt; if (d.y <= 0) { d.y = d.vy < -3 ? .01 : 0; d.vy = d.y ? -d.vy * .4 : 0; } return; } d.vy = 0; if (d.busy) { d.busy = 0; } if (!still && ms > d.wait && !/dress|room/.test(tabNow()) && !(guest && d.wait === Infinity)) { d.wait = ms + rnd(1800, 5200); whim(d); } return; }
   const s = d.steps[0], next = () => { d.steps.shift(); d.wait = ms + rnd(1500, 4500); };
   if (s.way !== undefined) { const L = d.cell === s.way ? [] : way(d.cell, s.way); d.steps.splice(0, 1, ...L); return; }
   if (s.call && !s.do) { next(); s.call(d); return; }
-  if (s.side) { d.anim = 'walk'; d.dir = s.side > 0 ? 2 : 6; const E = Room.DX / 2; if (!s.z) { d.z += (Z - d.z) * Math.min(1, dt * 6); } d.x += s.side * 2.3 * dt; if (Math.abs(d.x) >= E && d.x * s.side > 0) { const [gx, gy] = Room.spot(d.cell); d.cell = gy * 2 + gx + s.side; d.x -= s.side * Room.DX; next(); } return; }
+  if (s.side) { d.anim = 'walk'; d.dir = s.side > 0 ? 2 : 6; d.z += (Z - d.z) * Math.min(1, dt * 6); d.x += s.side * (s.fast ? 4 : 2.3) * dt; if (d.x * s.side >= Room.DX / 2) { d.cell = s.cell; d.x -= s.side * Room.DX; next(); } return; }
   if (s.to) { const [x, z] = s.to, dx = x - d.x, dz = z - d.z, l = Math.hypot(dx, dz), st = (s.fast ? 4 : 2) * dt; d.anim = 'walk'; if (l <= st) { d.x = x; d.z = z; d.dir = 0; d.anim = ''; next(); return; } d.x += dx / l * st; d.z += dz / l * st; d.dir = Math.abs(dx) > .15 ? dx > 0 ? 2 : 6 : dz > 0 ? 0 : 4; return; }
-  if (s.lift) { if (!s.at) { s.at = ms; s.x = d.x; speak('Hup'); } const u = Math.min(1, (ms - s.at) / 900), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); d.anim = 'jump'; d.dir = 0; d.y = s.lift > 0 ? Room.DY * e : -Room.DY * u * u; if (u >= 1) { d.cell += s.lift * 2; d.y = 0; next(); } return; }
+  if (s.lift) { if (!s.at) { s.at = ms; speak('Hup'); } const u = Math.min(1, (ms - s.at) / (s.fast ? 900 : 1500)); d.anim = 'climb'; d.dir = 4; d.y = s.lift * Room.DY * u; if (u >= 1) { d.cell = s.cell; d.y = 0; next(); } return; }
   if (s.hop && !s.do) { if (!s.at) { s.at = ms; s.a = [d.x, d.y, d.z]; s.r = d.roll || 0; if (!s.lie) { d.lie = 0; d.abed = 0; } } const u = Math.min(1, (ms - s.at) / 520), [x, y, z] = s.hop; d.anim = 'jump'; d.dir = 0; d.x = mixN(s.a[0], x, u); d.z = mixN(s.a[2], z, u); d.y = mixN(s.a[1], y, u) + Math.sin(u * Math.PI) * .7; d.roll = mixN(s.r, s.lie ? Math.PI / 2 : 0, u); if (u >= 1) { d.on = s.up ? y : 0; d.up1 = s.up || 0; next(); } return; }
   if (s.do) {
     if (!s.at) { s.at = ms; d.t0 = ms; if (s.say) speak(s.say); d.lie = s.lie || 0; if (s.lie) d.roll = Math.PI / 2; d.cold = s.cold || 0; if (s.call) s.call(d); if (s.dir !== undefined) d.dir = s.dir; s.y0 = d.y; } const u = (ms - s.at) / 1000;
@@ -457,66 +474,118 @@ function line() {
 }
 const title1 = () => guest || S.accounts.length > 1 ? full(host()) : line();
 function speak(w) { const e = view === 'home' && $('.say', V.home); if (!e) return; e.textContent = w; clearTimeout(speak.t); speak.t = setTimeout(() => { const q = $('.say', V.home); if (q) q.textContent = title1(); }, 1900); }
-function enter(id) { guest = id && !S.accounts.some(a => a.id === id) ? id : null; folk = []; gather(); drag = null; menu = false; clearTimeout(enter.t); if (guest) enter.t = setTimeout(() => view === 'home' && guest === id && perform(), 900); }
+function enter(id) { guest = id && !S.accounts.some(a => a.id === id) ? id : null; folk = []; gather(); drag = null; SHOW.v = null; SHOW.u = 0; SHOW.dir = 0; clearTimeout(enter.t); if (guest) enter.t = setTimeout(() => view === 'home' && guest === id && perform(), 900); }
 // what a DIITO does when you tap it: name, seconds, word, and what changes while it lasts (u runs from 0 to 1)
 let turnNo = 0; const STUNTS = [
   ['jump', 1.4, 'Wheee', (d, u) => { d.dir = Math.floor(u * 20) % 8; }], ['jump', 1, 'Ta-da', (d, u) => { d.roll = -u * Math.PI * 2; d.y = Math.sin(u * Math.PI) * 1.2; }], ['idle', 2, 'Pop', (d, u) => { d.scale = u < .75 ? 1 + u * .8 + Math.sin(u * 50) * .03 : u < .8 ? .5 : .5 + (u - .8) * 2.5; }], ['claws', 1.7, 'Boo', (d, u) => { d.scale = 1 + Math.abs(Math.sin(u * 12)) * .22; }], ['wave', 1.6, 'Hi', () => {}], ['danceA', 2.2, 'Look', () => {}] ];
 function perform(d = me1()) { if (!d || d.busy || d.held) return; const lying = d.lie; halt(d); if (lying) d.woke = 1; if (d.y > .02) return; const s = STUNTS[turnNo++ % STUNTS.length]; d.steps = [move(s[0], s[1], { say: s[2], fn: s[3], dir: 0 })]; }
 function hug(d) { if (d.busy) return; halt(d); d.woke = 1; if (d.y < .02) d.steps = [move('love', 2.4, { say: 'Aww', dir: 0 })]; else speak('Aww'); }
 // caring for another identity makes it the one you are using
-function switchTo(id) { if (guest || id === S.active || !S.accounts.some(a => a.id === id)) return; mutate(s => { s.active = id; }); clearFeeds(); $('#me').style = tinted(acc()); menu = false; pane(); speak(full(acc())); }
+function switchTo(id) { if (guest || id === S.active || !S.accounts.some(a => a.id === id)) return; mutate(s => { s.active = id; }); clearFeeds(); $('#me').style = tinted(acc()); if (SHOW.u) { SHOW.pop = performance.now(); SHOW.dir = 0; } $$('.who button', V.home).forEach(b => b.setAttribute('aria-pressed', b.dataset.iam === id)); pane(); speak(full(acc())); }
 function drawHome() {
-  const a = host(); if (guest && !person(guest)) return go('explore'); gather();
-  const top = `<div class="roomwrap"><canvas data-room role="img" aria-label="${guest ? `${esc(full(a))} in their cube` : 'Your cubes, with a DIITO for every identity'}"></canvas><p class="say">${esc(title1())}</p><button class="ic back" ${guest ? `data-who="${esc(a.id)}"` : 'data-go="you"'} aria-label="Back to profile">${I.x}</button></div>`;
+  const a = host(); if (guest && !person(guest)) return go('explore'); if (!guest && !/^(care|dress|room)$/.test(homeTab)) homeTab = 'care'; gather();
+  const top = `<div class="roomwrap"><canvas data-room role="img" aria-label="${guest ? `${esc(full(a))} in their room` : 'Your rooms, with a DIITO for every identity'}"></canvas><canvas data-star hidden aria-hidden="true"></canvas><p class="say">${esc(title1())}</p>${!guest && S.accounts.length > 1 ? `<div class="who" role="group" aria-label="Which identity">${homes().map(q => `<button data-iam="${esc(q.id)}" aria-pressed="${q.id === S.active}">${esc(q.tag || q.name)}</button>`).join('')}</div>` : ''}<button class="ic back" ${guest ? `data-who="${esc(a.id)}"` : 'data-go="you"'} aria-label="Back to profile">${I.x}</button></div>`;
   V.home.dataset.tab = guest ? 'care' : homeTab;
   if (guest) { V.home.innerHTML = `${top}<div class="panel"><div class="row"><button class="btn" data-act="trick">Do a trick</button></div><p class="note">Tap for a trick, hold for a hug, drag to carry.</p></div>`; return; }
-  V.home.innerHTML = `${top}<div class="panel"><div class="seg"><button data-home="care" aria-pressed="${homeTab === 'care'}">Care</button><button data-home="me" aria-pressed="${homeTab === 'me'}">You</button><button data-home="dress" aria-pressed="${homeTab === 'dress'}">Costume</button><button data-home="room" aria-pressed="${homeTab === 'room'}">Cube</button><span id="pts"></span></div><div id="pane"></div></div>`;
+  V.home.innerHTML = `${top}<div class="panel"><div class="seg">${[['care', 'Care'], ['dress', 'DIITO'], ['room', 'Room']].map(([k, n]) => `<button data-home="${k}" aria-pressed="${homeTab === k}">${n}</button>`).join('')}<span id="pts"></span></div><div id="pane"></div></div>`;
   pane();
 }
+const SWATCHES = ['#ffffff', '#121216', '#8a8f98', '#ff3b4e', '#ff8a1f', '#ffd21f', '#35c46a', '#22c7c7', '#2f7bff', '#7a4dff', '#ff6ec7', '#8a5a35'];
+const TONES = { skin: ['#ffffff', '#fbe3cf', '#f3d3b8', '#e6b088', '#c98d5e', '#a86f45', '#8a5638', '#5a3524', '#8fd694', '#8ec9ff', '#c7a6ff', '#ffb3d1'], hairC: ['#1c1a22', '#3a2418', '#6b4226', '#a8442a', '#f5c518', '#e9d9a8', '#c9c4bd', '#ffffff', '#ff6ec7', '#7a4dff', '#2f7bff', '#35c46a'], eyeC: ['#000000', '#ffffff', '#5a3524', '#8a5a35', '#2f8f5b', '#35c46a', '#22c7c7', '#2266d6', '#7a4dff', '#ff6ec7', '#e8542f', '#ffd21f'] };
+// a row of colors. attr says what a tap does, and any color at all is at the end
+const hues = (list, now, attr, any, label) => `<div class="dots hues" role="group" aria-label="${label}">${list.map(c => `<button ${attr(c)} aria-pressed="${String(now).toLowerCase() === c}" aria-label="${label} ${c}"><i style="background:${c}"></i></button>`).join('')}<label aria-label="Any color"><i class="any"></i><input type="color" ${any} value="${esc(now || '#000000')}"></label></div>`;
+// what there is to wear: [name on the tab, the color it has, show only the head on the buttons, what comes off so it can be seen]
+const WEAR = { hair: ['Hair', 'hairC', 1, ['hat', 'mask']], hat: ['Hat', 'hatC', 1, []], face: ['Face', '', 1, ['mask', 'hat', 'hair']], mask: ['Glasses', 'maskC', 1, []], top: ['Top', 'topC', 0, ['neck', 'cape', 'prop']], neck: ['Neck', 'neckC', 0, ['cape', 'prop']], legs: ['Bottom', 'legsC', 0, ['cape', 'prop']], cape: ['Back', 'capeC', 0, ['prop']], prop: ['Hold', 'propC', 0, []], pal: ['Friend', 'palC', 0, []] };
 function pane() {
-  if (!$('#pane')) return; const a = acc(), P = a.pet, d = me1(), busy = d && d.busy; $('#pts').textContent = omiins(P.points);
-  if (homeTab === 'care') {
-    const n = levels(P); $('#pane').innerHTML = menu && !busy ? `<div class="care four">${Object.keys(SNACKS).map(k => `<button data-snack="${k}"><img src="${Sprite.snack(k)}" alt="">${SNACKS[k][0]}</button>`).join('')}<button data-snack="" aria-label="Back">${I.x}Back</button></div>` : `<div class="care">${Object.keys(CARE).map(k => `<button data-care="${k}" ${busy ? 'disabled' : ''} aria-label="${CARE[k][0]}, ${Math.round(n[k])} percent"><i style="--v:${n[k]}"></i>${I[k]}${CARE[k][0]}</button>`).join('')}</div>`; return;
-  }
-  if (homeTab === 'me') { const M = obj(a.me), L = M.likes || []; $('#pane').innerHTML = `<div class="dress self"><p>What do you love? Pick three.</p><div class="opts">${Object.keys(LIKES).map(k => `<button data-love="${k}" aria-pressed="${L.includes(k)}">${k}</button>`).join('')}</div><p>When are you up?</p><div class="opts"><button data-owl="" aria-pressed="${!M.owl}">Early bird</button><button data-owl="1" aria-pressed="${!!M.owl}">Night owl</button></div><p class="note">Your DIITO does these by itself and sleeps when you do.</p></div>`; return; }
-  if (homeTab === 'room') {
-    const R = a.room[part], L = Object.keys(Room.lists[part]), c1 = R.c || Room.auto(part, Magic.of(a).hex), pal = ['#ffffff', '#121216', '#ff1f3d', '#ff9a00', '#ffe600', '#19d86b', '#00c2ff', '#7a5cff', '#ff80fe'], was = $('#pane .tabs') ? $('#pane .tabs').scrollLeft : 0, up = $('#pane .dress') ? $('#pane .dress').scrollTop : 0;
-    const chip = (p, on) => `<button data-pat="${p}" aria-pressed="${on}" aria-label="${p}"><img src="${Room.chip(part, p, c1, R.c2, R.ink).toDataURL()}" alt=""></button>`, row = (k, v, label) => `<div class="dots hues" role="group" aria-label="${label}">${pal.map(c => `<button data-tint="${c}" data-k="${k}" aria-pressed="${v.toLowerCase() === c}" aria-label="${c}"><i style="background:${c}"></i></button>`).join('')}<label aria-label="Any color"><i class="any"></i><input type="color" data-tintk="${k}" value="${esc(v)}"></label></div>`;
-    const mine = part === 'poster' ? postersOf(a) : [], shot = part === 'poster' && artOf(a);
-    $('#pane').innerHTML = `<div class="dress"><div class="tabs">${Object.keys(Room.PARTS).map(k => `<button data-part="${k}" aria-pressed="${k === part}">${Room.PARTS[k]}</button>`).join('')}</div><div class="chips ${part}">${part === 'poster' ? `<button class="mk" data-act="drawposter">Draw</button>${R.ink ? chip('Drawn', !shot && R.p === 'Drawn') : ''}` : ''}${L.map(p => chip(p, !shot && R.p === p)).join('')}${mine.map(p => `<button data-hang="${esc(p.id)}" aria-pressed="${R.post === p.id}" aria-label="${esc(p.title)}"><img src="${esc(src(p.media))}" alt="" loading="lazy"></button>`).join('')}</div>${shot ? '' : row('c', c1, 'Color') + (R.p === 'Plain' || R.p === 'Boards' ? '' : row('c2', R.c2, 'Second color'))}</div>`;
-    $('#pane .tabs').scrollLeft = was; if (pane.part === part) $('#pane .dress').scrollTop = up; pane.part = part; return;
-  }
-  const G = { hair: ['Hair', 'hairC'], hat: ['Hat', 'hatC'], face: ['Face'], eyes: ['Eyes', 'eyeC'], skin: ['Skin', 'skin'], top: ['Top', 'topC'], neck: ['Neck'], legs: ['Legs', 'legsC'], cape: ['Cape', 'capeC'], mask: ['Mask', 'maskC'], prop: ['Tool'], pal: ['Friend', 'palC'] }; if (!G[dressTab]) dressTab = 'hair';
-  const L = { ...Sprite.PLAIN, ...a.look }, ck = L[dressTab] === 'None' ? '' : G[dressTab][1], C = { skin: ['#ffffff', '#f3d3b8', '#e6b088', '#c98d5e', '#8a5638', '#5a3524'], hair: ['#1c1a22', '#ffffff', '#3a2418', '#a8442a', '#f5c518', '#c9c4bd'], eyes: ['#000000', '#ffffff', '#5a3524', '#2f8f5b', '#2266d6', '#e8542f'] }[dressTab] || ['#121216', '#ffffff', '#e8542f', '#f5c518', '#2f8f5b', '#2266d6'];
-  const opt = Sprite.PARTS[dressTab] || [], top = $('#pane .tabs') ? $('#pane .tabs').scrollLeft : 0;
-  $('#pane').innerHTML = `<div class="dress"><div class="tabs">${Object.keys(G).map(k => `<button data-dress="${k}" aria-pressed="${k === dressTab}">${G[k][0]}</button>`).join('')}</div>${opt.length ? `<div class="opts">${opt.map(o => { const need = Sprite.LOCKS[dressTab + ':' + o] || 0, lock = P.points < need && L[dressTab] !== o; return `<button data-wear="${o}" aria-pressed="${L[dressTab] === o}" ${lock ? 'disabled' : ''}>${o}${lock ? ` ${need}` : ''}</button>`; }).join('')}</div>` : ''}${ck ? `<div class="dots" role="group" aria-label="Color">${C.map(c => `<button data-paint="${c}" aria-pressed="${L[ck].toLowerCase() === c}" aria-label="${c}"><i style="background:${c}"></i></button>`).join('')}<label aria-label="Any color"><i class="any"></i><input type="color" id="anyc" data-k="${ck}" value="${esc(L[ck] || '#000000')}"></label></div>` : ''}</div>`;
-  $('#pane .tabs').scrollLeft = top;
+  const box = $('#pane'); if (!box) return; const a = acc(), P = a.pet, d = me1(), busy = d && d.busy; $('#pts').textContent = omiins(P.points);
+  if (homeTab === 'care') { const n = levels(P); box.innerHTML = `<div class="care">${Object.keys(CARE).map(k => `<button data-care="${k}" ${busy && busy !== k ? 'disabled' : ''} aria-label="${CARE[k][0]}, ${Math.round(n[k])} percent"><canvas data-cup="${k}"></canvas><b>${CARE[k][0]}</b></button>`).join('')}</div>`; return; }
+  const was = $('.tabs', box) ? $('.tabs', box).scrollLeft : 0, up = $('.dress', box) ? $('.dress', box).scrollTop : 0, rows = $$('.hues', box).map(q => q.scrollLeft), id = homeTab + (homeTab === 'room' ? part : dressTab), same = pane.id === id; pane.id = id;
+  const html = homeTab === 'room' ? roomPane(a) : dressPane(a); box.innerHTML = `<div class="dress">${html}</div>`; $('.tabs', box).scrollLeft = was;
+  if (same) { $('.dress', box).scrollTop = up; $$('.hues', box).forEach((q, i) => { q.scrollLeft = rows[i] || 0; }); } else { const on = $('.tabs [aria-pressed=true]', box), t = $('.tabs', box); if (on) t.scrollLeft = on.offsetLeft - t.clientWidth / 2 + on.clientWidth / 2; }
 }
-function dressUp(k, v) { const id = S.active; mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) a.look = { ...Sprite.PLAIN, ...a.look, [k]: v }; }); $('#me').style = tinted(acc()); }
-function care(k, snack) {
-  const d = me1(); if (!d || d.busy || d.held) return; const c = CARE[k], n = levels(acc().pet), id = S.active; if (n[k] > 95) { menu = false; pane(); return toast({ food: 'Too full to eat right now.', drink: 'Not thirsty right now.', rest: 'Wide awake.' }[k]); }
-  if (k === 'food' && !snack) { menu = true; return pane(); } menu = false; halt(d); d.y = 0; d.woke = 1; const done = () => reward(id, k, c[1], n[k]);
-  d.steps = k === 'rest' ? inBed(d.home, 7, () => speak('Shh')) : [...walkTo(d.home, COLD.x - .2), move('idle', .8, { dir: 4, cold: 1 }), { to: [COLD.x - .95, Z + .05] }, snack ? move(snack, 4.3, { dir: 0, say: SNACKS[snack][1], end: done }) : move('drink', 5.9, { dir: 0, say: 'Glug', end: done })];
-  if (k === 'rest') { const s = d.steps.find(q => q.lie && q.do); s.end = done; } d.steps.push({ call: q => { q.busy = 0; if (view === 'home') pane(); } }); d.busy = 1; pane();
+function dressPane(a) {
+  if (!WEAR[dressTab]) dressTab = 'hair'; const P = a.pet, L = { ...Sprite.PLAIN, ...a.look }, [, ck, head, off] = WEAR[dressTab], bare1 = { ...L, ...(dressTab === 'pal' ? {} : { pal: 'None' }) }; off.forEach(k => { bare1[k] = 'None'; });
+  const row = (k, label) => hues(TONES[k] || SWATCHES, L[k], c => `data-paint="${c}" data-k="${k}"`, `data-wearc="${k}"`, label);
+  return `<div class="tabs">${Object.keys(WEAR).map(k => `<button data-dress="${k}" aria-pressed="${k === dressTab}">${WEAR[k][0]}</button>`).join('')}</div>${dressTab === 'face' ? `<div class="two"><span>Skin</span>${row('skin', 'Skin')}</div><div class="two"><span>Eyes</span>${row('eyeC', 'Eyes')}</div>` : row(ck, 'Color')}<div class="racks">${Sprite.PARTS[dressTab].map(o => { const need = Sprite.LOCKS[dressTab + ':' + o] || 0, lock = P.points < need && L[dressTab] !== o; return `<button data-wear="${o}" ${lock ? `data-need="${need}"` : ''} aria-pressed="${L[dressTab] === o}" aria-label="${o}${lock ? `, opens at ${need} OMIINS` : ''}"><img src="${Sprite.thumb({ ...bare1, [dressTab]: o }, head, black())}" alt="">${lock ? `<b>${need}</b>` : ''}</button>`; }).join('')}</div>`;
+}
+function roomPane(a) {
+  const many = S.accounts.length > 1, T = { ...(many ? { layout: 'Layout' } : {}), wall: 'Walls', floor: 'Floor', bed: 'Bed', fridge: 'Fridge', poster: 'Poster' }; if (part === 'window') part = 'wall'; if (!T[part]) part = 'wall';
+  const tabs = `<div class="tabs">${Object.keys(T).map(k => `<button data-part="${k}" aria-pressed="${k === part}">${T[k]}</button>`).join('')}</div>`; if (part === 'layout') return tabs + plan();
+  const one = k => {
+    const R = a.room[k], c1 = R.c || Room.auto(k, Magic.of(a).hex), shot = k === 'poster' && artOf(a), row = (q, v, label) => hues(SWATCHES, v, c => `data-tint="${c}" data-of="${k}" data-k="${q}"`, `data-tintk="${q}" data-of="${k}"`, label);
+    const chip = p => `<button data-pat="${p}" data-of="${k}" aria-pressed="${!shot && R.p === p}" aria-label="${p}"><img src="${Room.chip(k, p, c1, R.c2, R.ink).toDataURL()}" alt=""></button>`;
+    return `${k === 'poster' ? '<button class="btn line handmade" data-act="drawposter">Draw or write on it</button>' : ''}${shot ? '' : row('c', c1, 'Color') + (R.p === 'Plain' || R.p === 'Boards' ? '' : row('c2', R.c2, 'Second color'))}<div class="chips ${k}">${k === 'poster' && R.ink ? chip('Drawn') : ''}${Object.keys(Room.lists[k]).map(chip).join('')}${k === 'poster' ? postersOf(a).map(p => `<button data-hang="${esc(p.id)}" aria-pressed="${R.post === p.id}" aria-label="${esc(p.title)}"><img src="${esc(src(p.media))}" alt="" loading="lazy"></button>`).join('') : ''}</div>`;
+  };
+  return tabs + one(part) + (part === 'wall' ? `<p class="win">Window</p>${one('window')}` : '');
+}
+// the floor plan: rooms to drag, empty spots to drop them on, and a dot for every door
+function plan() {
+  const L = homes(), { at, doors } = house(), has = q => at.some(p => p[0] === q[0] && p[1] === q[1]), X = Math.max(...at.map(q => q[0])), Y = Math.max(...at.map(q => q[1])), free = [];
+  for (let x = -1; x <= X + 1; x++) for (let y = -1; y <= Y + 1; y++) if (!has([x, y]) && NEAR.some(([a, b]) => has([x + a, y + b]))) free.push([x, y]);
+  const c = X + 3, r = Y + 3, w = Math.min(70, 340 / c, Math.max(130, Math.min(215, innerHeight * .41 - 112)) / r * 1.35), h = w / 1.35, put = ([x, y]) => `left:${(x + 1) * w}px;top:${(Y + 1 - y) * h}px;width:${w}px;height:${h}px`, name = i => esc(L[i].tag || L[i].name);
+  const gates = at.flatMap((a, i) => at.map((b, j) => [i, j, b[0] - a[0], b[1] - a[1]]).filter(([, , x, y]) => x + y === 1 && x * y === 0 && x >= 0 && y >= 0));
+  return `<div class="plan" style="width:${c * w}px;height:${r * h}px" data-w="${w}" data-h="${h}" data-y="${Y}">${free.map(q => `<button class="spot" data-spot="${q}" style="${put(q)}" aria-label="Move this room here"></button>`).join('')}${at.map((q, i) => { const hex = Magic.of(L[i]).hex; return `<button class="cell" data-cell="${i}" style="${put(q)}" aria-pressed="${L[i].id === S.active}" aria-label="Room ${name(i)}"><i style="background:${hex};color:${ink(rgb(hex))}">${name(i)}</i></button>`; }).join('')}${gates.map(([i, j, x]) => { const on = doors.some(q => q[0] === i && q[1] === j), [a, b] = at[i]; return `<button class="gate ${x ? 'x' : 'y'}" data-gate="${i},${j}" aria-pressed="${on}" aria-label="Door between ${name(i)} and ${name(j)}, ${on ? 'open' : 'closed'}" style="left:${(a + 1 + (x ? 1 : .8)) * w}px;top:${(Y + 1 - b + (x ? .72 : 0)) * h}px"><i></i></button>`; }).join('')}</div><p class="note">Drag a room to a new spot. Tap a dot to open or close a door.</p>`;
+}
+// it steps out of the way of whatever is being changed
+function aside() { const d = me1(); if (part === 'layout' || !d || d.busy || d.held) return; halt(d); if (d.y > .02) return; d.steps = walkTo(d.home, part === 'fridge' ? -.9 : 1.5); }
+function dressUp(k, v) { const id = S.active; mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) a.look = { ...Sprite.PLAIN, ...a.look, [k]: v }; }); $('#me').style = tinted(acc()); if (!/C$|^skin$/.test(k)) SHOW.rag.poke = (Math.random() < .5 ? -1 : 1) * 60; }
+
+/* The three buttons. Each is a small moving picture: how full it is, with a snack, a glass or a moon that joins in with what the DIITO is doing. */
+const CUP = Object.fromEntries(['food', 'drink', 'rest'].map(k => [k, { v: null, pop: 0, spin: 0, no: 0, kind: 'pizza', next: 0, bits: [] }])), PIX = {};
+const pixel = (k, n) => { const u = k + n; if (!PIX[u]) { PIX[u] = new Image(); PIX[u].src = Sprite.snack(k, n); } return PIX[u]; }, other = k => { const L = Sprite.FOODS.filter(q => q !== k); return L[Math.floor(Math.random() * L.length)]; };
+function crumbs(k, n = 7) { const C = { food: ['#c98a45', '#ffd21f', '#e8352c'], drink: ['#39b6ff', '#a9e2ff'], rest: ['#ffd21f', '#ffffff'] }[k]; for (let i = 0; i < n; i++) CUP[k].bits.push({ x: rnd(-4, 4), y: rnd(-3, 3), vx: rnd(-26, 26), vy: rnd(-46, -14), t: rnd(.4, .8), c: C[i % C.length] }); }
+function cup(cv, k, ms, dt) {
+  const r = cv.getBoundingClientRect(), W = Math.round(r.width / 3), H = Math.round(r.height / 3); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const x = cv.getContext('2d'), t = still ? 1 : ms / 1000, U = CUP[k], d = me1(), on = d && d.busy === k, s = on && d.steps[0], doing = s && s.do && (s.lie || s.do === U.kind || s.do === 'drink'), u = doing && s.at ? Math.min(1, (ms - s.at) / 1000 / s.s) : 0, now = levels(acc().pet)[k], to = Math.min(100, now + (doing ? CARE[k][1] * u : 0));
+  U.v = U.v === null || still ? to : U.v + (to - U.v) * Math.min(1, dt * 5); x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = false; const ink1 = black() ? '#ffffff' : '#000000', px = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(Math.round(a), Math.round(b), w, h); };
+  x.globalAlpha = .2; for (let i = 0; i < W; i++) { const y = Math.round(H - H * U.v / 100 + (U.v > 3 && U.v < 99 ? Math.sin(t * 3 + i * .32) * (on ? 2 : 1) : 0)); px(i, y, 1, H - y, ink1); } x.globalAlpha = 1;
+  const p = (ms - U.pop) / 1000, q = p < 1.2 && !still ? Math.exp(-5 * p) * Math.cos(20 * p) * .5 : 0, sx = 1 + q, sy = 1 - q * .8, no = (ms - U.no) / 1000, cx = W / 2 + (no < .5 ? Math.sin(no * 50) * 2.5 * (1 - no * 2) : 0), cy = H * .42;
+  if (k === 'food') {
+    if (ms < U.spin) { if (ms > U.next) { U.show = other(U.show); U.next = ms + 75; } } else if (on) U.show = U.kind; else if (ms > U.next && !still) { U.show = other(U.show); U.next = ms + 1500; U.hop = ms; } const im = pixel(U.show || U.kind, on && doing ? Math.min(3, Math.floor(((ms - d.t0) / 1000 + .45) / 1.1)) : 0), z = Math.max(2, Math.floor(H * .62 / 9)), w = 9 * z * sx, h = 9 * z * sy, up = Math.max(0, 1 - (ms - (U.hop || 0)) / 260) * 3; if (im.complete) x.drawImage(im, Math.round(cx - w / 2), Math.round(cy - h / 2 - up + Math.sin(t * 2.4)), Math.round(w), Math.round(h));
+  } else if (k === 'drink') {
+    const w = Math.round(12 * sx), h = Math.round(15 * sy), l = Math.round(cx - w / 2), y0 = Math.round(cy + 7.5 - h), f = Math.round((h - 4) * (doing ? 1 - u : .82)); px(l, y0, w, h, '#0a0a0c'); px(l + 1, y0, w - 2, h - 1, '#eef7fb'); for (let i = 1; i < w - 1; i++) { const g = Math.max(0, Math.min(h - 2, f + Math.round(Math.sin(t * (on ? 11 : 3) + i * .7) * (on ? 1.4 : .7)))); if (f > 0) { px(l + i, y0 + h - 1 - g, 1, g, '#39b6ff'); px(l + i, y0 + h - 1 - g, 1, 1, '#a9e2ff'); } } px(l + 2, y0 + 2, 1, h - 5, '#ffffff'); if (f > 5) px(l + w - 6, y0 + h - f - 1 + Math.round(Math.sin(t * 3)), 3, 3, '#d9f3ff'); for (let i = 0; i < 7; i++) px(l + w - 4 + (i > 4 ? i - 4 : 0), y0 + 3 - i, 1, 1, '#ff3b4e'), px(l + w - 3 + (i > 4 ? i - 4 : 0), y0 + 3 - i, 1, 1, '#ffffff');
+  } else {
+    const R = 7.6, a = Math.sin(t * (on ? 2.4 : 1.2)) * .28 + q, mx = cx, my = cy + Math.sin(t * 1.3) * .8; for (let j = -9; j <= 9; j++) for (let i = -9; i <= 9; i++) { const c = Math.cos(a), g = Math.sin(a), X = i / sx * c + j / sy * g, Y = -i / sx * g + j / sy * c, o = Math.hypot(X, Y), n = Math.hypot(X - 4, Y + 2.2); if (o <= R + 1 && n >= 5.4) px(mx + i, my + j, 1, 1, o > R || n < 6.4 ? '#0a0a0c' : X + Y > 3 ? '#f0b429' : '#ffd93b'); }
+    [[-12, -5], [11, -7], [12, 5]].forEach(([i, j], n) => { if (Math.sin(t * 2.2 + n * 2.1) > -.3) { px(cx + i, cy + j - 1, 1, 3, ink1); px(cx + i - 1, cy + j, 3, 1, ink1); } }); if (on) for (let i = 0; i < 2; i++) { const g = (t * .5 + i / 2) % 1; ['####', '..#.', '.#..', '####'].forEach((l, b) => [...l].forEach((c, e) => c === '#' && px(cx + 5 + g * 6 + e, cy - g * 13 + b, 1, 1, ink1))); }
+  }
+  U.bits = U.bits.filter(b => { b.t -= dt; b.vy += 130 * dt; b.x += b.vx * dt; b.y += b.vy * dt; px(cx + b.x, cy + b.y, 2, 2, b.c); return b.t > 0; });
+}
+function care(k) {
+  const d = me1(), U = CUP[k], ms = performance.now(); if (!d || d.held) return; U.pop = ms;
+  if (d.busy === k) { // tapping along makes it hurry, take a bigger bite, or rocks it to sleep
+    const s = d.steps[0]; if (!s) return; if (s.do && s.at && (s.lie || s.do === 'drink' || YUM[s.do])) { s.at -= 600; d.t0 -= 600; crumbs(k); if (s.lie) d.rock = 1; else d.rag.poke = (Math.random() < .5 ? -1 : 1) * 45; } else d.steps.forEach(q => { if (q.to || q.side || q.lift) q.fast = 1; }); return;
+  }
+  if (d.busy) return; const c = CARE[k], n = levels(acc().pet), id = S.active; if (n[k] > 95) { U.no = ms; return toast({ food: 'Too full to eat right now.', drink: 'Not thirsty right now.', rest: 'Wide awake.' }[k]); }
+  crumbs(k, 5); halt(d); d.y = 0; d.woke = 1; const done = () => reward(id, k, c[1], n[k]); if (k === 'food') { U.kind = other(U.kind); U.spin = ms + 650; }
+  d.steps = k === 'rest' ? inBed(d.home, 7, () => speak('Shh')) : [...walkTo(d.home, COLD.x - .2), move('idle', .8, { dir: 4, cold: 1 }), { to: [COLD.x - .95, Z + .05] }, k === 'food' ? move(U.kind, 4.3, { dir: 0, say: YUM[U.kind], end: done }) : move('drink', 5.9, { dir: 0, say: 'Glug', end: done })];
+  if (k === 'rest') d.steps.find(q => q.lie && q.do).end = done; d.steps.push({ call: q => { q.busy = 0; if (view === 'home') pane(); } }); d.busy = k; pane();
 }
 function reward(id, k, add, was) {
   const gain = Math.max(1, Math.round(Math.min(add, 100 - was) / 10));
   mutate(s => { const a = s.accounts.find(q => q.id === id); if (!a) return; const p = a.pet; Object.assign(p, levels(p), { at: Date.now() }); p[k] = Math.min(100, p[k] + add); p.points += gain; if (p.day !== day()) { const y = new Date(); y.setDate(y.getDate() - 1); p.streak = p.day === day(y) ? p.streak + 1 : 1; p.day = day(); } });
-  const p = (person(id) || acc()).pet, got = Object.entries(Sprite.LOCKS).find(([, v]) => p.points >= v && p.points - gain < v); toast(got ? `${got[0].split(':')[1]} unlocked. It is in Costume.` : `+${omiins(gain)}`); if (view === 'home') { pane(); speak(title1()); }
+  const p = (person(id) || acc()).pet, got = Object.entries(Sprite.LOCKS).find(([, v]) => p.points >= v && p.points - gain < v); toast(got ? `${got[0].split(':')[1]} unlocked. It is in DIITO.` : `+${omiins(gain)}`); if (view === 'home') { pane(); speak(title1()); }
 }
 
 /* ---------- drawing loop: one engine, every visible canvas ---------- */
 let lastF = 0;
-const cubes = () => homes().map((a, i) => ({ hex: Magic.of(a).hex, room: a.room, art: artOf(a), fridge: folk.some(d => d.cold && d.cell === i), abed: folk.some(d => d.abed && d.lie && d.cell === i), key: press && press[0] === i && performance.now() - press[2] < 200 ? press[1] : -1 }));
-let press = null;
-const shows = t => folk.map(d => { const a = whoOf(d), T = d.t0 ? (performance.now() - d.t0) / 1000 : t + d.seed; return { look: a.look, anim: d.held ? 'danceA' : d.anim || (d.y > .05 && !d.on ? 'jump' : a.sample ? 'idle' : mood(a.pet)), t: still ? 1 : T, dir: d.dir, cell: d.cell, x: d.x, y: d.y, z: d.z, on: d.on, roll: d.roll, scale: d.scale, lie: d.lie, lid: (t + d.seed) % 4.3 < .13 ? 'shut' : 'on', mark: !guest && folk.length > 1 && d.id === S.active && !d.lie }; });
+const SHOW = { u: 0, v: null, dir: 0, pop: 0, act: '', until: 0, rag: {} }; // the view of the house, and the DIITO that has stepped out of it: u runs from 0, in its room, to 1, up close
+const dens = () => { const H = house().at; return homes().map((a, i) => ({ hex: Magic.of(a).hex, room: a.room, art: artOf(a), at: drag && drag.room === i && drag.spot ? drag.spot : H[i], fridge: folk.some(d => d.cold && d.cell === i), abed: folk.some(d => d.abed && d.lie && d.cell === i) })); };
+const shows = t => { const H = house().at; return folk.map(d => { const a = whoOf(d), T = d.t0 ? (performance.now() - d.t0) / 1000 : t + d.seed, [cx, cy] = H[d.cell] || [0, 0]; Object.assign(d.rag, { at: [cx * Room.DX + d.x, cy * Room.DY + d.y], held: d.held, air: d.y > .05 && !d.on }); return { look: a.look, anim: d.held ? 'dangle' : d.anim || (d.y > .05 && !d.on ? 'jump' : a.sample ? 'idle' : mood(a.pet)), t: still ? 1 : T, dir: d.dir, cell: d.cell, x: d.x, y: d.y, z: d.z, on: d.on, roll: (d.roll || 0) + (d.rock && d.lie ? Math.sin(performance.now() / 70) * .16 * d.rock : 0), scale: d.scale, lie: d.lie, rag: still || d.lie ? null : d.rag, lid: (t + d.seed) % 4.3 < .13 ? 'shut' : 'on', mark: !guest && folk.length > 1 && d.id === S.active && !d.lie }; }); };
+function home1(cv, r, ms, dt, t) {
+  gather(); const H = house(), up = !guest && homeTab === 'dress', one = !guest && homeTab === 'room' && part !== 'layout' ? homes().findIndex(a => a.id === S.active) : -1, to = Room.frame(H.at, one), k = still || !SHOW.v ? 1 : 1 - Math.exp(-dt * 11); if (!(drag && drag.room >= 0)) SHOW.v = to.map((q, i) => { const v = SHOW.v ? SHOW.v[i] : q; return Math.abs(q - v) < .005 ? q : v + (q - v) * k; });
+  const [ex, ey, vw, vh] = SHOW.v, s = Math.min(r.width / vw, r.height / vh, 92) / Room.UNIT, w = Math.round(r.width / s), h = Math.round(r.height / s); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } // every room always fits
+  for (const d of folk) live1(d, ms, dt); const u = SHOW.u = Math.max(0, Math.min(1, still ? +up : SHOW.u + (up ? dt : -dt) / .5)), L = shows(t), i = folk.indexOf(me1()); cv.style.opacity = 1 - Math.min(1, u * 1.7);
+  if (u < 1) Room.draw(cv, { rooms: dens(), doors: H.doors, eye: [ex, ey], folk: u ? L.filter((q, n) => n !== i) : L, t, still, dark: black() });
+  const c = $('[data-star]', V.home); if (!c) return; c.hidden = !u; if (!u || i < 0) return; if (c.width !== Sprite.N) c.width = c.height = Sprite.N; const N = Sprite.N, me = L[i], [X, Y] = Room.screen(cv, me), top = cv.offsetTop, e = u < 1 ? 1 + 2.1 * (u - 1) ** 3 + 1.1 * (u - 1) ** 2 : 1, big = Math.max(2, Math.min(r.height / 43, r.width / 42)), g = s + (big - s) * e, p = (ms - SHOW.pop) / 1000, z = p < .7 && !still ? 1 - Math.exp(-7 * p) * Math.cos(16 * p) * .4 : 1, S1 = N * g * z, x = X * s + (r.width / 2 - X * s) * e, y = (Y - 21) * s + (r.height * .5 - (Y - 21) * s) * e;
+  Object.assign(c.style, { width: S1 + 'px', height: S1 + 'px', left: x - S1 / 2 + 'px', top: top + y - S1 / 2 + 'px' }); SHOW.rag.at = [x / 90, -y / 90]; c.getContext('2d').putImageData(Sprite.data(me.look, ms < SHOW.until ? SHOW.act : 'idle', t, SHOW.dir, black(), me.lid, still ? null : SHOW.rag), 0, 0);
+}
 function tick(ms) {
   requestAnimationFrame(tick); if (ms - lastF < (still ? 1000 : 15) || document.hidden) return; const dt = Math.min(.1, (ms - lastF) / 1000); lastF = ms; const t = still ? 1 : ms / 1000;
-  for (const cv of document.querySelectorAll('canvas[data-twin],canvas[data-room],canvas[data-hero]')) {
+  for (const cv of document.querySelectorAll('canvas[data-twin],canvas[data-room],canvas[data-hero],canvas[data-cup]')) {
     if (!cv.offsetParent) continue; const r = cv.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || !r.width) continue;
-    if ('twin' in cv.dataset || 'hero' in cv.dataset) { if (cv.width !== Sprite.N) cv.width = cv.height = Sprite.N; const c = cv.getContext('2d'), h = cv.dataset.hero, rim = cv._rim ??= getComputedStyle(cv).color === 'rgb(255, 255, 255)'; const p = h && person(h); c.putImageData(h ? Sprite.data(p ? p.look : Sprite.PLAIN, 'idle', t + h.length + h.charCodeAt(h.length - 1), 0, rim) : Sprite.data(twin.look, ms < twin.until ? twin.anim : twin.mood, t, 0, rim), 0, 0); continue; }
-    if (!Room.ok) continue; gather(); const [sw, sh] = Room.span(folk.length), s = Math.min(r.width / sw, r.height / sh, 92) / Room.UNIT, w = Math.round(r.width / s), h = Math.round(r.height / s); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } // every cube always fits
-    for (const d of folk) live1(d, ms, dt); Room.draw(cv, { cubes: cubes(), folk: shows(t), t, dark: black() });
+    if (cv.dataset.cup) { cup(cv, cv.dataset.cup, ms, dt); continue; }
+    if ('twin' in cv.dataset || 'hero' in cv.dataset) { if (cv.width !== Sprite.N) cv.width = cv.height = Sprite.N; const c = cv.getContext('2d'), h = cv.dataset.hero, rim = cv._rim ??= getComputedStyle(cv).color === 'rgb(255, 255, 255)'; const p = h && person(h); c.putImageData(h ? Sprite.data(p ? p.look : Sprite.PLAIN, 'idle', t + h.length + h.charCodeAt(h.length - 1), 0, rim) : Sprite.data(twin.look, ms < twin.until ? twin.anim : twin.mood, t, 0, rim, false, still ? null : twin.rag ??= {}), 0, 0); continue; }
+    if (Room.ok) home1(cv, r, ms, dt, t);
   }
 }
 // its eyes follow a finger that comes close
@@ -524,31 +593,44 @@ document.addEventListener('pointermove', e => { const c = $$('canvas[data-twin]'
 // a poster can show a picture this same identity posted. Anybody else's, or one that is gone, falls back to the design
 const postersOf = a => all().filter(p => p.kind === '2D' && p.by === a.id && p.media).slice(0, 12), artOf = a => { const id = a.room.poster.post, p = id && all().find(q => q.id === id); return p && p.kind === '2D' && p.by === a.id && p.media ? src(p.media) : ''; };
 const setRoom = (k, v) => { const id = S.active; mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) Object.assign(a.room[k], v); }); };
-// drawing on the poster: tap or drag, and starting on a filled square rubs out
+// the poster: draw on it with a finger, type words on it, or both. Starting a line on a filled square rubs out
 function drawPoster() {
-  const R = acc().room.poster, { PW, PH } = Room, g = Room.gridOf(R); open('Poster', `<canvas class="easel" width="${PW}" height="${PH}" role="img" aria-label="Draw on the poster"></canvas><div class="row"><button class="btn line" data-wipe>Clear</button><button class="btn" data-hangit>Hang it</button></div>`);
-  const cv = $('.easel', sheet), x = cv.getContext('2d'); let pen = -1, was = null; const show = () => { x.fillStyle = R.c; x.fillRect(0, 0, PW, PH); x.fillStyle = R.c2; g.forEach((v, i) => { if (v) x.fillRect(i % PW, i / PW | 0, 1, 1); }); }; show();
-  const at = e => { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.x) / r.width * PW), Math.floor((e.clientY - r.y) / r.height * PH)]; }, dot = (a, b) => { if (a >= 0 && b >= 0 && a < PW && b < PH) g[b * PW + a] = pen; };
-  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); was = at(e); pen = g[was[1] * PW + was[0]] ? 0 : 1; dot(...was); show(); }; cv.onpointermove = e => { if (pen < 0) return; const p = at(e), n = Math.max(1, Math.abs(p[0] - was[0]), Math.abs(p[1] - was[1])); for (let i = 1; i <= n; i++) dot(Math.round(was[0] + (p[0] - was[0]) * i / n), Math.round(was[1] + (p[1] - was[1]) * i / n)); was = p; show(); }; cv.onpointerup = cv.onpointercancel = () => { pen = -1; };
-  $('[data-wipe]', sheet).onclick = () => { g.fill(0); show(); }; $('[data-hangit]', sheet).onclick = () => { setRoom('poster', { p: 'Drawn', ink: Room.pack(g), post: '' }); sheet.close(); pane(); };
+  const R = acc().room.poster, { PW, PH } = Room, n = PW * PH, g = Room.gridOf(R), cut = new Uint8Array(n); let tx = new Uint8Array(n), spot = 1, said = ''; if (R.p !== 'Drawn') g.fill(0);
+  open('Poster', `<canvas class="easel" width="${PW}" height="${PH}" role="img" aria-label="Draw on the poster"></canvas><div class="pword"><input class="in" id="pword" maxlength="${Room.WORDS}" autocomplete="off" aria-label="Words on the poster" placeholder="Type words here"><button class="btn line" data-shift hidden>Move words</button></div><div class="row"><button class="btn line" data-wipe>Clear</button><button class="btn" data-hangit>Hang it</button></div>`);
+  const cv = $('.easel', sheet), x = cv.getContext('2d'), field = $('#pword', sheet), shift = $('[data-shift]', sheet); let pen = -1, was = null; const on = i => g[i] || tx[i] && !cut[i], show = () => { x.fillStyle = R.c; x.fillRect(0, 0, PW, PH); x.fillStyle = R.c2; for (let i = 0; i < n; i++) if (on(i)) x.fillRect(i % PW, i / PW | 0, 1, 1); }; show();
+  const words = () => { const a = new Uint8Array(n); if (!Room.write(field.value, a, spot)) { field.value = said; return; } said = field.value; tx = a; cut.fill(0); shift.hidden = !Room.clean(said).trim(); show(); }; field.oninput = words; field.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); field.blur(); } }; shift.onclick = () => { spot = (spot + 1) % 3; words(); };
+  const at = e => { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.x) / r.width * PW), Math.floor((e.clientY - r.y) / r.height * PH)]; }, dot = (a, b) => { if (a >= 0 && b >= 0 && a < PW && b < PH) { const i = b * PW + a; g[i] = pen; cut[i] = pen ? 0 : 1; } };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); field.blur(); was = at(e); pen = on(was[1] * PW + was[0]) ? 0 : 1; dot(...was); show(); }; cv.onpointermove = e => { if (pen < 0) return; const p = at(e), m = Math.max(1, Math.abs(p[0] - was[0]), Math.abs(p[1] - was[1])); for (let i = 1; i <= m; i++) dot(Math.round(was[0] + (p[0] - was[0]) * i / m), Math.round(was[1] + (p[1] - was[1]) * i / m)); was = p; show(); }; cv.onpointerup = cv.onpointercancel = () => { pen = -1; };
+  $('[data-wipe]', sheet).onclick = () => { g.fill(0); field.value = ''; words(); };
+  const b = $('[data-hangit]', sheet), hang = () => { setRoom('poster', { p: 'Drawn', ink: Room.pack(Uint8Array.from(g, (v, i) => on(i) ? 1 : 0)), post: '' }); sheet.close(); pane(); };
+  b.onclick = () => { const w = Room.clean(field.value).trim(); if (!w || !cloud || !cloud.user) return hang(); b.disabled = true; cloud.maySay(w).then(ok => { b.disabled = false; ok ? hang() : toast(RUDE); }, () => { b.disabled = false; toast('That did not work. Try again.'); }); };
 }
 V.home.addEventListener('pointerdown', e => {
-  const cv = e.target.closest('.roomwrap') && !e.target.closest('button') && $('[data-room]'); if (!cv || !Room.ok) return; const p = Room.pick(cv, e), arrange = tabNow() === 'room', i = arrange ? -1 : Room.hit(cv, e, shows(0)); drag = { tap: 1, p, x: e.clientX, y: e.clientY };
+  const c = e.target.closest('[data-cell]'); if (c) { drag = { chip: c, room: -1, i: +c.dataset.cell, x: e.clientX, y: e.clientY }; c.setPointerCapture(e.pointerId); return; }
+  const cv = e.target.closest('.roomwrap') && !e.target.closest('button') && $('[data-room]'); if (!cv || !Room.ok) return; const tab = tabNow();
+  if (tab === 'dress') { drag = { turn: SHOW.dir, x: e.clientX, y: e.clientY, far: 0 }; e.target.setPointerCapture(e.pointerId); return; }
+  const p = Room.pick(cv, e), i = tab === 'room' ? -1 : Room.hit(cv, e, shows(0)); drag = { p, x: e.clientX, y: e.clientY };
+  if (tab === 'room' && part === 'layout' && p) { drag.i = p.cell; drag.from = Room.slot(cv, e); cv.setPointerCapture(e.pointerId); return; }
   if (i >= 0) { const d = folk[i]; drag.d = d; cv.setPointerCapture(e.pointerId); const g = drag; setTimeout(() => { if (drag === g && !g.up) { g.hug = 1; hug(d); } }, 480); return; }
 });
 V.home.addEventListener('pointermove', e => {
-  if (!drag) return; const cv = $('[data-room]'); if (!cv) return;
-  if (drag.d) { // carried around by the scruff, even into somebody else's cube
-    if (drag.hug || drag.d.busy) return; if (!drag.up && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return; const d = drag.d; if (!drag.up) { drag.up = 1; halt(d); d.woke = 1; d.held = 1; d.roll = 0; speak('Hey'); }
-    const p = Room.at(cv, e); if (p) { d.cell = p.cell; d.x = Math.max(-1.5, Math.min(1.5, p.x)); d.y = Math.max(.1, Math.min(1.5, p.y - .9)); d.z = Z; d.dir = 0; }
+  if (!drag) return; const g = drag, cv = $('[data-room]'), dx = e.clientX - g.x, dy = e.clientY - g.y, far = Math.hypot(dx, dy); if (!cv) return;
+  if (g.chip) { if (!g.go && far < 7) return; g.go = 1; g.chip.classList.add('up'); g.chip.style.transform = `translate(${dx}px,${dy}px)`; return; }
+  if (g.turn !== undefined) { g.far = Math.max(g.far, far); const v = ((g.turn + Math.round(dx / 38)) % 8 + 8) % 8; if (v !== SHOW.dir) { SHOW.dir = v; SHOW.rag.poke = Math.sign(dx) * 22; } return; }
+  if (g.from) { if (g.room === undefined && far < 9) return; g.room = g.i; const q = Room.slot(cv, e), h = house().at[g.i]; g.spot = [h[0] + q[0] - g.from[0], h[1] + q[1] - g.from[1]]; return; }
+  if (g.d) { // carried around by the head, even into somebody else's room
+    if (g.hug || g.d.busy) return; if (!g.up && far < 9) return; const d = g.d; if (!g.up) { g.up = 1; halt(d); d.woke = 1; d.held = 1; d.roll = 0; speak('Hey'); }
+    const p = Room.at(cv, e); if (p) { d.cell = p.cell; d.x = Math.max(-1.6, Math.min(1.6, p.x)); d.y = Math.max(.1, Math.min(1.5, p.y - 1.1)); d.z = Z; d.dir = 0; }
   }
 });
 for (const n of ['pointerup', 'pointercancel']) V.home.addEventListener(n, e => {
-  if (!drag) return; const g = drag; drag = null;
-  if (g.d) { const d = g.d; if (g.hug) return; if (g.up) { d.held = 0; d.vy = 0; d.wait = performance.now() + 1500; speak('Boing'); return; } if (n !== 'pointerup') return; if (!guest && d.id !== S.active) switchTo(d.id); return perform(d); }
-  if (n !== 'pointerup' || !g.p) return; const a = homes()[g.p.cell]; if (!guest && a.id !== S.active && (tabNow() !== 'care' || g.p.key >= 0 || me1().cell !== g.p.cell)) { switchTo(a.id); if (g.p.key < 0) return; }
-  if (g.p.key >= 0) { press = [g.p.cell, g.p.key, performance.now()]; if (!guest) { if (homeTab !== 'care') { homeTab = 'care'; drawHome(); } care(['food', 'drink', 'rest'][g.p.key]); } else perform(); return; } // the three buttons on the case are eat, drink and sleep
-  if (tabNow() === 'room') { if (g.p.k) { part = g.p.k; pane(); } return; } // tap a thing to change it
+  if (!drag) return; const g = drag, up = n === 'pointerup'; drag = null;
+  if (g.chip) { const P = g.chip.closest('.plan'); g.chip.classList.remove('up'); g.chip.style.transform = ''; const id = homes()[g.i].id; if (!up || !g.go || !P) { if (up) switchTo(id); return; } const r = P.getBoundingClientRect(), q = P.dataset; moveRoom(g.i, [Math.floor((e.clientX - r.x) / q.w) - 1, +q.y + 1 - Math.floor((e.clientY - r.y) / q.h)]); return; }
+  if (g.turn !== undefined) { if (up && g.far < 8) { SHOW.act = ['wave', 'jump', 'danceA', 'love'][turnNo++ % 4]; SHOW.until = performance.now() + 1500; SHOW.dir = 0; } return; }
+  if (g.from) { if (up && g.spot) moveRoom(g.i, g.spot.map(Math.round)); else if (up) switchTo(homes()[g.i].id); return; }
+  if (g.d) { const d = g.d; if (g.hug) return; if (g.up) { d.held = 0; d.vy = 0; d.wait = performance.now() + 1500; speak('Boing'); return; } if (!up) return; if (!guest && d.id !== S.active) switchTo(d.id); return perform(d); }
+  if (!up || !g.p) return; const a = homes()[g.p.cell]; if (!guest && a.id !== S.active && (tabNow() !== 'care' || me1().cell !== g.p.cell)) return switchTo(a.id);
+  if (tabNow() === 'room') { if (g.p.k) { part = g.p.k === 'window' ? 'wall' : g.p.k; aside(); pane(); if (g.p.k === 'window') $('#pane .win').scrollIntoView({ block: 'nearest' }); } return; } // tap a thing to change it
   const d = me1(); if (!d || d.busy || d.held) return; halt(d); if (d.y > .02) return; d.woke = 1; d.steps = walkTo(g.p.cell, Math.max(-1.5, Math.min(1.5, g.p.x)));
 });
 
@@ -725,7 +807,7 @@ async function ring(b) {
   if (r === 'no') return open('Notifications are off', '<p>Your phone is blocking them. Open its settings, find DIITO, and allow notifications. Then try again.</p>'); if (r === 'later') return; if (r === 'failed') return toast('That did not work. Try again.');
   sheet.close(); if (view === 'chat' && !pal) drawChat(); toast(was ? 'Notifications are off.' : 'Notifications are on.');
 }
-// a tapped notification lands on the chat or the cube it was about, once the people have loaded
+// a tapped notification lands on the chat or the room it was about, once the people have loaded
 let landing = 0; function land(h) { const m = /^#(?:dm-([a-z0-9]{4,40})|(care))$/.exec(h || ''); if (!m || !cloud || !cloud.user) return; clearInterval(landing); let n = 0; const go1 = () => { if (!S.accounts.length || m[1] && !person(m[1])) { if (++n > 40) clearInterval(landing); return; } clearInterval(landing); if (Intro.finish) Intro.finish(); if (sheet.open) sheet.close(); history.replaceState(null, '', location.pathname + location.search); if (m[2]) { guest = null; homeTab = 'care'; go('home'); } else { pal = m[1]; go('chat'); } }; landing = setInterval(go1, 250); go1(); }
 addEventListener('hashchange', () => land(location.hash)); if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => land(e.data && e.data.open));
 function invite() { const u = (cloud ? location.origin + location.pathname : 'https://claude.ai/artifact/6hi3zkKsM4tdhHqVJDjHfz') + '#join-' + club; open('Invite a friend', `<p>Anyone who opens this link can join your frat.</p><input class="in" id="ilink" readonly value="${esc(u)}" aria-label="Invite link" style="margin:12px 0"><button class="btn" data-act="copy">Copy link</button>`); }
@@ -1004,17 +1086,16 @@ document.addEventListener('click', e => {
   if (d.open) { const p = all().find(q => q.id === d.open), v = p.kind.toLowerCase(); return turn(e, () => { if (view === 'you') return openShelf(p.id); form = 'All'; go(v); if (v === '1d') return drawLines(p.id); if (v === '4d') return watch(p.id); drawFeed(v, p.id); tint(); }); }
   if (d.fans) return crowd(d.fans, d.out);
   if (d.key || d.word) { if (d.word === 'make' && Word.open()) return compose(true); Word.tap(d); if (d.word === 'go') V.explore.scrollTop = 0; return; }
-  if (d.love || 'owl' in d) { const id = S.active, L = obj(acc().me).likes || []; if (d.love && !L.includes(d.love) && L.length >= 3) return toast('Three is the most. Tap one to drop it.'); mutate(s => { const a = s.accounts.find(q => q.id === id); if (!a) return; a.me = { likes: [], owl: false, ...obj(a.me) }; if (d.love) a.me.likes = L.includes(d.love) ? L.filter(k => k !== d.love) : [...L, d.love]; else a.me.owl = !!d.owl; }); if (d.love && !L.includes(d.love)) { const q = me1(); if (q && !q.busy) { halt(q); q.steps = [{ way: q.home }, { call: () => love(q, d.love) }]; } } return pane(); }
-  if (d.care) return care(d.care); if ('snack' in d) { if (d.snack) return care('food', d.snack); menu = false; return pane(); } if (d.home) { homeTab = V.home.dataset.tab = d.home; menu = false; $$('[data-home]').forEach(x => x.setAttribute('aria-pressed', x === b)); return pane(); }
-  if (d.dress) { dressTab = d.dress; return pane(); } if (d.wear) { dressUp(dressTab, d.wear); return pane(); } if (d.paint) { dressUp($('#anyc').dataset.k, d.paint); return pane(); }
-  if (d.part) { part = d.part; return pane(); } if (d.pat) { setRoom(part, { p: d.pat, ...(part === 'poster' ? { post: '' } : {}) }); return pane(); } if (d.hang) { setRoom('poster', { post: d.hang }); return pane(); } if (d.tint) { setRoom(part, { [d.k]: d.tint }); return pane(); } if (d.act === 'drawposter') { drawPoster(); return 1; }
+  if (d.care) return care(d.care); if (d.iam) return switchTo(d.iam); if (d.spot) return moveRoom(homes().findIndex(a => a.id === S.active), d.spot.split(',').map(Number)); if (d.gate) return door(...d.gate.split(',').map(Number)); if (d.cell && !e.detail) return switchTo(homes()[+d.cell].id); if (d.home) { homeTab = V.home.dataset.tab = d.home; SHOW.dir = 0; if (d.home === 'room') aside(); $$('[data-home]').forEach(x => x.setAttribute('aria-pressed', x === b)); return pane(); }
+  if (d.dress) { dressTab = d.dress; return pane(); } if (d.need) return toast(`${d.wear} opens at ${d.need} OMIINS.`); if (d.wear) { dressUp(dressTab, d.wear); return pane(); } if (d.paint) { dressUp(d.k, d.paint); return pane(); }
+  if (d.part) { part = d.part; aside(); return pane(); } if (d.pat) { setRoom(d.of, { p: d.pat, ...(d.of === 'poster' ? { post: '' } : {}) }); return pane(); } if (d.hang) { setRoom('poster', { post: d.hang }); return pane(); } if (d.tint) { setRoom(d.of, { [d.k]: d.tint }); return pane(); } if (d.act === 'drawposter') { drawPoster(); return 1; }
   if (d.act === 'note') return noteForm(); if (d.notedone) { cloud.clearNote(d.notedone).then(() => { mailbag = mailbag.filter(n => String(n.id) !== d.notedone); bag(); noteList(); }, () => toast('That did not work. Try again.')); return; }
   if (chatTap(d)) return; if (clubTap(b, d, e)) return;
   if (d.pt) { if (picked.has(d.pt)) picked.delete(d.pt); else if (picked.size >= 5) return err('Five kinds is the most.'); else picked.add(d.pt); err(''); return b.setAttribute('aria-pressed', picked.has(d.pt)); }
   if (d.pf) return b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
   if (d.dim) return dim(d.dim); if (d.act === 'compose') return compose(); if (d.act === 'signup') return profile(); if (d.act === 'edit') return profile(S.accounts.length ? acc() : null); if (d.act === 'home') return go('home'); if (d.act === 'trick') return perform(); if (d.visit) return turn(e, () => go('home', d.visit));
 });
-document.addEventListener('change', e => { if (e.target.dataset.tintk) { setRoom(part, { [e.target.dataset.tintk]: e.target.value }); return pane(); } if (e.target.id === 'anyc') { dressUp(e.target.dataset.k, e.target.value); pane(); } });
+document.addEventListener('change', e => { if (e.target.dataset.tintk) { setRoom(e.target.dataset.of, { [e.target.dataset.tintk]: e.target.value }); return pane(); } if (e.target.dataset.wearc) { dressUp(e.target.dataset.wearc, e.target.value); pane(); } });
 document.addEventListener('submit', e => {
   e.preventDefault(); const d = e.target.dataset; if ('formPost' in d) return post(); if (d.formEdit) return saveEdit(d.formEdit); if ('formProfile' in d) return saveProfile(d.formProfile); if (clubSubmit(d)) return;
   if (cloud && !cloud.user) return join(); const t = $('#say').value.trim(), id = d.formTalk, by = S.active; if (!t) return; const add = () => { mutate(s => { (s.comments[id] = s.comments[id] || []).push({ by, text: t, at: Date.now() }); }); drafts = {}; talk(id); $$(`[data-talk="${CSS.escape(id)}"] span`).forEach(x => x.textContent = notes(id).length || ''); };
@@ -1022,7 +1103,7 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('keydown', e => { if (sheet.open || !/^Arrow(Up|Down)$/.test(e.key) || !isFeed(view)) return; e.preventDefault(); const v = V[view], h = v.clientHeight; v.scrollTo({ top: (Math.round(v.scrollTop / h) + (e.key === 'ArrowDown' ? 1 : -1)) * h, behavior: still ? 'auto' : 'smooth' }); });
 addEventListener('resize', () => { tint(); if (view === 'you') fit(); }); addEventListener('hashchange', () => { const h = location.hash.slice(1); if (V[h] && h !== view) go(h); });
-setInterval(() => { if (view === 'home' && !guest && homeTab === 'care' && !menu) { $('.say', V.home).textContent = title1(); pane(); } }, 60000);
+setInterval(() => { if (view === 'home' && !guest && homeTab === 'care' && !me1()?.busy) { $('.say', V.home).textContent = title1(); pane(); } }, 60000);
 
 // a glitchy little universe: six small pixels at most, drifting, popping in and out, never in the way of a tap
 const stars = $('#stars'); function twinkle(p) { // each one lives a few seconds, rests, and comes back somewhere else

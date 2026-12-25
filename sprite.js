@@ -2,20 +2,32 @@
    21 squares wide and 31 tall on a 48 by 48 grid, in flat color. There is no mouth unless it is eating.
    What tells people apart is hair, clothes and a dot or two. It can face eight ways: 0 is toward you, 2 is right, 4 is away, 6 is left. */
 const Sprite = (() => {
-  const PARTS = { hair: ['None', 'Short', 'Bob', 'Long', 'Curls', 'Bun', 'Spikes', 'Fringe', 'Curl', 'Locs', 'Ponytail', 'Pigtails', 'Space buns', 'Mohawk', 'Afro'], hat: ['None', 'Beanie', 'Cap', 'Cat ears', 'Bunny ears', 'Headphones', 'Flower', 'Crown', 'Halo'], face: ['Calm', 'Happy', 'Sparkle', 'Wink', 'Sleepy'], top: ['Plain', 'O', 'II', 'Stripe', 'Heart', 'Star', 'Overalls', 'Cami'], neck: ['None', 'Turtleneck', 'Pendant'], legs: ['Pants', 'Shorts', 'Skirt', 'Long skirt'], cape: ['None', 'Cape', 'Cloak', 'Scarf', 'Wings'], mask: ['None', 'Domino', 'Visor'], prop: ['None', 'Brush', 'Pan', 'Mic', 'Camera', 'Balloon'], pal: ['None', 'Cat', 'Dog', 'Chick', 'Snail', 'Butterfly'] };
+  const PARTS = {
+    hair: ['None', 'Buzz', 'Short', 'Bob', 'Long', 'Curls', 'Afro', 'Locs', 'Fringe', 'Curl', 'Bun', 'Space buns', 'Ponytail', 'Pigtails', 'Mohawk', 'Spikes'],
+    hat: ['None', 'Beanie', 'Cap', 'Bucket', 'Beret', 'Top hat', 'Cat ears', 'Bunny ears', 'Headphones', 'Flower', 'Crown', 'Halo'],
+    face: ['Calm', 'Happy', 'Wink', 'Sleepy', 'Sparkle', 'Big', 'Blush', 'Freckles', 'Angry', 'Worried', 'Tear', 'Hearts'],
+    mask: ['None', 'Glasses', 'Round', 'Shades', 'Heart shades', 'Star shades', 'Goggles', '3D', 'Monocle', 'Eyepatch', 'Domino', 'Visor'],
+    top: ['Plain', 'O', 'II', 'Stripe', 'Heart', 'Star', 'Sweater', 'Hoodie', 'Jacket', 'Suit', 'Overalls', 'Cami'],
+    neck: ['None', 'Turtleneck', 'Collar', 'Choker', 'Pendant', 'Beads', 'Bow tie', 'Tie', 'Bandana', 'Bell', 'Medal', 'Lei'],
+    legs: ['Pants', 'Baggy', 'Flares', 'Cuffs', 'Track', 'Checks', 'Boots', 'Socks', 'Shorts', 'Skirt', 'Tutu', 'Long skirt'],
+    cape: ['None', 'Cape', 'Cloak', 'Scarf', 'Bow', 'Backpack', 'Shell', 'Tail', 'Jetpack', 'Bat wings', 'Butterfly wings', 'Wings'],
+    prop: ['None', 'Brush', 'Flower', 'Balloon', 'Lollipop', 'Wand', 'Mic', 'Boombox', 'Umbrella', 'Lantern', 'Pan', 'Camera'],
+    pal: ['None', 'Cat', 'Dog', 'Chick', 'Frog', 'Snail', 'Slime', 'Ghost', 'Fish', 'Bee', 'Spider', 'Butterfly'] };
   const LOCKS = { 'mask:Visor': 15, 'cape:Scarf': 25, 'hair:Spikes': 40, 'pal:Butterfly': 50, 'prop:Camera': 60, 'hat:Crown': 80, 'cape:Wings': 100, 'hat:Halo': 150 };
-  const PLAIN = { v: 8, skin: '#ffffff', face: 'Calm', hair: 'None', hairC: '#1c1a22', top: 'Plain', topC: '#ffffff', neck: 'None', legs: 'Pants', legsC: '#ffffff', cape: 'None', capeC: '#1c1a22', mask: 'None', maskC: '#1c1a22', prop: 'None', eyeC: '', hat: 'None', hatC: '#e8542f', pal: 'None', palC: '#f0a040' }; // no eye color means one that shows up against the face or mask
-  const N = 48, main = new Uint32Array(N * N), lay = new Uint32Array(N * N), S = Math.sin, C = Math.cos, abs = Math.abs, max = Math.max, min = Math.min;
+  const PLAIN = { v: 8, skin: '#ffffff', face: 'Calm', hair: 'None', hairC: '#1c1a22', top: 'Plain', topC: '#ffffff', neck: 'None', legs: 'Pants', legsC: '#ffffff', neckC: '#e2475f', cape: 'None', capeC: '#1c1a22', mask: 'None', maskC: '#1c1a22', prop: 'None', propC: '#e2475f', eyeC: '', hat: 'None', hatC: '#e8542f', pal: 'None', palC: '#f0a040' }; // no eye color means one that shows up against the face or mask
+  const N = 48, main = new Uint32Array(N * N), lay = new Uint32Array(N * N), S = Math.sin, C = Math.cos, hyp = Math.hypot, abs = Math.abs, max = Math.max, min = Math.min;
   const nums = h => { const n = parseInt(/^#[0-9a-f]{6}$/i.test(h) ? h.slice(1) : '888888', 16); return [n >> 16, n >> 8 & 255, n & 255]; };
   const pack = c => (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0, un = v => [v & 255, v >> 8 & 255, v >> 16 & 255], lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11, mix = (c, t, k) => c.map((v, i) => Math.round(v + (t[i] - v) * k));
   const hex = h => pack(nums(h)), WHITE = hex('#ffffff'), INK = hex('#211c2e'), GOLD = hex('#f3be46'), SILVER = hex('#e4e2f0'), PINK = hex('#f590a4'), RED = hex('#e2475f'), tones = {};
   // deep, shade, base, light, shine, kept close together so everything reads as one flat color. Near-black is lifted so it does not swallow the line
-  const tone = h => { if (tones[h]) return tones[h]; let c = nums(h); if (lum(c) < 46) c = mix(c, [78, 74, 104], .5 - lum(c) / 200); return tones[h] = [mix(c, [44, 24, 78], .4), mix(c, [58, 34, 96], lum(c) > 205 ? .1 : .18), c, c, mix(c, [255, 252, 238], .24)].map(pack); };
+  const tone = h => { if (tones[h]) return tones[h]; let c = nums(h); if (lum(c) < 46) c = mix(c, [78, 74, 104], .5 - lum(c) / 200); return tones[h] = [mix(c, [44, 24, 78], .4), mix(c, [58, 34, 96], lum(c) > 205 ? .13 : .2), c, c, mix(c, [255, 252, 238], .24)].map(pack); };
   let ox = 0; const put = (x, y, c) => { x = Math.round(x) + ox; y = Math.round(y); if (c && x >= 0 && y >= 0 && x < N && y < N) lay[y * N + x] = c; };
   const box = (x, y, w, h, c) => { x = Math.round(x); y = Math.round(y); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, c); };
   const art = (x, y, rows, c) => rows.forEach((r, j) => [...r].forEach((q, i) => q !== '.' && put(Math.round(x) + i, Math.round(y) + j, Array.isArray(c) ? c[+q || 0] : c)));
   // light falls from the upper left
   const lit = (T, u, v = 0) => T[u + v * .7 > .95 ? 0 : u + v * .6 > .5 ? 1 : u + v * .5 < -.62 ? 3 : 2];
+  // round things turn away from the light: a shade down the right and underneath, a little shine up on the left
+  const round = (T, u, v = 0) => T[u * .62 + v * .62 > .56 ? 1 : u * .6 + v * .75 < -.72 ? 4 : 2];
   function oval(cx, cy, rx, ry, c, p = 2.2) { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const u = (x - cx) / rx, v = (y - cy) / ry; if (abs(u) ** p + abs(v) ** p <= 1) put(x, y, typeof c === 'function' ? c(u, v, x, y) : Array.isArray(c) ? lit(c, u, v) : c); } }
   // a line with thickness, a = 0 hangs down and grows toward the right. w can taper to w2. c is five tones or a picker by how far along it is
   function limb(x, y, a, len, w, c, w2 = w) { const dx = S(a), dy = C(a); for (let i = 0; i <= len; i += .4) { const h = (w + (w2 - w) * i / len) / 2, T = typeof c === 'function' ? c(i / len) : c; for (let k = -h; k <= h; k += .4) { const side = k * dy > h * .35 ? 1 : k * dy < -h * .45 ? 3 : 2; put(x + dx * i + dy * k, y + dy * i - dx * k, Array.isArray(T) ? T[side] : T); } } return [x + dx * len, y + dy * len]; }
@@ -31,8 +43,11 @@ const Sprite = (() => {
   const FOOD = {
     apple: [['...g.', '.rgr.', 'rrrrr', 'rwrrr', 'rrrrr', '.rrr.'], ['...g.', '.rg..', 'rrr..', 'rwrr.', 'rrrrr', '.rrr.'], ['...g.', '..g..', '.cc..', '.cc..', 'rccr.', '.rrr.'], ['..g..', '..g..', '..c..', '..c..', '.ccc.']],
     banana: [['....n', '...yy', '...yy', '..yyy', 'yyyy.', '.yy..'], ['.....', '...cc', '...yy', '..yyy', 'yyyy.', '.yy..'], ['.....', '.....', '...c.', '..cc.', 'yyyy.', '.yy..'], ['.....', '.....', 'y...y', '.y.y.', '..y..']],
-    cookie: [['.bbb.', 'bnbbb', 'bbbnb', 'bnbbb', '.bbb.'], ['.bb..', 'bnb..', 'bbbnb', 'bnbbb', '.bbb.'], ['.....', 'bn...', 'bbb..', 'bnbbb', '.bbb.'], ['.....', '.....', 'b....', '.b.b.']] };
-  const SNACK = { r: hex('#e8352c'), g: hex('#2f9e44'), w: hex('#ffc9c2'), c: hex('#fff1cf'), y: hex('#ffd21f'), n: hex('#5b3a1e'), b: hex('#c98a45') };
+    cookie: [['.bbb.', 'bnbbb', 'bbbnb', 'bnbbb', '.bbb.'], ['.bb..', 'bnb..', 'bbbnb', 'bnbbb', '.bbb.'], ['.....', 'bn...', 'bbb..', 'bnbbb', '.bbb.'], ['.....', '.....', 'b....', '.b.b.']],
+    pizza: [['bbbbb', 'yryyy', '.yyr.', '.yry.', '..y..'], ['bb...', 'yr.yy', '.yyr.', '.yry.', '..y..'], ['.....', '.....', '.yyr.', '.yry.', '..y..'], ['.....', '.....', '.....', '..y..', '..y..']],
+    donut: [['.ppp.', 'pwppg', 'pp.pp', 'ppypp', '.bbb.'], ['.pp..', 'pwp..', 'pp.pp', 'ppypp', '.bbb.'], ['.....', 'pw...', 'pp..p', 'ppypp', '.bbb.'], ['.....', '.....', 'p....', 'pp...', '.bb..']],
+    melon: [['gwwwg', 'grnrg', '.grg.', '..g..'], ['g..wg', 'grnrg', '.grg.', '..g..'], ['g...g', 'g..rg', '.grg.', '..g..'], ['g...g', 'g...g', '.g.g.', '..g..']] };
+  const SNACK = { p: hex('#ff8fc4'), r: hex('#e8352c'), g: hex('#2f9e44'), w: hex('#ffc9c2'), c: hex('#fff1cf'), y: hex('#ffd21f'), n: hex('#5b3a1e'), b: hex('#c98a45') };
   /* aL, aR: arm angle out from the body, at rest below 1. eL, eR: how much the elbow bends. lL, lR: leg lift. swing: arms and legs seen from the side. sway: hair and cloth trailing behind. */
   function pose(a, t) {
     const b = S(t * 2.3), P = { x: 0, y: 0, by: b * .45, hy: .5 + S(t * 2.3 - .5) * .7, aL: .24 + b * .03, aR: .24 + b * .03, eL: -.16, eR: -.16, lL: 0, lR: 0, swing: 0, eyes: t % 3.7 < .13 ? 'shut' : 'open', mouth: '', wind: 0, sway: S(t * 1.6) * .8, lean: 0, see: gaze ?? (t % 6.1 < .9 ? -1 : t % 6.1 > 3 && t % 6.1 < 3.9 ? 1 : 0) }, arms = (l, r = l) => { P.aL = l; P.aR = r; };
@@ -44,6 +59,8 @@ const Sprite = (() => {
     if (a === 'jump') { const u = abs(S(t * 5)); P.y = -7 * u; arms(.5 + u * 1.8); P.eL = P.eR = .2; P.mouth = 'open'; P.eyes = 'happy'; P.lL = P.lR = u * 1.6; P.sway = 1 - u * 2; }
     if (FOOD[a]) { const u = t % 1.1; P.aL = P.aR = .95; P.eL = P.eR = -2.1; P.food = a; P.lift = u > .45 && u < .8 ? 1 : 0; P.bite = min(FOOD[a].length - 1, Math.floor((t + .45) / 1.1)); P.mouth = P.lift ? 'open' : 'chew'; P.free = 1; }
     if (a === 'drink') { const u = t % 1.4; P.aL = P.aR = .95; P.eL = P.eR = -2.1; P.cup = max(0, 4 - Math.floor((t + .5) / 1.4)); P.lift = u > .4 ? 1 : 0; P.eyes = P.lift ? 'shut' : P.eyes; P.free = 1; }
+    if (a === 'climb') { const s = S(t * 8); P.aL = 2.75 + s * .3; P.aR = 2.75 - s * .3; P.eL = -s * .5; P.eR = s * .5; P.lL = max(0, s) * 2.6; P.lR = max(0, -s) * 2.6; P.lean = s; P.free = 1; }
+    if (a === 'dangle') { P.aL = 2.1 + S(t * 5) * .25; P.aR = 2.1 + S(t * 5 + 1.3) * .25; P.eL = P.eR = .3 + S(t * 6) * .3; P.lL = 1.4 + S(t * 7) * 1.4; P.lR = 1.4 - S(t * 7) * 1.4; P.eyes = 'open'; P.mouth = 'open'; P.free = 1; }
     if (a === 'bed') { P.eyes = 'shut'; P.free = 1; arms(.1); }
     if (a === 'sleep') { P.sit = 1; P.hy = 1 + b * .9; P.eyes = 'shut'; P.z = 1; P.free = 1; P.lean = 1.5; }
     if (a === 'danceA') { const s = S(t * 6.5); P.x = s * 3; P.y = -abs(C(t * 6.5)) * 2.4; P.aL = 1.5 + s * .9; P.aR = 1.5 - s * .9; P.eL = .5; P.eR = .5; P.lL = max(0, s) * 3; P.lR = max(0, -s) * 3; P.free = 1; P.eyes = 'happy'; P.mouth = 'open'; P.sway = -s * 2; P.lean = s * 1.6; }
@@ -59,10 +76,28 @@ const Sprite = (() => {
     return P;
   }
 
+  /* The ragdoll. Every joint is on a soft spring: it chases the pose, swings past it and settles, and being moved, dropped or carried throws it around.
+     g belongs to one DIITO and is kept by whoever draws it. g.at is where that DIITO is, g.held says a finger has it by the head. */
+  const JOINT = { aL: [170, 9], aR: [170, 9], eL: [120, 7], eR: [120, 7], lean: [70, 6], hy: [150, 9], sway: [55, 5], lL: [240, 17], lR: [240, 17] };
+  function flop(g, P) {
+    const now = performance.now() / 1000, dt = min(.05, now - (g.t ?? now)); g.t = now; const s = g.s ??= {}, v = g.v ??= {}, [x, y] = g.at || [0, 0], far = !g.was || abs(x - g.was[0]) + abs(y - g.was[1]) > 1.2;
+    const vx = far || !dt ? 0 : (x - g.was[0]) / dt, vy = far || !dt ? 0 : (y - g.was[1]) / dt, ax = max(-60, min(60, (vx - (g.vx || 0)) / max(dt, .008))), hit = (g.vy || 0) < -2.2 && vy > -.6 ? -g.vy : 0; g.was = [x, y]; g.vx = vx; g.vy = vy;
+    const flap = max(-1, min(1.5, -vy * .28)), to = { ...P, aL: P.aL + flap, aR: P.aR + flap, bend: 0, sq: 0 };
+    const step = (k, K, D, push = 0) => { if (s[k] === undefined || !dt) { s[k] ??= to[k]; v[k] ??= 0; return s[k]; } for (let i = 0; i < 3; i++) { v[k] += ((to[k] - s[k]) * K - v[k] * D + push) * dt / 3; s[k] += v[k] * dt / 3; } return s[k]; };
+    for (const k in JOINT) P[k] = step(k, ...JOINT[k], k === 'aL' ? ax * 1.1 : k === 'aR' ? -ax * 1.1 : k === 'sway' ? -ax * 1.6 : 0);
+    if (g.poke) { v.bend = (v.bend || 0) + g.poke; g.poke = 0; } if (hit) { v.sq = (v.sq || 0) + min(4.2, hit * .62); v.hy += hit * 6; } P.bend = max(-9, min(9, step('bend', g.held ? 45 : 95, g.held ? 2.6 : 5.5, -ax * 6))); P.sq = max(-.12, min(.24, step('sq', 260, 13))); P.held = g.held; P.air = g.air; P.lL = max(-1, P.lL); P.lR = max(-1, P.lR);
+  }
+  // the whole doll bends like it is stuffed: feet stay put when it stands, the head stays put when it is held up
+  const soft = new Uint32Array(N * N);
+  function bendIt(P, F) {
+    const b = P.bend || 0, q = P.sq || 0; if (abs(b) < .5 && abs(q) < .02) return; soft.set(main); main.fill(0); const sy = 1 - q, sx = 1 + q * .7, top = F - 34;
+    for (let y = 0; y < N; y++) { const from = Math.round(F - (F - y) / sy); if (from < 0 || from >= N) continue; const k = P.held ? max(0, (from - top - 12) / 22) ** 1.3 : max(0, (F - from) / 32) ** 1.5, go = Math.round(b * k); for (let x = 0; x < N; x++) { const u = Math.round(24 + (x - go - 24) / sx); if (u >= 0 && u < N) main[y * N + x] = soft[from * N + u]; } }
+  }
+
   /* Hair is worked out square by square. v, w: how far it stands off the head on top and at the sides. fr: the fringe over the face as [height, depth, how many points, slope].
      sl, bl: how far down it reaches beside the face and at the back. back: it also hangs behind the shoulders. */
   const HAIR = {
-    Short: { v: 2, w: 1.4, fr: [-3, 3.6, 2.5, 2], sl: 3.5, bl: 6, tuft: [[-8, -7, 5, -2.1], [3, -11, 5, 2.4], [10, 1, 4, .9]] }, Bob: { v: 2, w: 2, fr: [-1.6, 1, 6, 0], sl: 10, bl: 10 }, Long: { v: 2, w: 1.8, fr: [-3.5, 3.6, 1.6, 0], sl: 11, bl: 15, back: 1 },
+    Buzz: { v: .7, w: .3, fr: [-5.6, .8, 3, 0], sl: 0, bl: 4 }, Short: { v: 2, w: 1.4, fr: [-3, 3.6, 2.5, 2], sl: 3.5, bl: 6, tuft: [[-8, -7, 5, -2.1], [3, -11, 5, 2.4], [10, 1, 4, .9]] }, Bob: { v: 2, w: 2, fr: [-1.6, 1, 6, 0], sl: 10, bl: 10 }, Long: { v: 2, w: 1.8, fr: [-3.5, 3.6, 1.6, 0], sl: 11, bl: 15, back: 1 },
     Curls: { v: 3.6, w: 3, curl: 1, fr: [-2.5, 2.4, 4, 1], sl: 6, bl: 8 }, Bun: { v: 1.4, w: .9, fr: [-5, 2.6, 1, 0], sl: 2, bl: 5 }, Spikes: { v: 1.8, w: 1.4, fr: [-2, 5, 3.5, 0], sl: 3, bl: 6, tuft: [[-9, -5, 7, -2], [-6, -9, 8, -2.6], [-1, -10, 8, 3.1], [4, -10, 8, 2.7], [8, -6, 7, 2.1]] },
     Fringe: { v: 2.2, w: 1.7, fr: [-.8, 3, 3.5, 1], sl: 7, bl: 8, tuft: [[-10, 3, 4, -.6], [10, 4, 4, .6]] }, Curl: { v: 2.8, w: 1.3, fr: [-4.5, 3.4, 2, 2], sl: 3.5, bl: 7, tuft: [[5, -11, 5, 2.2], [9, -4, 5, 1.6]] }, Locs: { v: 1.9, w: 1.8, loc: 1, fr: [-4.5, 2, 1, 0], sl: 11, bl: 15, back: 1 },
     Ponytail: { v: 1.5, w: 1, fr: [-3, 4, 2, 2], sl: 5, bl: 5, tuft: [[-8, -7, 5, -2.2]] }, Pigtails: { v: 1.6, w: 1.1, fr: [-3, 3, 2, 0], sl: 4, bl: 5 }, 'Space buns': { v: 1.6, w: 1.2, fr: [-2.5, 2, 4, 0], sl: 5, bl: 6 }, Mohawk: { hawk: 1 }, Afro: { v: 6, w: 5.4, curl: 1, fr: [-4.5, 1.4, 3, 0], sl: 7, bl: 9 },
@@ -96,6 +131,9 @@ const Sprite = (() => {
     const dome = top => oval(X, Y - 3, 12, top, (u, v) => v > -.02 ? 0 : lit(T, u, v), 2.3), ear = f => { for (const s of [-1, 1]) f(X + s * (d === 2 ? s > 0 ? 5 : 3 : 7), s); };
     if (name === 'Beanie') { oval(X, Y - 16, 3, 2.8, [T[1], T[2], T[3], T[4], T[4]]); dome(11.5); for (let x = -12; x <= 12; x++) box(X + x, Y - 5, 1, 3, T[(x + 40) % 3 ? 1 : 0]); }
     if (name === 'Cap') { dome(11); put(X, Y - 14, T[0]); put(X + 1, Y - 14, T[0]); if (d < 3) oval(X + [0, 7, 10][d], Y - 3, d ? 9 : 11, 2, (u, v) => T[v < -.2 ? 1 : 0]); else box(X - 5, Y - 4, 10, 1, T[0]); }
+    if (name === 'Bucket') { dome(10); for (let j = 0; j < 4; j++) for (let x = -11 - j; x <= 11 + j; x++) put(X + x, Y - 5 + j, T[j === 3 ? 0 : x > 7 ? 1 : 2]); }
+    if (name === 'Beret') { oval(X - 2, Y - 9, 12.5, 5, (u, v) => round(T, u, v)); limb(X - 1, Y - 13, Math.PI - .3, 3, 1.4, T); }
+    if (name === 'Top hat') { for (let y = 0; y < 11; y++) for (let x = -6; x <= 6; x++) put(X + x, Y - 20 + y, y > 7 ? RED : T[x > 3 ? 1 : x < -4 ? 4 : 2]); for (let x = -10; x <= 10; x++) box(X + x, Y - 9, 1, 2, T[x > 5 ? 1 : 2]); }
     if (name === 'Cat ears') ear((x, s) => { for (let j = 0; j < 8; j++) for (let i = -j * .5; i <= j * .5; i++) put(x + s * (1.5 - j * .2) + i, Y - 17 + j, d < 3 && j > 3 && abs(i) < j * .5 - 1.4 ? PINK : T[i > j * .2 ? 1 : 2]); });
     if (name === 'Bunny ears') ear((x, s) => { const a = Math.PI + s * -.16 - P.sway * .05 * s, e = limb(x - s * 2, Y - 9, a, 11, 5, T, 3.4); if (d < 3) limb(x - s * 2, Y - 11, a, 7, 1.6, PINK, 1); return e; });
     if (name === 'Headphones') { for (let a = -1.62; a <= 1.62; a += .04) { put(X + S(a) * 12.4, Y - C(a) * 13, T[1]); put(X + S(a) * 11.6, Y - C(a) * 12.2, T[2]); } if (d === 2) oval(X - 1, Y + 2, 3.6, 4.4, T); else for (const s of [-1, 1]) oval(X + s * 12, Y + 2, 2.6, 4.4, T); }
@@ -113,59 +151,90 @@ const Sprite = (() => {
     }
     if (name === 'Chick') { const y = 39 - hop; limb(8, y + 3, 0, 3, 1, GOLD); limb(11, y + 3, 0, 3, 1, GOLD); oval(9, y, 5, 4.4, T); oval(12, y - 5 + br, 3.6, 3.4, T); limb(6, y - 1, -.9 + w * .12, 4, 3, [T[0], T[0], T[1], T[1]], 1); eye(13, y - 6 + br); box(16, y - 4 + br, 2, 1, GOLD); }
     if (name === 'Snail') { const s = go ? w : w * .3; limb(3, 44, 1.571, 14 + s, 2.4, [T[3], T[3], T[4], T[4]]); limb(15 + s, 44, 2.9, 5, 2.4, [T[3], T[3], T[4], T[4]]); put(16 + s, 37, INK); oval(8, 39, 5, 4.8, T); for (let a = 0; a < 9; a += .2) put(8 + S(a) * a * .36, 39 + C(a) * a * .36, T[0]); }
+    if (name === 'Frog') { const h = go ? abs(S(t * 7)) * 5 : max(0, S(t * 1.3) - .9) * 40, y = 41 - h; for (const k of [3, 15]) oval(k, y + 3, 3, 1.6, T); oval(9, y, 6.6, 4.4, (u, v) => round(T, u, v)); for (const k of [5, 13]) { oval(k, y - 5, 2.2, 2.2, T); eye(k, y - 6); } box(6, y, 7, 1, T[0]); }
+    if (name === 'Slime') { const q = S(t * (go ? 9 : 3)) * .9; oval(9, 40 + q * .5, 7.4 + q, 5.4 - q, (u, v) => v > .62 ? 0 : round(T, u, v)); eye(7, 39 + q); eye(12, 39 + q); put(5, 37 + q, WHITE); put(6, 37 + q, WHITE); }
+    if (name === 'Ghost') { const y = 33 + S(t * 2) * 1.6; for (let j = -6; j < 8; j++) for (let x = -6; x <= 6; x++) if (j < 0 ? x * x + j * j < 38 : j < 6 + ((x + 40 + Math.floor(t * 4)) % 4 < 2 ? 1 : -1)) put(9 + x, y + j, x > 3 ? T[1] : T[2]); eye(7, y - 2); eye(12, y - 2); }
+    if (name === 'Fish') { const y = 32 + S(t * 1.8) * 2, k = S(t * 8); for (let j = -3; j <= 3; j++) for (let i = 0; i < 5; i++) if (abs(j) <= i * .8) put(3 - i + 1 + k * .5, y + j, T[1]); oval(9, y, 6, 4.2, (u, v) => round(T, u, v)); for (const i of [6, 9]) box(i, y - 2, 1, 5, T[1]); eye(12, y - 1); }
+    if (name === 'Bee') { const x = 39 + S(t * 1.3) * 4, y = 12 + S(t * 2.7) * 4, f = abs(S(t * 22)); for (const s of [-1, 1]) oval(x + s * 1.6, y - 4 - f, 1.8, 2.6, hex('#e6f6ff')); oval(x, y, 4.6, 3.2, (u, v, i) => Math.floor(i - x + 40) % 3 ? round(T, u, v) : INK); box(x + 2, y - 1, 1, 2, INK); put(x - 5, y, INK); }
+    if (name === 'Spider') { const x = 41, y = 15 + S(t * 1.1) * 6; for (let j = 0; j < y - 3; j++) put(x, j, SILVER); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const w = S(t * 6 + i) * .5; put(x + s * 4, y - 3 + i * 2 + w, T[0]); put(x + s * 5, y - 4 + i * 2 + w + (i > 1 ? 2 : 0), T[0]); } oval(x, y, 3.4, 3.4, (u, v) => round(T, u, v)); put(x - 1, y, WHITE); put(x + 1, y, WHITE); }
     if (name === 'Butterfly') { const x = 40 + S(t * 1.1) * 4, y = 9 + S(t * 1.9) * 5, f = .25 + .75 * abs(S(t * 9)); for (const s of [-1, 1]) { oval(x + s * 3.2 * f, y - 2, 3.4 * f, 3, T); oval(x + s * 2.6 * f, y + 2.4, 2.6 * f, 2.2, [T[0], T[0], T[1], T[2], T[2]]); } box(x, y - 3, 1, 7, INK); }
   }
 
   // half the width of every row, from the top down. The head is an acorn, widest at the ears just under halfway
   const HEAD = [4, 6, 7, 7, 8, 8, 8, 8, 9, 9, 9, 8, 6, 5, 4], SIDE = [4, 6, 7, 7, 8, 8, 8, 8, 8, 8, 8, 7, 6, 5, 4];
   // still: leaves blinking to whoever asks, so a loop of a few drawings runs without a jump. 'shut' is a blink
-  function render(look, a, t, d, dark, still) {
-    const L = { ...PLAIN, ...look }, P = pose(a, t), R = Math.round; P.t = t; for (const k of ['x', 'y', 'lean']) P[k] = R(P[k]); P.hy = R(P.hy * .6); P.lL = R(P.lL * .7); P.lR = R(P.lR * .7);
-    if (still) { P.see = 0; if (P.eyes === 'open' || (P.eyes === 'shut' && !/sleep|bed|drink/.test(a))) P.eyes = still === 'shut' ? 'shut' : 'open'; if (a === 'idle') P.sway = S(t * 2.3) * .8; }
+  function render(look, a, t, d, dark, still, rag) {
+    const L = { ...PLAIN, ...look }, P = pose(a, t), R = Math.round; P.t = t; if (rag) flop(rag, P); for (const k of ['x', 'y', 'lean']) P[k] = R(P[k]); P.hy = R(P.hy * .6); P.lL = R(P.lL * .7); P.lR = R(P.lR * .7);
+    if (still) { P.see = 0; if (P.eyes === 'open' || (P.eyes === 'shut' && !/sleep|bed|drink/.test(a))) P.eyes = still === 'shut' ? 'shut' : 'open'; if (a === 'idle' && !rag) P.sway = S(t * 2.3) * .8; }
     const sit = P.sit ? 3 : 0, X = 24 + P.x, F = 45 + P.y, B = F - 14 + sit, HX = X + P.lean, HY = B - 6 + P.hy;
     const sk = tone(L.skin), hr = tone(L.hairC), tp = tone(L.topC), lg = tone(L.legsC), cp = tone(L.capeC), side = d === 2, away = d > 2, f = d === 1 || side, cami = L.top === 'Cami', mark = lum(nums(L.topC)) < 140 ? WHITE : LINE, sleeve = cami ? sk : tp; main.fill(0);
     if (L.pal !== 'None') layer(() => { ox = 2; friend(L.pal, t, tone(L.palC), a === 'walk'); ox = 0; });
     const cape = () => layer(() => {
       if (L.cape === 'Wings') { const k = S(t * 3.2) * .16; for (const s of side ? [-1] : [-1, 1]) for (let i = 3; i >= 0; i--) limb(X + s * 2, B + 3, s * (2.1 - i * .34 + k * (1 - i * .15)), 15 - i * 2.4, 3.8, i % 2 ? [cp[1], cp[1], cp[1], cp[1]] : cp, 2); return; }
+      const w = S(t * 3.4) * (P.y < -1 ? 2 : 1), sides = side ? [-1] : [-1, 1];
+      if (L.cape === 'Bat wings') { for (const s of sides) ['#.........', '##......#.', '####..####', '##########', '#########.', '.########.', '.##.###.#.', '..#..#....'].forEach((r, j) => [...r].forEach((q, i) => q === '#' && put(X + s * (13 - i), B - 1 + j + w * (1 - i / 10) * 1.6, cp[i % 3 === 1 ? 1 : 2]))); return; }
+      if (L.cape === 'Butterfly wings') { for (const s of sides) { oval(X + s * 9, B + 1 + w * .5, 6 - abs(w) * .7, 5.4, (u, v) => hyp(u, v) > .62 ? cp[1] : cp[2]); oval(X + s * 7.4, B + 8.4 + w * .4, 4.4 - abs(w) * .5, 4, (u, v) => hyp(u, v) > .62 ? cp[1] : cp[2]); oval(X + s * 10, B + w * .5, 1.4, 1.4, WHITE); } return; }
+      if (L.cape === 'Shell') { oval(X + (side ? -3 : 0), B + 5.5, side ? 5.4 : 8.6, 7.6, (u, v, x, y) => away && (((x - X + 60) % 5 === 0) || ((y - B + 60) % 5 === 0)) ? cp[0] : round(cp, u, v)); return; }
+      if (L.cape === 'Backpack') { oval(X + (side ? -4.5 : 0), B + 5, side ? 4 : 6.6, 5.6, (u, v) => away && v > .25 && v < .5 ? cp[0] : round(cp, u, v), 3); return; }
+      if (L.cape === 'Jetpack') { for (const s of side ? [-1] : [-1, 1]) { const x = X + s * (side ? 4 : 4.6); box(x - 2, B, 4, 9, cp[2]); box(x + 1, B, 1, 9, cp[1]); box(x - 1, B - 1, 2, 1, RED); box(x - 1, B + 9, 2, 1, cp[0]); if (P.air) { box(x - 1, B + 10, 2, 3 + (t * 14 & 1), GOLD); put(x, B + 13 + (t * 14 & 1), RED); } } return; }
+      if (L.cape === 'Tail') { const s = side ? -1 : 1, k = P.sway * .16 + S(t * 3) * .12, e = limb(X + s * 2, B + 9, s * (1.35 + k), 8, 3, cp, 2.8); limb(e[0], e[1], s * (2.7 + k * 2), 6, 2.8, cp, 1.6); return; }
+      if (L.cape === 'Bow') { for (const s of sides) { oval(X + s * (side ? 4 : 6), B + 3, 5, 3.8, (u, v) => round(cp, u, v)); limb(X + s * 2, B + 6, s * (.5 + P.sway * .06), 8, 3, cp, 2.4); } if (away) oval(X, B + 4, 2, 2, cp[1]); return; }
       const n = P.sit ? 8 : L.cape === 'Cloak' ? 13 : 11, w0 = side ? 2.5 : 5; for (let i = 1; i < n; i++) { const w = w0 + i * (side ? .16 : .3) + (L.cape === 'Cloak' ? 1 : 0), m = X + (side ? -2 - i * .12 : 0) + P.sway * i * .09 - (side ? P.wind * i * .3 : 0); for (let x = -w; x <= w; x++) put(m + x, B + i, cp[S(x * .95 + S(i * .16 + t * 2) * .8) > -.7 ? 2 : 1]); }
     });
-    const caped = /^(Cape|Cloak|Wings)$/.test(L.cape); if (caped && !away) cape(); if (!away) layer(() => behind(L.hair, HX - (f ? 2 : 0), HY, hr, P));
+    const caped = L.cape !== 'None' && L.cape !== 'Scarf', collar = /^(Cape|Cloak)$/.test(L.cape); if (caped && !away) cape(); if (!away) layer(() => behind(L.hair, HX - (f ? 2 : 0), HY, hr, P));
     let grip = [X + 7, B + 9];
     const arm = (s, q, bend, far) => layer(() => { // shoulder, elbow, hand
-      const x = side ? X : X + s * 4.6, g = side && q < 1 ? P.swing * (far ? .8 : -.8) : s * q, e = limb(x, B + 2.6, g, 3, 2.6, sleeve[2] && [sleeve[2], sleeve[2], sleeve[2], sleeve[2]], 2.6), w = limb(e[0], e[1], g + (side && q < 1 ? .3 : s * bend), 2.6, 2.4, [sleeve[2], sleeve[2], sleeve[2], sleeve[2]], 2.2); oval(w[0] + S(g) * .4, w[1] + C(g) * .4, 1.4, 1.4, sk[2]);
+      const x = side ? X : X + s * 4.6, g = side && q < 1 ? P.swing * (far ? .8 : -.8) : s * q, SL = s > 0 || side ? [sleeve[1], sleeve[1], sleeve[2], sleeve[2]] : [sleeve[2], sleeve[2], sleeve[2], sleeve[2]], e = limb(x, B + 2.6, g, 3, 2.6, SL, 2.6), w = limb(e[0], e[1], g + (side && q < 1 ? .3 : s * bend), 2.6, 2.4, SL, 2.2); oval(w[0] + S(g) * .4, w[1] + C(g) * .4, 1.4, 1.4, sk[2]);
       if (P.claws) { const u = g + s * bend; for (let i = -1; i <= 1; i++) put(w[0] + S(u + i * .6) * 2.8, w[1] + C(u + i * .6) * 2.8, NAILS[i + 1 + (s > 0 ? 1 : 0)]); } if (s > 0 && !far) grip = w;
     });
     const up = q => q >= 1, near = d === 1 ? -1 : 1; for (const s of side ? [-1] : [-1, 1]) { const q = s < 0 ? P.aL : P.aR; if (!up(q) && !P.food && P.cup === undefined) arm(s, q, s < 0 ? P.eL : P.eR, side); }
-    const bare = L.legs !== 'Pants' && L.legs !== 'Overalls', shorts = L.legs === 'Shorts', leg = s => { // rounded at the foot, and part of the body, so no line runs across the hips
-      const n = 4 - (s < 0 ? P.lL : P.lR); for (let j = 0; j < n; j++) box(side ? X - 1 + R(P.swing * s * 2 * (j + 1) / n) : X + (s < 0 ? -4 : 2), B + 10 + j, 3, 1, bare && !(shorts && j < 1) ? sk[2] : lg[2]);
+    const bare = /^(Shorts|Skirt|Tutu|Long skirt|Socks)$/.test(L.legs), shorts = L.legs === 'Shorts' || L.legs === 'Socks', boot = hex('#4a3226'), cloth = (j, i, s) => { // one square of a leg: j down, i across, 0 to 2
+      if (bare) return shorts && j < 1 ? lg[2] : L.legs === 'Socks' && j > 1 ? (j & 1 ? WHITE : lg[2]) : sk[i > 1 ? 1 : 2]; const k = L.legs;
+      if (k === 'Cuffs' && j === 3) return lg[1]; if (k === 'Boots' && j > 1) return boot; if (k === 'Track' && i === (s < 0 ? 0 : 2)) return WHITE; if (k === 'Checks') return lg[(i + j) & 1 ? 0 : 2]; return lg[i > 1 ? 1 : 2]; }, leg = s => { // rounded at the foot, and part of the body, so no line runs across the hips
+      const n = 4 - (s < 0 ? P.lL : P.lR); for (let j = 0; j < n; j++) { const x = side ? X - 1 + R(P.swing * s * 2 * (j + 1) / n) : X + (s < 0 ? -4 : 2) + (P.held ? s : 0), w = (L.legs === 'Baggy' ? 1 : 0) + (L.legs === 'Flares' ? max(0, j - 1) : 0) + (L.legs === 'Boots' && j > 1 ? 1 : 0); for (let i = 0; i < 3 + w; i++) put(x + (s < 0 && !side ? i - w : i), B + 10 + j, cloth(j, min(2, i), s)); }
     };
-    if (P.sit) layer(() => { for (const s of side ? [1] : [-1, 1]) { const K = bare ? sk : lg; box(side ? X + 1 : X + (s < 0 ? -5 : 2), B + 8, side ? 6 : 4, 3, K[2]); } }); else if (side) layer(() => leg(-1));
+    if (P.sit) layer(() => { for (const s of side ? [1] : [-1, 1]) { const K = bare ? sk : L.legs === 'Boots' ? [boot, boot, boot] : lg; box(side ? X + 1 : X + (s < 0 ? -5 : 2), B + 8, side ? 6 : 4, 3, K[2]); } }); else if (side) layer(() => leg(-1));
     layer(() => { // body
-      const W = side ? [2, 3, 3, 3, 3, 3, 3, 3, 3] : [4, 4, 4, 4, 4, 4, 4, 4, 4], g = d === 1 ? 1 : 0, row = (j, c) => { for (let x = -W[j]; x <= W[j]; x++) put(X + x, B + 1 + j, typeof c === 'function' ? c(x) : c); };
-      if (!P.sit) { if (!side) leg(-1); leg(1); } for (let j = 0; j < 9; j++) row(j, j > 7 && !bare && L.legs === 'Pants' ? lg[2] : tp[2]); if (cami) { row(0, sk[2]); row(1, sk[2]); for (const x of side ? [0] : [-3, 3]) box(X + x, B + 1, 1, 2, tp[2]); }
+      const W = side ? [2, 3, 3, 3, 3, 3, 3, 3, 3] : [4, 4, 4, 4, 4, 4, 4, 4, 4], g = d === 1 ? 1 : 0, row = (j, c) => { for (let x = -W[j]; x <= W[j]; x++) { const q = typeof c === 'function' ? c(x) : c; put(X + x, B + 1 + j, Array.isArray(q) ? q[x >= W[j] - (side ? 0 : 1) || j < 1 ? 1 : 2] : q); } };
+      if (!P.sit) { if (!side) leg(-1); leg(1); } for (let j = 0; j < 9; j++) row(j, j > 7 && !bare ? lg : tp); if (cami) { row(0, sk); row(1, sk); for (const x of side ? [0] : [-3, 3]) box(X + x, B + 1, 1, 2, tp[2]); }
       if (L.top === 'Stripe') for (const j of [2, 4, 6]) row(j, mark); const mx = X + g; if (!away && !side) {
-        if (L.top === 'O') art(mx - 2, B + 3, ['.###.', '#...#', '#...#', '#...#', '.###.'], mark); if (L.top === 'II') { box(mx - 2, B + 3, 2, 5, mark); box(mx + 1, B + 3, 2, 5, mark); } if (L.top === 'Heart') art(mx - 2, B + 4, ['.#.#.', '#####', '.###.', '..#..'], RED); if (L.top === 'Star') art(mx - 2, B + 3, ['..#..', '#####', '.###.', '.#.#.'], mark); }
-      if (L.top === 'Overalls') { for (let j = 4; j < 9; j++) row(j, lg[2]); for (const x of side ? [0] : [-3, 3]) box(X + x, B + 1, 1, 4, lg[2]); if (!away && !side) for (const x of [-3, 3]) put(X + x, B + 5, GOLD); }
+        if (L.top === 'O') art(mx - 2, B + 3, ['.###.', '#...#', '#...#', '#...#', '.###.'], mark); if (L.top === 'II') { box(mx - 2, B + 3, 2, 5, mark); box(mx + 1, B + 3, 2, 5, mark); } if (L.top === 'Heart') art(mx - 2, B + 4, ['.#.#.', '#####', '.###.', '..#..'], RED); if (L.top === 'Star') art(mx - 2, B + 3, ['..#..', '#####', '.###.', '.#.#.'], mark);
+        if (L.top === 'Hoodie') { box(mx - 2, B + 6, 5, 2, tp[1]); for (const x of [-1, 1]) box(mx + x, B + 2, 1, 3, WHITE); } if (L.top === 'Jacket') { for (let j = 1; j < 9; j++) box(mx - 1, B + j, 3, 1, j < 2 ? sk[1] : WHITE); box(mx + 3, B + 5, 1, 1, GOLD); } if (L.top === 'Suit') { art(mx - 2, B + 1, ['wwwww', '.www.', '..w..'], WHITE); box(mx, B + 2, 1, 4, RED); for (const j of [6, 8]) put(mx, B + j, mark); } }
+      if (L.top === 'Sweater') for (let x = -W[0]; x <= W[0]; x++) { put(X + x, B + 4 + ((x + 40) & 1), mark); put(X + x, B + 7 - ((x + 40) & 1), mark); } if (L.top === 'Hoodie' && away) oval(X, B + 3, 4, 2.6, tp[1]);
+      if (L.top === 'Overalls') { for (let j = 4; j < 9; j++) row(j, lg); for (const x of side ? [0] : [-3, 3]) box(X + x, B + 1, 1, 4, lg[2]); if (!away && !side) for (const x of [-3, 3]) put(X + x, B + 5, GOLD); }
       if (L.legs === 'Skirt') for (let j = 0; j < 4; j++) { const w = (side ? 3 : 4) + j * .7; for (let x = -R(w); x <= w; x++) put(X + x, B + 8 + j, lg[(x + 40) % 3 ? 2 : 1]); }
+      if (L.legs === 'Tutu') for (let j = 0; j < 4; j++) { const w = (side ? 4 : 6) + [0, 1, 2, 1][j]; for (let x = -w; x <= w; x++) if (j < 3 || (x + 40) % 3) put(X + x, B + 8 + j, lg[(x + j + 40) % 3 ? j ? 2 : 4 : 1]); }
       if (L.legs === 'Long skirt') for (let j = 0; j < (P.sit ? 4 : 7); j++) { const w = (side ? 3 : 4) + j * .45; for (let x = -R(w); x <= w; x++) put(X + x + P.sway * j * .08, B + 7 + j, lg[(x + 40) % 4 ? 2 : 1]); }
       if (L.neck === 'Pendant' && !away) { for (const [x, y] of [[-2, 1], [2, 1], [-1, 2], [1, 2], [0, 3], [0, 4]]) put(mx + x, B + y, SILVER); }
+      const nk = tone(L.neckC), hang = [[-3, 1], [-2, 2], [-1, 3], [0, 3], [1, 3], [2, 2], [3, 1]], ring = c => { for (let x = -W[0]; x <= W[0]; x++) put(X + x, B + 1, c); }; if (away) { if (/^(Choker|Bell|Bandana|Collar)$/.test(L.neck)) ring(L.neck === 'Collar' ? WHITE : nk[2]); } else {
+        if (L.neck === 'Collar') { ring(WHITE); for (const x of [-2, 2]) box(mx + x - (x > 0 ? 1 : 0), B + 2, 2, 1, WHITE); } if (L.neck === 'Choker') { ring(nk[2]); put(mx, B + 2, GOLD); } if (L.neck === 'Bell') { ring(nk[2]); box(mx - 1, B + 2, 3, 2, GOLD); put(mx, B + 4, GOLD); put(mx, B + 3, LINE); }
+        if (L.neck === 'Beads') hang.forEach(([x, y], i) => put(mx + x, B + y, i & 1 ? WHITE : nk[2])); if (L.neck === 'Lei') hang.forEach(([x, y], i) => box(mx + x, B + y, 1, 2, [nk[2], GOLD, PINK][i % 3]));
+        if (L.neck === 'Bow tie') art(mx - 2, B + 1, ['#...#', '##.##', '#...#'].map((q, j) => j === 1 ? '#####' : q), nk[2]); if (L.neck === 'Tie') { box(mx - 1, B + 1, 3, 1, nk[1]); box(mx, B + 2, 1, 2, nk[2]); box(mx - 1, B + 4, 3, 2, nk[2]); put(mx, B + 6, nk[2]); }
+        if (L.neck === 'Bandana') for (let j = 0; j < 4; j++) for (let x = -4 + j; x <= 4 - j; x++) put(mx + x, B + 1 + j, (x + j * 3 + 40) % 4 === 1 && j ? WHITE : nk[2]); if (L.neck === 'Medal') { for (const [x, y] of [[-2, 1], [2, 1], [-1, 2], [1, 2], [0, 3]]) box(mx + x, B + y, 1, 2, nk[2]); box(mx - 1, B + 5, 3, 3, GOLD); put(mx, B + 6, WHITE); }
+        if (/^(Backpack|Jetpack)$/.test(L.cape)) for (const x of side ? [0] : [-3, 3]) box(X + x, B + 1, 1, 5, cp[2]); }
     });
-    if (!side && !P.food && P.cup === undefined) layer(() => { for (const s of [-1, 1]) if (!up(s < 0 ? P.aL : P.aR)) box(X + s * 5, B + 2, 1, 4, sleeve[2]); }, true);
+    if (!side && !P.food && P.cup === undefined) layer(() => { for (const s of [-1, 1]) if (!up(s < 0 ? P.aL : P.aR)) box(X + s * 5, B + 2, 1, 4, sleeve[s > 0 ? 1 : 2]); }, true);
     if (side && !up(P.aR) && !P.food && P.cup === undefined) arm(1, P.aR, P.eR);
-    if (caped) { if (away) cape(); else if (L.cape !== 'Wings') layer(() => { oval(X, B + 1.4, side ? 3.4 : 5, 1.4, cp[2]); put(X + (d === 1 ? 1 : 0), B + 2, GOLD); }); }
+    if (caped) { if (away) cape(); else if (collar) layer(() => { oval(X, B + 1.4, side ? 3.4 : 5, 1.4, cp[2]); put(X + (d === 1 ? 1 : 0), B + 2, GOLD); }); }
     if (L.neck === 'Turtleneck') layer(() => box(X - (side ? 3 : 4), B, side ? 6 : 9, 2, tp[2]));
-    layer(() => (d === 2 ? SIDE : HEAD).forEach((w, j) => box(HX - w, HY - 9 + j, w * 2 + 1, 1, sk[2]))); // head
+    layer(() => (d === 2 ? SIDE : HEAD).forEach((w, j) => { for (let x = -w; x <= w; x++) put(HX + x, HY - 9 + j, round(sk, (x + .5) / 9.4, (j - 6.5) / 8.6)); })); // head
     if (d < 3) layer(() => { // face: two eyes, low down
-      const skin = nums(L.skin), line = lum(skin) < 62 ? WHITE : LINE, dom = L.mask !== 'None', E = [[-4, 4], [-1, 6], [5]][d];
+      const skin = nums(L.skin), line = lum(skin) < 62 ? WHITE : LINE, dom = L.mask === 'Domino' || L.mask === 'Visor', E = [[-4, 4], [-1, 6], [5]][d];
       if (dom) { const k = tone(L.maskC), v = L.mask === 'Visor'; for (let y = v ? 1 : 0; y <= (v ? 3 : 4); y++) { const w = HEAD[y + 9]; for (let x = d === 2 ? 1 : d ? -5 : -w; x <= w; x++) if (v || (y && y < 4) || abs(abs(x - (d ? 3 : 0)) - 4) < 3) put(HX + x, HY + y, v && y === 1 && x > 1 && x < w - 1 ? k[4] : k[2]); } }
       E.forEach((x, i) => { const last = i === 1 || side, z = HX + x + (d ? min(0, P.see) : P.see), c = L.eyeC ? hex(L.eyeC) : L.mask === 'Domino' ? (lum(nums(L.maskC)) < 140 ? WHITE : LINE) : line, q = HX + x, F = P.eyes === 'happy' || (L.face === 'Happy' && P.eyes === 'open') ? 'Happy' : L.face; if (L.mask === 'Visor') return;
-        if (P.eyes === 'shut' || (F === 'Wink' && last && P.eyes === 'open')) box(q - 1, HY + 3, 3, 1, c); else if (F === 'Happy') { put(q - 1, HY + 3, c); put(q, HY + 2, c); put(q + 1, HY + 3, c); } else if (P.eyes === 'low' || F === 'Sleepy') box(z, HY + 2, 1, 2, c), put(z - 1, HY + 2, c), put(z + 1, HY + 2, c); else if (F === 'Sparkle') { box(z - (last ? 0 : 1), HY, 2, 4, c); put(z - (last ? 0 : 1), HY, lum(un(c)) > 140 ? LINE : WHITE); } else box(z, HY + 1, 1, 3, c); });
+        if (P.eyes === 'shut' || (F === 'Wink' && last && P.eyes === 'open')) box(q - 1, HY + 3, 3, 1, c); else if (F === 'Happy') { put(q - 1, HY + 3, c); put(q, HY + 2, c); put(q + 1, HY + 3, c); } else if (P.eyes === 'low' || F === 'Sleepy') box(z, HY + 2, 1, 2, c), put(z - 1, HY + 2, c), put(z + 1, HY + 2, c); else if (F === 'Sparkle') { box(z - (last ? 0 : 1), HY, 2, 4, c); put(z - (last ? 0 : 1), HY, lum(un(c)) > 140 ? LINE : WHITE); } else if (F === 'Big') box(z - (last ? 0 : 1), HY, 2, 4, c); else if (F === 'Hearts') art(q - 1, HY + 1, ['#.#', '###', '.#.'], RED); else box(z, HY + 1, 1, 3, c);
+        if (F === 'Angry' || F === 'Worried') { const o = (last ? -1 : 1) * (F === 'Angry' ? 1 : -1); for (const k of [-1, 0, 1]) put(q + k, HY - 1 + k * o * .6, c); } if (F === 'Blush') box(q + (last ? 1 : -2), HY + 4, 2, 1, PINK); if (F === 'Freckles') { put(q - 1, HY + 4, sk[0]); put(q + 1, HY + 5, sk[0]); } if (F === 'Tear' && last) { const y = (t * .7 % 1) * 2; put(q + 1, HY + 4 + y, hex('#4db5f0')); put(q + 1, HY + 3 + y, hex('#a6dcff')); }
+        const gk = tone(L.maskC), rim = (fill, cut) => { for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) { const e = !i || !j || i > 3 || j > 3; if (cut && e && (i === 0 || i === 4) && (j === 0 || j === 4)) continue; if (e) put(q - 2 + i, HY + j, gk[2]); else if (fill) put(q - 2 + i, HY + j, i === 1 && j === 1 ? WHITE : fill); } }, one = side || last;
+        const shades = (rows, c = gk[2]) => { art(q - 2, HY, rows, c); put(q - 1, HY + 1, gk[4]); }, join = () => { if (!one) for (let x = 3; x < (d === 1 ? 5 : 6); x++) put(q + x, HY + 1, gk[2]); };
+        if (L.mask === 'Glasses') { rim(); join(); } if (L.mask === 'Round') { rim(0, 1); join(); } if (L.mask === 'Shades') { shades(['#####', '#####', '#####', '.###.']); join(); } if (L.mask === 'Heart shades') { shades(['##.##', '#####', '#####', '.###.', '..#..']); join(); } if (L.mask === 'Star shades') { shades(['..#..', '#####', '#####', '.###.', '##.##']); join(); }
+        if (L.mask === 'Goggles') { if (!i) for (let x = -HEAD[11]; x <= HEAD[11]; x++) box(HX + x, HY + 1, 1, 2, gk[1]); rim(hex('#9fe3ff'), 1); } if (L.mask === '3D') { for (let j = 0; j < 4; j++) for (let k = 0; k < 5; k++) put(q - 2 + k, HY + j, !k || k > 3 || !j || j > 2 ? WHITE : hex(last && !side ? '#19c8ff' : '#ff3048')); if (!one) for (let x = 3; x < 6; x++) put(q + x, HY, WHITE); }
+        if (L.mask === 'Monocle' && one) { rim(0, 1); for (let j = 5; j < 8; j++) put(q + 2, HY + j, GOLD); } if (L.mask === 'Eyepatch' && one) { box(q - 1, HY, 4, 4, gk[2]); put(q, HY + 4, gk[2]); put(q + 1, HY + 4, gk[2]); for (let x = -9; x < 9; x++) if (HX + x < q) put(HX + x, HY - 1 - (q - HX - x) * .3, gk[2]); } });
       const m = HX + [0, 3, 7][d]; if (P.mouth === 'open' && (P.food || a === 'eat')) { box(m - 1, HY + 3, 3, 3, LINE); put(m, HY + 5, RED); } else if (P.mouth === 'chew') box(m - (t * 8 & 1), HY + 5, 2, 1, line);
     }, true);
     layer(() => hair(L.hair, HX, HY, d, hr, P), false, true); if (L.hat !== 'None') layer(() => hat(L.hat, HX, HY, d, tone(L.hatC), P));
-    if (L.cape === 'Scarf') layer(() => { limb(X - 3, B + 1, -.12 - P.sway * .06, 8, 3, q => q > .85 ? cp[1] : cp[2], 3); oval(X, B + .6, side ? 4 : 5.4, 1.8, cp[2]); });
+    if (L.cape === 'Scarf') layer(() => { limb(X - 3, B + 1, -.12 - P.sway * .06, 7, 2.4, q => q > .85 ? cp[1] : cp[2], 3); oval(X, B + .4, side ? 4 : 5.4, 1.3, cp[2]); });
     if (up(P.aL) && !side) arm(-1, P.aL, P.eL); if (up(P.aR)) arm(1, P.aR, P.eR);
-    const [x, z] = grip, hold = P.brush ? 'Brush' : P.free || P.claws || away ? 'None' : L.prop, dk = tone('#4a4a5c'), wd = tone('#b07a42');
+    const [x, z] = grip, hold = P.brush ? 'Brush' : P.free || P.claws || away ? 'None' : L.prop, dk = tone('#4a4a5c'), wd = tone('#b07a42'), pc = tone(L.propC);
     if (P.food || P.cup !== undefined) { // held in both hands, up to the face for every bite
       const y = B + 3 - P.lift * 2, m = X + [0, 3, 4][min(2, d)]; layer(() => { if (P.food) FOOD[P.food][P.bite].forEach((r, j) => [...r].forEach((q, i) => q !== '.' && put(m - 2 + i, y + j - 1, SNACK[q]))); else for (let j = 0; j < 6; j++) box(m - 2, y + j - 1, 5, 1, j >= 6 - P.cup - 1 ? hex('#4db5f0') : hex('#e6f6ff')); });
       layer(() => { for (const s of [-1, 1]) { box(m + s * 4 - 1, y + 2, 2, 2, sk[2]); limb(X + s * 4.6, B + 3, s * -.1, max(0, y + 1 - B), 2, [sleeve[2], sleeve[2], sleeve[2], sleeve[2]]); } });
@@ -173,30 +242,37 @@ const Sprite = (() => {
     if (hold !== 'None') layer(() => {
       if (hold === 'Brush') { limb(x, z + 2, 2.9, 9, 1.2, wd); limb(x + 2.4, z - 7, 2.9, 3, 2.4, cp, 1); } if (hold === 'Pan') { limb(x, z, 1.4, 4, 1.4, dk); oval(x + 7, z + .5, 3.6, 1.6, dk); oval(x + 7, z - .5, 2, 1, WHITE); put(x + 7, z - 1, GOLD); }
       if (hold === 'Mic') { limb(x, z + 1, 2.9, 4, 1.6, dk); oval(x + 1, z - 4, 1.8, 1.8, tone('#b6bcca')); } if (hold === 'Camera') { box(x - 2, z - 3, 7, 5, dk[2]); oval(x + 1.5, z - .5, 1.5, 1.5, tone('#7fb7e0')); box(x, z - 4, 2, 1, dk[2]); }
-      if (hold === 'Balloon') { const s = S(t * 1.6) * 1.2; for (let i = 0; i < 14; i++) put(x + 1 + s * i / 14, z - i, SILVER); oval(x + 1 + s, z - 18, 4, 5, hex('#e2475f')); put(x - 1 + s, z - 20, WHITE); }
+      if (hold === 'Flower') { limb(x, z + 2, 2.95, 8, 1, hex('#2f9e44')); for (let k = 0; k < 5; k++) oval(x + 1.5 + S(k * 1.257) * 2.2, z - 7 - C(k * 1.257) * 2.2, 1.5, 1.5, pc[2]); oval(x + 1.5, z - 7, 1.1, 1.1, GOLD); }
+      if (hold === 'Wand') { limb(x, z + 2, 2.8, 8, 1.2, wd); art(x + 1, z - 10, ['..#..', '#####', '.###.', '.#.#.'], GOLD); if ((t * 3 & 3) === 0) put(x + 7, z - 11, WHITE); } if (hold === 'Lollipop') { limb(x, z + 3, 3, 7, 1, WHITE); oval(x + 1, z - 7, 4, 4, (u, v) => (Math.atan2(u, v) * 1.3 + hyp(u, v) * 4 + 20) % 2 < 1 ? pc[2] : WHITE, 2); }
+      if (hold === 'Umbrella') { limb(x, z + 3, Math.PI, 20, 1, wd); for (let j = 0; j < 6; j++) { const w = [3, 6, 8, 9, 10, 10][j]; for (let i = -w; i <= w; i++) if (j < 5 || (i + 40) % 5 > 1) put(x + i, z - 21 + j, (i + 60) % 10 < 5 ? pc[2] : WHITE); } } if (hold === 'Lantern') { limb(x, z, .0, 3, 1, dk); box(x - 2, z + 3, 5, 1, dk[2]); box(x - 2, z + 4, 5, 4, (t * 6 & 3) ? GOLD : hex('#ffe49a')); box(x - 2, z + 8, 5, 1, dk[2]); }
+      if (hold === 'Boombox') { box(x - 3, z - 1, 11, 6, pc[2]); box(x - 3, z + 4, 11, 1, pc[1]); box(x - 1, z - 3, 7, 1, dk[2]); const k = (t * 5 & 1) ? 1.9 : 1.5; for (const q of [-.5, 5.5]) { oval(x + q, z + 1.6, k, k, LINE); put(x + q, z + 1.6, WHITE); } }
+      if (hold === 'Balloon') { const s = S(t * 1.6) * 1.2; for (let i = 0; i < 14; i++) put(x + 1 + s * i / 14, z - i, SILVER); oval(x + 1 + s, z - 18, 4, 5, (u, v) => round(pc, u, v)); put(x - 1 + s, z - 20, WHITE); }
     });
     if (P.lute) layer(() => { const g = tone('#d98a2b'); oval(X - 2, B + 7, 4, 3, g[2]); put(X - 2, B + 7, LINE); limb(X + 1, B + 6, 1.95, 9, 1.4, dk); });
     if (P.book) layer(() => { for (const s of [-1, 1]) for (let i = 0; i < 6; i++) box(X + s * i - (s < 0 ? 1 : 0), B + 3, 1, 5, i === 5 ? hex('#7a4a2a') : i ? WHITE : SILVER); });
     const drift = (n, c, rows, sp = .35) => layer(() => { for (let i = 0; i < n; i++) { const u = (t * sp + i / n) % 1; art(X - 2 + (i % 2 ? 14 : -15) + S(i * 3 + t * 2) * 2, 24 - u * 22, rows, Array.isArray(c) ? c[i % c.length] : c); } }, true);
     if (P.heart) drift(4, [RED, PINK], ['.#.#.', '#####', '#####', '.###.', '..#..'], .45); if (P.note) drift(3, [hex('#5b7fd1'), hex('#d98a2b')], ['..##', '..##', '..#.', '###.', '###.']); if (P.dab) drift(4, ['#dc3a30', '#f0b429', '#2f8f5b', '#2266d6'].map(hex), ['.#.', '###', '.#.']); if (P.steam) drift(3, SILVER, ['..#', '.#.', '.#.', '#..', '.#.']); if (P.star) drift(3, GOLD, ['..#..', '..#..', '#####', '..#..', '..#..'], .2);
     if (P.drip) layer(() => { limb(x, z, 1.3, 3, 3, tone('#6f8fc8')); for (let i = 0; i < 4; i++) { const u = (t * .9 + i / 4) % 1; put(x + 5 + (i % 3), z + 1 + u * 10, hex('#78c4f0')); } });
+    bendIt(P, 45);
     // one line around the whole of it: black, or white when the ground behind is black
     lay.set(main); const rim = dark ? WHITE : LINE; for (let i = 0; i < N * N; i++) if (!lay[i]) { const q = i % N; if ((q && lay[i - 1]) || (q < N - 1 && lay[i + 1]) || lay[i - N] || lay[i + N]) main[i] = rim; }
     if (P.z && a !== 'bed') for (let i = 0; i < 2; i++) { const u = (t * .28 + i / 2) % 1; ['####', '..#.', '.#..', '####'].forEach((r, j) => [...r].forEach((q, k) => { const x = R(X + 11 + i * 3 + k), y = R(16 - u * 12 + j); if (q === '#' && y >= 0 && x < N) main[y * N + x] = rim; })); }
   }
   // the picture of a DIITO as plain numbers. Every call hands back its own, so one DIITO can never show up in another one's place
-  function data(look, anim = 'idle', t = 1, dir = 0, dark, still) {
-    const flip = dir > 4, im = new ImageData(N, N), out = new Uint32Array(im.data.buffer); render(look, anim, still ? t : Math.floor(t * 24) / 24, flip ? 8 - dir : dir, dark, still);
+  function data(look, anim = 'idle', t = 1, dir = 0, dark, still, rag) {
+    const flip = dir > 4, im = new ImageData(N, N), out = new Uint32Array(im.data.buffer); render(look, anim, still ? t : Math.floor(t * 24) / 24, flip ? 8 - dir : dir, dark, still, rag);
     if (flip) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) out[y * N + x] = main[y * N + N - 1 - x]; else out.set(main); return im;
   }
   // the same on a canvas of its own. Some phones draw late, so a canvas that is used again too soon would show the wrong DIITO
   function draw(...a) { const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').putImageData(data(...a), 0, 0); return c; }
-  // one snack, as a picture for a button
-  const bits = {}; const snack = k => bits[k] ??= (() => { const r = FOOD[k][0], c = document.createElement('canvas'), x = c.getContext('2d'), im = x.createImageData(9, 9), o = new Uint32Array(im.data.buffer), a = 1, on = (i, j) => r[j - a] && r[j - a][i - a - 1] && r[j - a][i - a - 1] !== '.'; c.width = c.height = 9; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) if (on(i, j)) o[j * 9 + i] = SNACK[r[j - a][i - a - 1]]; else if (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1)) o[j * 9 + i] = LINE; x.putImageData(im, 0, 0); return c.toDataURL(); })();
+  // one choice in the wardrobe, as a picture of this DIITO wearing it. head: only the head, close up
+  const seen = new Map(); function thumb(look, head, dark) { const k = JSON.stringify([look, head, dark]); if (seen.has(k)) return seen.get(k); if (seen.size > 160) seen.clear(); const c = document.createElement('canvas'), n = head ? 30 : 44; c.width = c.height = n; c.getContext('2d').drawImage(draw(look, 'idle', 1.6, 0, dark, 'on'), head ? -9 : -2, head ? -5 : -4); const u = c.toDataURL(); seen.set(k, u); return u; }
+  // one snack, as a picture for a button, whole or after some bites
+  const bits = {}; const snack = (k, n = 0) => bits[k + n] ??= (() => { const r = FOOD[k][Math.min(n, FOOD[k].length - 1)], c = document.createElement('canvas'), x = c.getContext('2d'), im = x.createImageData(9, 9), o = new Uint32Array(im.data.buffer), a = 1, on = (i, j) => r[j - a] && r[j - a][i - a - 1] && r[j - a][i - a - 1] !== '.'; c.width = c.height = 9; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) if (on(i, j)) o[j * 9 + i] = SNACK[r[j - a][i - a - 1]]; else if (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1)) o[j * 9 + i] = LINE; x.putImageData(im, 0, 0); return c.toDataURL(); })();
   const shots = {};
   function portrait(look) {
     const k = JSON.stringify(look); if (shots[k]) return shots[k]; const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, 200, 200);
     x.drawImage(draw({ ...look, pal: 'None' }, 'idle', 1.6), 9, 9, 30, 30, 0, 0, 200, 200); return shots[k] = c.toDataURL();
   }
-  return { PARTS, LOCKS, PLAIN, data, draw, snack, portrait, N, look(v) { gaze = v; } };
+  return { PARTS, LOCKS, PLAIN, FOODS: Object.keys(FOOD), data, draw, thumb, snack, portrait, N, look(v) { gaze = v; } };
 })();
