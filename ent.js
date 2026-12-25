@@ -1,4 +1,4 @@
-/* ENTROPIIA: a white sphere where every DIITO in the app lives. It grows as more people join. You go in as one of your identities, walk around it and use
+/* ENTROPIIA: a white sphere that grows as DIITO does. Each person has one identity in here at a time. You walk around as yours and use
    that identity's magic on the others. People who are there right now move by themselves; everybody else's DIITO just wanders until they come back.
    Nothing that happens here is saved. Places on the sphere are arrows of length 1 from its middle, and one unit is as wide as a DIITO is thick. */
 const Ent = (() => {
@@ -19,7 +19,7 @@ const Ent = (() => {
   function crowd() {
     const L = api.people(), ids = new Set(L.map(a => a.id)); for (const k of [...list.keys()]) if (!ids.has(k)) list.delete(k);
     for (const a of L) { const d = list.get(a.id); if (d) { d.a = a; continue; } list.set(a.id, { id: a.id, a, p: home(a.id), to: null, dir: 0, live: 0, idle: performance.now() + rnd() * 5000, fx: null, act: '', until: 0, say: '', sayTo: 0, tick: seedOf(a.id) % 97 / 10 }); }
-    const r = size(L.length); if (abs(r - R) > .01) { R = r; const n = round(R * R * 5); dots = Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + .5) / n, q = sqrt(1 - y * y), t = i * 2.39996; return [q * cos(t), y, q * sin(t)]; }); ball = null; }
+    const r = size(api.total()); if (abs(r - R) > .01) { R = r; const n = round(R * R * 5); dots = Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + .5) / n, q = sqrt(1 - y * y), t = i * 2.39996; return [q * cos(t), y, q * sin(t)]; }); ball = null; }
   }
   const here = (d, ms = performance.now()) => d.id === me || (d.live && ms - d.live < 50000), count = () => [...list.values()].filter(d => here(d)).length;
   const speak = (d, w) => { d.say = w; d.sayTo = performance.now() + 2200; };
@@ -59,7 +59,7 @@ const Ent = (() => {
   let toldAt = 0; function tell() { const d = list.get(me); if (!d) return; toldAt = performance.now(); send({ t: 'at', p: r3(d.p), to: d.to ? r3(d.to) : null }); }
   const place = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite) && abs(hypot(...v) - 1) < .05 ? unit(v) : null;
   function heard(m) { // whatever arrives was written on somebody else's phone, so only what makes sense gets through
-    if (!on || !m || typeof m !== 'object' || typeof m.id !== 'string' || m.id === me) return; const d = list.get(m.id), ms = performance.now(); if (!d || api.own(m.id)) return;
+    if (!on || !m || typeof m !== 'object' || typeof m.id !== 'string' || m.id === me) return; const ms = performance.now(); if (api.own(m.id)) return; if (!list.has(m.id) && (m.t === 'hi' || m.t === 'at') && api.swap(m.id)) { crowd(); api.count(); } const d = list.get(m.id); if (!d) return;
     const q = seenAt[m.id] ??= { n: 0, at: ms }; if (ms - q.at > 5000) { q.n = 0; q.at = ms; } if (++q.n > 40) return; const was = here(d, ms);
     if (m.t === 'bye') { d.live = 0; api.count(); return; } d.live = ms; if (!was) { d.to = null; d.fx = null; api.count(); }
     if (m.t === 'hi') { const p = place(m.p); if (p) d.p = p; setTimeout(tell, 100 + rnd() * 900); }
@@ -85,14 +85,14 @@ const Ent = (() => {
 
   /* ---------- the picture ---------- */
   const TILT = .72, shotsOf = new Map(); // drawings of a DIITO are kept, eight to a second, so a crowd stays quick
-  const BIG = 3, keys2 = new WeakMap(), sig = l => { let k = keys2.get(l); if (!k) keys2.set(l, k = JSON.stringify(l)); return k; }; // drawn three times as big and then shrunk to fit, so a DIITO that leans or moves by less than a square stays steady
+  const BIG = 5, TALL = 1.36, keys2 = new WeakMap(), sig = l => { let k = keys2.get(l); if (!k) keys2.set(l, k = JSON.stringify(l)); return k; }; // drawn five times as big and then shrunk to fit, so a DIITO that leans or moves by less than a square stays steady
   const LOOP = { idle: [2 * PI / 2.3, 8], low: [2 * PI / 2.3, 8], glad: [2 * PI / 1.7, 16], dream: [2 * PI / 2.3, 8], walk: [2 * PI / 9, 8], wave: [2 * PI / 9, 8], claws: [2 * PI / 8, 8], danceA: [2 * PI / 6.5, 12], jump: [PI / 5, 8] }; // how long each move takes to come back around, and in how many drawings
   const dye = (a, c, k) => { const v = /^#/.test(c) ? parseInt(c.slice(1), 16) : 0x9a9aa6, R = v >> 16, G = v >> 8 & 255, B = v & 255; for (let i = 0; i < a.length; i++) if (a[i] >>> 24) { const q = a[i]; a[i] = (0xff000000 | mix(q >> 16 & 255, B, k) << 16 | mix(q >> 8 & 255, G, k) << 8 | mix(q & 255, R, k)) >>> 0; } };
   function body(d, look, anim, dir, t, tint) {
     const l = LOOP[anim], n = l && (list.size > 24 ? l[1] / 2 : l[1]), f = l ? floor(((t / l[0]) % 1 + 1) % 1 * n) : floor(t * 10) % 600, at = l ? f / n * l[0] + (anim === 'glad' ? 2 * l[0] : 0) : f / 10, lid = (performance.now() / 1000 + d.tick) % 4.3 < .14 ? 'shut' : 'on', k = anim + dir + '|' + f + '|' + lid + '|' + sig(look) + (tint ? '|' + tint : ''); let c = shotsOf.get(k);
     if (!c) { // every drawing gets a canvas of its own that is never drawn on again
       const src = new Uint32Array(Sprite.data(look, anim, at, dir, false, lid).data.buffer), M = N * BIG, im = new ImageData(M, M), out = new Uint32Array(im.data.buffer); if (tint) dye(src, ...tint); for (let y = 0; y < M; y++) for (let q = 0; q < M; q++) out[y * M + q] = src[floor(y / BIG) * N + floor(q / BIG)];
-      c = document.createElement('canvas'); c.width = c.height = M; c.getContext('2d').putImageData(im, 0, 0); shotsOf.set(k, c); if (shotsOf.size > 260) shotsOf.delete(shotsOf.keys().next().value);
+      c = document.createElement('canvas'); c.width = c.height = M; c.getContext('2d').putImageData(im, 0, 0); shotsOf.set(k, c); if (shotsOf.size > 170) shotsOf.delete(shotsOf.keys().next().value);
     } else { shotsOf.delete(k); shotsOf.set(k, c); } return c; }
   let axes; const see = p => { const [r, U, D] = axes; return [dot(p, r), dot(p, U), dot(p, D)]; };
   function sphere() { // white, with a little shade made of single squares
@@ -137,7 +137,7 @@ const Ent = (() => {
     if (!ghost) { x.fillStyle = d.id === me ? 'rgb(0 0 0/.42)' : 'rgb(0 0 0/.2)'; x.beginPath(); x.ellipse(X, Y, 11, 4.5, 0, 0, 7); x.fill(); }
     if (f && f.k === 'warp' || f && f.k === 'launch' && u < .3) { x.fillStyle = '#000'; x.beginPath(); x.ellipse(X, Y, 20 * back(u), 9 * back(u), 0, 0, 7); x.fill(); x.fillStyle = hue === '#8a8a96' ? '#3a3a55' : hue; x.beginPath(); x.ellipse(X, Y, 14 * back(u), 6 * back(u), 0, 0, 7); x.fill(); }
     x.save(); x.translate(X, Y); x.rotate(lean); x.scale(big, big); if (f && f.k === 'flip') { box2('#7a5a34', -16, -66, 32, 3); box2('#7a5a34', -1, -64, 2, 8); } x.translate(F.x || 0, -(F.y || 0));
-    const one = (a, k2 = 1) => { x.save(); x.translate(a, 0); if (F.rot || F.sway) { x.translate(0, -22 * (f.k === 'flip' ? 0 : 1)); x.rotate((F.rot || 0) + (F.sway || 0)); x.translate(0, 22 * (f.k === 'flip' ? 0 : 1)); } x.scale(F.sx ?? 1, F.sy ?? 1); x.globalAlpha = (F.alpha ?? 1) * k2; if (F.bones) bones(); else { const c = body(d, look, anim, d.dir, F.fast ? T * 1.8 : T, F.tint && [F.tint[0] || (f.k === 'ink' ? '#101014' : m.two === 'chrome' ? '#b9b9c4' : hue), F.tint[1]]); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, -N / 2, -N + 3, N, N); x.imageSmoothingEnabled = false; } x.globalAlpha = 1; x.restore(); };
+    const one = (a, k2 = 1) => { x.save(); x.translate(a, 0); if (F.rot || F.sway) { x.translate(0, -22 * (f.k === 'flip' ? 0 : 1)); x.rotate((F.rot || 0) + (F.sway || 0)); x.translate(0, 22 * (f.k === 'flip' ? 0 : 1)); } x.scale(F.sx ?? 1, F.sy ?? 1); x.globalAlpha = (F.alpha ?? 1) * k2; if (F.bones) bones(); else { const c = body(d, look, anim, d.dir, F.fast ? T * 1.8 : T, F.tint && [F.tint[0] || (f.k === 'ink' ? '#101014' : m.two === 'chrome' ? '#b9b9c4' : hue), F.tint[1]]); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, -N / 2 * TALL, (3 - N) * TALL, N * TALL, N * TALL); x.imageSmoothingEnabled = false; } x.globalAlpha = 1; x.restore(); };
     if (F.copies) { const s = 25 * back(u); one(-s); one(s); } one(0); if (f) over(d, m, f.k, u, t); x.restore();
     d.at = [X, Y, lean, big, F.y || 0];
   }
@@ -205,11 +205,15 @@ const Ent = (() => {
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', moved); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); does(d, 'wave', 1500); if (api.net) api.net.open(heard, hello); requestAnimationFrame(frame);
   }
   function leave() { if (!on) return; send({ t: 'bye' }); on = false; if (api.net) api.net.close(); for (const d of list.values()) d.live = 0; }
-  // the little sphere on Explore, with a few of the people who live there
-  function peek(c, people) {
-    const s = 3, w = round(c.clientWidth / 1.5), h = round(c.clientHeight / 1.5); if (!w || !h) return; c.width = w; c.height = h; const q = c.getContext('2d'), r = w * .62, X = w / 2, Y = h * .5 + r; q.fillStyle = '#000'; q.beginPath(); q.arc(X, Y, r + 1.5, 0, 7); q.fill(); q.fillStyle = '#fff'; q.beginPath(); q.arc(X, Y, r, 0, 7); q.fill();
-    q.fillStyle = '#c4c4cc'; for (let i = 0; i < 90; i++) { const a = i * 2.4, e = sqrt(i / 90) * r * .97; q.fillRect(round(X + cos(a) * e), round(Y + sin(a) * e), 1.5, 1.5); } const L = people.slice(0, 7), n = L.length; q.imageSmoothingEnabled = false;
-    L.forEach((p, i) => { const a = (i - (n - 1) / 2) * min(.3, 1.15 / n); q.save(); q.translate(X + sin(a) * r, Y - cos(a) * r); q.rotate(a); q.drawImage(Sprite.draw(p.look, i % 3 === 1 ? 'wave' : 'idle', 1 + i * .37, 0, false), -N / 2, -N + 3); q.restore(); });
+  // the sphere on Explore: nobody on it, just a light that moves over it very slowly
+  function peek(c) {
+    const n = 132, r = 52, q = c.getContext('2d'), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; c.width = c.height = n; let was = 0;
+    const paint = ms => {
+      if (!c.isConnected) return; if (!still) requestAnimationFrame(paint); if (document.hidden || !c.offsetParent || (was && ms - was < 90)) return; was = ms || 1;
+      const t = ms / 1000, im = q.createImageData(n, n), o = new Uint32Array(im.data.buffer), a = still ? .5 : t * .35, lx = sin(a) * .62, ly = -.62 + sin(a * .7) * .12, lz = .5, glow = 7 + 3 * sin(t * .9);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const u = (i - n / 2 + .5) / r, v = (j - n / 2 + .5) / r, d = u * u + v * v, k = (B[j % 4 * 4 + i % 4] + .5) / 16; if (d < 1) { const l = u * lx + v * ly + sqrt(1 - d) * lz; if (l * 1.6 + .52 > k) o[j * n + i] = 0xffffffff; } else { const e = 1 - (sqrt(d) - 1) * r / glow; if (e * .42 > k) o[j * n + i] = 0xffffffff; } }
+      q.putImageData(im, 0, 0);
+    }; paint(performance.now());
   }
   return { enter, leave, cast, act, crowd: () => { if (on) crowd(); }, count, peek, get on() { return on; }, get me() { return me; }, debug: { list, hit: (id, n, dice = 5) => hit(list.get(id), Magic.ALL[n], mine(), dice), fly: (id, n) => fly(mine(), list.get(id), Magic.ALL[n], 7), size, heard, FX, get R() { return R; }, aim: id => { aim = id; }, cam } };
 })();

@@ -20,9 +20,8 @@ const I = {
   up: icon('............|.....##.....|....####....|...######...|..########..|.....##.....|.....##.....|.....##.....|.....##.....|.....##.....|.....##.....|............'),
   back: icon('............|......##....|.....##.....|....##......|...##.......|..##........|..##........|...##.......|....##......|.....##.....|......##....|............'),
   food: icon('......##....|.....##.....|.....#......|..###.####..|.#...#....#.|#..........#|#..........#|#..........#|#..........#|.#........#.|..#..##..#..|...##..##...'),
-  clean: icon('.....##.....|.....##.....|....#..#....|....#..#....|...#....#...|..#......#..|..#......#..|.#........#.|.#........#.|.#........#.|..#......#..|...######...'),
+  drink: icon('.....##.....|.....##.....|....#..#....|....#..#....|...#....#...|..#......#..|..#......#..|.#........#.|.#........#.|.#........#.|..#......#..|...######...'),
   rest: icon('....###.....|..##.#......|.#..#.......|.#..#.......|#...#.......|#...#.......|#....#......|#.....##...#|.#......###.|.#........#.|..##....##..|....####....'),
-  joy: icon('...########.|...########.|...#......#.|...#......#.|...#......#.|...#......#.|...#......#.|.###....###.|####...####.|####...####.|.##.....##..|............'),
 };
 $('#nav [data-go=explore]').innerHTML = I.find; $('[data-act=compose]').innerHTML = I.plus;
 $('#nav [data-go=wiib]').textContent = 'W'; $('#nav [data-go=ideas]').textContent = 'M'; // the same letters as 1D to 4D
@@ -57,8 +56,8 @@ const MOZ = { id: 'moz', letters: ['MU', 'OMICRON', 'ZETA'], nick: '', hex: '#80
 const LOOK_O = { ...Sprite.PLAIN, skin: '#9c9c9c', face: 'Serious', hair: 'Fringe', hairC: '#141416', top: 'O', topC: '#121216', neck: 'Turtleneck', legsC: '#121216' }, LOOK_II = { ...Sprite.PLAIN, skin: '#c6c6c6', face: 'Grin', hair: 'Curl', hairC: '#141416', top: 'II', topC: '#ffffff', neck: 'Turtleneck', legsC: '#ffffff' };
 const LOOK_WIIM = { ...Sprite.PLAIN, skin: '#8f5a38', hair: 'Locs', hairC: '#1a171c', face: 'Pout', top: 'Cami', topC: '#8436ae', neck: 'Pendant', legs: 'Long skirt', legsC: '#8436ae' };
 const firstLook = hex => ({ ...Sprite.PLAIN, topC: hex.toLowerCase() });
-const newPet = () => ({ food: 62, clean: 78, rest: 70, joy: 55, at: Date.now(), points: 0, streak: 0, day: '' });
-const newRoom = () => ({ wall: '', floor: '', v: 2, items: Room.START() });
+const newPet = () => ({ food: 62, drink: 55, rest: 70, at: Date.now(), points: 0, streak: 0, day: '' });
+const newRoom = () => ({ wall: '', floor: '', v: 3, items: Room.START() });
 const acct = (id, name, hex, look, x = {}) => ({ id, name, tag: '', hex, bio: '', forms: [], look, face: '', pet: newPet(), room: newRoom(), frat: null, strikes: 0, banned: false, likes: {}, saves: {}, follows: {}, taste: {}, ...x });
 const HERO_O = { num: 0, face: 'img/mozow-o.jpg', tag: 'O', forms: ['Photography', 'Comedy', 'Cooking'], bio: 'Minimize pain.', frat: { id: 'moz', br: '' } }, HERO_II = { num: 2, face: 'img/mozow-ii.jpg', tag: 'II', forms: ['Painting', 'Drawing', 'Animation'], bio: 'Maximize pleasure.', frat: { id: 'moz', br: '' } };
 SAMPLES.push({ ...acct('black', 'MOZOW', '#000000', LOOK_O, HERO_O), sample: true }, { ...acct('white', 'MOZOW', '#FFFFFF', LOOK_II, HERO_II), sample: true });
@@ -71,7 +70,7 @@ const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, str =
 // saved data can be older than the app, or written by somebody else, so every hero is put into shape first
 function norm(a, mine) {
   a = obj(a); const lv = obj(a.look).v || 1, old = lv < 4, plain = lv < 5, b = { ...acct(str(a.id, 40), str(a.name, 14), '#777777', Sprite.PLAIN), ...a }; b.name = str(a.name, 14); b.num = Magic.ok(a.num) ? a.num : null; /* null: joined before the magic, so the closest one stands in until they choose */ const M = Magic.of(a); b.tag = M.num; b.hex = M.hex; b.bio = str(a.bio, 120); b.face = str(a.face, 9e5); b.forms = (Array.isArray(a.forms) ? a.forms : []).slice(0, 20).map(f => str(f, 20));
-  for (const k of ['likes', 'saves', 'follows', 'taste']) b[k] = obj(a[k]); b.pet = { ...newPet(), ...obj(a.pet) }; b.me = { likes: (Array.isArray(obj(a.me).likes) ? a.me.likes : []).filter(k => LIKES[k]).slice(0, 3), owl: !!obj(a.me).owl }; b.frat = a.frat && a.frat.id ? { id: str(a.frat.id, 40), br: str(a.frat.br, 20) } : null;
+  for (const k of ['likes', 'saves', 'follows', 'taste']) b[k] = obj(a[k]); { const P = obj(a.pet), n = (v, d) => Number.isFinite(+v) && v !== null && v !== '' ? +v : d, N = newPet(); b.pet = { food: n(P.food, N.food), drink: n(P.drink, n(P.clean, N.drink)), rest: n(P.rest, N.rest), at: n(P.at, N.at), points: Math.max(0, Math.round(n(P.points, 0))), streak: n(P.streak, 0), day: str(P.day, 12) }; } b.me = { likes: (Array.isArray(obj(a.me).likes) ? a.me.likes : []).filter(k => LIKES[k]).slice(0, 3), owl: !!obj(a.me).owl }; b.frat = a.frat && a.frat.id ? { id: str(a.frat.id, 40), br: str(a.frat.br, 20) } : null;
   if (old) { const L = obj(a.look), P = Sprite.PARTS, one = (k, v, d) => P[k].includes(v) ? v : d; b.look = { ...Sprite.PLAIN, topC: hexOk(L.bodyC || L.suitC || L.topC || '#ffffff').toLowerCase(), top: one('top', L.mark || L.emblem, 'Plain'), cape: one('cape', L.cape, 'None'), capeC: hexOk(L.capeC || '#1c1a22'), mask: one('mask', L.mask, 'None'), maskC: hexOk(L.maskC || '#1c1a22'), prop: one('prop', L.prop, 'None') };
   }
   else { b.look = { ...Sprite.PLAIN }; for (const k in Sprite.PLAIN) if (a.look[k] !== undefined) b.look[k] = k === 'eyeC' ? (/^#[0-9a-f]{6}$/i.test(a.look[k]) ? a.look[k] : '') : /C$|^skin$/.test(k) ? hexOk(a.look[k]) : k === 'v' || Sprite.PARTS[k].includes(a.look[k]) ? a.look[k] : b.look[k]; }
@@ -79,8 +78,9 @@ function norm(a, mine) {
   // MOZOW's own pictures, and characters drawn to match them, replace whatever was there before version 6
   if (mine && !cloud && lv < 6 && a.name === 'MOZOW') { const O = a.id === 'black', H = O ? HERO_O : HERO_II; if (O || a.id === 'white') { b.look = { ...(O ? LOOK_O : LOOK_II) }; b.face = H.face; if (!a.tag) Object.assign(b, H); } }
   // rooms saved before the cube had one long back wall: first rooms start again, furnished ones move onto the two walls
-  const R = obj(a.room), lim = v => Math.max(-2.3, Math.min(2.3, +v || 0)), list = Array.isArray(R.items) ? R.items.filter(i => i && Room.KINDS[i.k]).slice(0, 24) : null, first = list && R.v !== 2 && list.map(i => i.k).join() === 'window,bed,tub,easel,plant,rug,poster';
-  b.room = !list || first ? { ...newRoom(), wall: R.wall ? hexOk(R.wall) : '', floor: R.floor ? hexOk(R.floor) : '' } : { wall: R.wall ? hexOk(R.wall) : '', floor: R.floor ? hexOk(R.floor) : '', v: 2, items: list.map(i => { const o = { k: i.k, x: +i.x || 0, z: +i.z || 0, r: Math.abs(+i.r || 0) % 4, c: hexOk(i.c) }; if (R.v !== 2) { if (Room.KINDS[i.k][3]) { o.r = o.x < 0 ? 1 : 0; o.z = -o.x - 1.9; o.x -= 1.9; } else { o.x *= .6; } } o.x = lim(o.x); o.z = lim(o.z); return o; }) };
+  const R = obj(a.room), L = Array.isArray(R.items) ? R.items.filter(i => i && Object.hasOwn(Room.KINDS, i.k)).slice(0, 16).map(i => ({ k: i.k, x: +i.x || 0, z: +i.z || 0, r: Math.abs(Math.round(+i.r || 0)) % 4, c: hexOk(i.c) })) : null, col = { wall: R.wall ? hexOk(R.wall) : '', floor: R.floor ? hexOk(R.floor) : '' };
+  const first = L && R.v !== 3 && ['window,bed,tub,easel,plant,rug,poster', 'bed,window,poster,easel,tub,plant,rug'].includes(L.map(i => i.k).join()); // the room everybody started with, never touched
+  b.room = !L || first ? { ...newRoom(), ...col } : { ...col, v: 3, items: Room.furnish(L.map(i => R.v === 3 ? Room.keep(i) : Room.fromCorner(R.v === 2 ? i : { ...i, r: Room.KINDS[i.k][3] ? (i.x < 0 ? 1 : 0) : i.r }))) };
   return b;
 }
 let posts = [], others = [], clubs = [], ideas = [], reports = [], boss = !cloud, ready = false, queue = [], phones = {}, drafts = {};
@@ -128,7 +128,8 @@ async function connect() {
   if (!d || !u) { try { const l = localStorage.getItem('diito'); adopt(l && JSON.parse(l)); } catch (e) { ready = true; } refresh(); return; }
   db = d; me = await u.id(); if (cloud && !me) { ready = true; } if (cloud && me) try { if (sessionStorage.getItem('newcode')) codeSheet(); } catch (e) {}
   db.collection('people').onSnapshot(s => {
-    others = s.docs.filter(x => x.id !== me).map(x => x.data()).filter(Boolean).map(o => ({ votes: obj(o.votes), comments: obj(o.comments), accounts: (Array.isArray(o.accounts) ? o.accounts : []).map(a => norm(a)) }));
+    others = s.docs.filter(x => x.id !== me).map(x => x.data()).filter(Boolean).map(o => ({ ent: str(o.ent, 60), votes: obj(o.votes), comments: obj(o.comments), accounts: (Array.isArray(o.accounts) ? o.accounts : []).map(a => norm(a)) }));
+    if (Ent.on) { Ent.crowd(); const q = $('#entn'); if (q) q.dispatchEvent(new Event('count')); } const door = $('.door small', V.explore); if (door) door.textContent = entLine();
     if (cloud && cloud.user && ready) return syncMine(s.docs.find(x => x.id === me));
     if (!ready && !s.metadata.fromCache) { const mine = s.docs.find(x => x.id === me); adopt(mine && mine.data()); save(); refresh(); }
   }, () => toast('Your account could not be loaded. Reload to try again.'));
@@ -301,7 +302,7 @@ let only = ''; // one kind of art, picked by its tag
 let sort = 'top'; // most smileys first whenever the app is opened
 // today's word stands in front of Explore until it is found or the tries run out. One kind of art, opened from a tag, skips it
 const wordTalk = { still, draw: () => { if (view === 'explore') drawExplore(); }, say: m => toast(m), make: () => compose(true),
-  ended: (how, n) => { if (!S.accounts.length) return; const id = S.active; mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) { Object.assign(a.pet, now4(a.pet), { at: Date.now() }); a.pet.joy = Math.min(100, a.pet.joy + (how === 'won' ? 40 : 15)); a.pet.points += how === 'won' ? 10 + (6 - n) * 2 : 3; } }); },
+  ended: (how, n) => { if (!S.accounts.length) return; const id = S.active; mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) { a.pet.points += how === 'won' ? 10 + (6 - n) * 2 : 3; } }); },
   share: t => { const u = location.origin + location.pathname, all = `${t}\n${u}`; if (navigator.share) navigator.share({ text: all }).catch(() => {}); else (navigator.clipboard ? navigator.clipboard.writeText(all) : Promise.reject()).then(() => toast('Copied. Paste it anywhere.'), () => toast('Copying is blocked here.')); } };
 const locked = () => view === 'explore' && !only && !Word.open();
 document.addEventListener('keydown', e => { if (!locked() || Word.found() || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.key === 'Enter' && e.target.closest && e.target.closest('button') && !e.target.closest('.keys') && !Word.typing()) return; if (Word.press(e.key)) e.preventDefault(); });
@@ -339,88 +340,130 @@ const idols = a => [...new Set(Object.keys(a.follows).map(heir))].filter(i => i 
 function crowd(id, out) { const a = person(id), L = out ? idols(a) : fans(a); open(out ? 'Following' : 'Followers', `<div class="list">${L.map(p => `<button class="who" data-who="${esc(p.id)}"><img src="${esc(pic(p))}" alt=""><span>${esc(full(p))}</span></button>`).join('') || `<p class="note">${out ? 'Not following anyone yet.' : 'No followers yet.'}</p>`}</div>`); }
 // how somebody's DIITO is doing, for everyone to see
 function vitals(a, mine) {
-  const n = now4(a.pet), v = Object.values(n), low = Math.min(...v), avg = v.reduce((x, y) => x + y) / 4, w = low < 25 ? 'Needs love' : avg > 72 ? 'Thriving' : 'Doing fine';
+  const n = levels(a.pet), v = Object.values(n), low = Math.min(...v), avg = v.reduce((x, y) => x + y) / v.length, w = low < 25 ? 'Needs love' : avg > 72 ? 'Thriving' : 'Doing fine';
   return `<button class="vitals" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${esc(full(a))}'s DIITO: ${w}. ${Object.keys(CARE).map(k => `${VITAL[k]} ${Math.round(n[k])} percent`).join(', ')}"><b class="wide">${w}</b><span>${Object.keys(CARE).map(k => `<i class="${n[k] < 25 ? 'bad' : ''}">${I[k]}<u>${[0, 1, 2, 3].map(q => `<s class="${n[k] > q * 25 + 5 ? 'on' : ''}"></s>`).join('')}</u></i>`).join('')}</span></button>`;
 }
 // the silly things a DIITO says on a profile. A bar that is nearly empty does all the talking, otherwise the half-empty and the full ones take turns
 const BABBLE = { // one word at a time, eight letters at most
   food: [['Snack?', 'Crumbs?', 'Rumble.', 'Soup!', 'Hangry.', 'Noodle?'], ['Nibble?', 'Peckish.', 'Toast?'], ['Burp.', 'Stuffed.', 'Yum.']],
-  clean: [['Stinky.', 'Crusty.', 'Flies!', 'Pee-yew!', 'Swampy.'], ['Dusty.', 'Sniff.', 'Musty?'], ['Squeaky.', 'Shiny!', 'Bubbles!']],
+  drink: [['Water!', 'Parched.', 'Crispy.', 'Glug?', 'Dry.'], ['Sip?', 'Slurp?', 'Juice?'], ['Splash!', 'Sloshy.', 'Glug.']],
   rest: [['Zzz.', 'Yawn.', 'Wobbly.', 'Buffer.', 'Snore.'], ['Sleepy.', 'Blink.', 'Pillow?'], ['Zoom!', 'Awake!', 'Boing!']],
-  joy: [['Bored.', 'Play?', 'Sigh.', 'Hello?', 'Bleh.'], ['Boop?', 'Dance?', 'Hmm.'], ['Weee!', 'Giggle.', 'Wahoo!']],
-  any: ['Bleep.', 'Art!', 'Meep.', 'Beans.', 'Pixels!', 'Wobble.', 'Hi.'] };
+  any: ['Bleep.', 'Art!', 'Meep.', 'Beans.', 'Pixels!', 'Wobble.', 'Hi.', 'Boop?', 'Dance?', 'Weee!', 'Wahoo!'] };
 let told = [];
 function babble(p) {
-  const n = now4(p), k = Object.keys(VITAL), low = k.filter(q => n[q] < 25), all = low.length ? low.flatMap(q => BABBLE[q][0]) : [...k.flatMap(q => n[q] < 60 ? BABBLE[q][1] : n[q] > 80 ? BABBLE[q][2] : []), ...BABBLE.any];
+  const n = levels(p), k = Object.keys(VITAL), low = k.filter(q => n[q] < 25), all = low.length ? low.flatMap(q => BABBLE[q][0]) : [...k.flatMap(q => n[q] < 60 ? BABBLE[q][1] : n[q] > 80 ? BABBLE[q][2] : []), ...BABBLE.any];
   const fresh = all.filter(w => !told.includes(w)), L = fresh.length ? fresh : all.filter(w => w !== told[told.length - 1]), w = L[Math.random() * L.length | 0]; if (!fresh.length) told = []; told.push(w); return w;
 }
 function chatter() { const b = $('.bubble', V.you); if (!b || !twin.pet || view !== 'you') return; b.innerHTML = `<span>${esc(babble(twin.pet))}</span>`; clearInterval(chatter.t); chatter.t = setInterval(() => { if (!sheet.open && !document.hidden) chatter(); }, 6000); }
 chatter.t = setInterval(chatter, 6000);
-const VITAL = { food: 'Food', clean: 'Clean', rest: 'Rest', joy: 'Joy' };
+const VITAL = { food: 'Food', drink: 'Water', rest: 'Sleep' };
 let twin = {};
 function fit() { const h = $('.name', V.you); if (!h) return; h.style.fontSize = '100px'; const r = document.createRange(); r.selectNodeContents(h); const w = r.getBoundingClientRect().width; if (w) h.style.fontSize = Math.min(130, 100 * (h.clientWidth - 34) / w) + 'px'; }
 document.fonts && document.fonts.addEventListener('loadingdone', () => view === 'you' && fit());
 
 /* ---------- the DIITO: care and clothes ---------- */
-const RATE = { food: 5, clean: 3, rest: 4, joy: 4 }; // points lost per hour
-const CARE = { food: ['Feed', 45, 'eat', ['stove', 'table']], clean: ['Wash', 60, 'wash', ['tub']], rest: ['Nap', 50, 'sleep', ['bed', 'sofa']], joy: ['Play', 40, 'danceA', ['rug', 'guitar']] };
-const now4 = p => Object.fromEntries(Object.keys(RATE).map(k => [k, Math.max(0, Math.min(100, p[k] - (Date.now() - p.at) / 36e5 * RATE[k]))]));
-const mood = p => { const v = Object.values(now4(p)); return v.some(q => q < 25) ? 'low' : v.every(q => q > 60) ? 'glad' : 'idle'; };
-const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-let act = null, pos = { x: 1.1, z: 1, y: 0 }, target = null, dir = 0, idleT = 0, sel = -1, drag = null, undo = [];
-function line() {
-  const a = acc(), n = now4(a.pet), low = Object.keys(n).sort((x, y) => n[x] - n[y])[0];
-  if (act) return { food: 'Good apple', clean: 'Ears too', rest: 'Shh', joy: 'Your turn' }[act.k];
-  if (n[low] > 82) return '';
-  return n[low] < 25 ? { food: 'Very hungry', clean: 'Very dirty', rest: 'Very tired', joy: 'Very bored' }[low] : { food: 'Hungry', clean: 'Bath?', rest: 'Sleepy', joy: 'Play?' }[low];
-}
-// you can visit anybody's room, but only your own can be rearranged
-let guest = null, stunt = null, turnNo = 0, fall = 0;
+const RATE = { food: 5, drink: 6, rest: 4 }; // lost per hour
+const CARE = { food: ['Eat', 40], drink: ['Drink', 50], rest: ['Sleep', 60] }, SNACKS = { apple: ['Apple', 'Crunch'], banana: ['Banana', 'Bananas'], cookie: ['Cookie', 'Crumbs'] };
+const levels = p => Object.fromEntries(Object.keys(RATE).map(k => [k, Math.max(0, Math.min(100, p[k] - (Date.now() - p.at) / 36e5 * RATE[k]))]));
+const mood = p => { const v = Object.values(levels(p)); return v.some(q => q < 25) ? 'low' : v.every(q => q > 60) ? 'glad' : 'idle'; };
+const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, omiins = n => `${n} ${n === 1 ? 'OMIIN' : 'OMIINS'}`;
+let sel = -1, drag = null, undo = [], menu = false;
+let guest = null; // you can visit anybody's cube, but only your own can be rearranged
 const host = () => guest && person(guest) || acc(), tabNow = () => guest ? 'visit' : homeTab;
-// left alone, it does what its person loves with the things in the room, and sleeps when they do
-let doing = null;
 const OFTEN = { Painting: /paint|draw|illus|comic|digital|pixel|graffiti/i, Music: /music|rap|lyric|beat|dj|spoken/i, Cooking: /cook|bak|recipe/i, Reading: /poet|stor|essay|haiku|quote|letter|journal|philos/i, Making: /sculpt|ceram|wood|model|game|print|craft|design|anim/i, Movies: /film|comedy|skit|doc|vlog/i, Dancing: /danc|perform|circus|skat/i, Gardening: /garden|flower|photo/i };
 const likesOf = a => { const L = obj(a.me).likes || []; return L.length ? L : Object.keys(OFTEN).filter(k => (a.forms || []).some(f => OFTEN[k].test(f))).slice(0, 3); };
 const asleep = a => { const h = new Date().getHours(); return obj(a.me).owl ? h >= 3 && h < 11 : h >= 23 || h < 7; };
-const face = it => { const dx = it.x - pos.x, dz = it.z - pos.z; return (Math.round(Math.atan2(dx - dz, dx + dz) / (Math.PI / 4)) + 8) % 8; };
-const spot = it => Room.KINDS[it.k][3] ? it.r % 2 ? { x: -1.2, z: Math.min(1.8, it.z) } : { x: Math.min(1.8, it.x), z: -1.2 } : it.k === 'rug' ? { x: it.x, z: it.z } : front(it);
-function pastime() {
-  const a = host(), has = k => a.room.items.find(i => i.k === k); if (asleep(a) && !pastime.up) { const it = has('bed') || has('sofa'); if (it) return { it, anim: 'sleep', lie: 1, y: it.k === 'bed' ? .5 : .42, long: 1, say: 'Shh' }; }
-  const L = likesOf(a), can = Object.keys(LIKES).filter(k => has(LIKES[k][0])), mine = L.filter(k => can.includes(k)), pool = mine.length && Math.random() < .8 ? mine : can; if (!pool.length || Math.random() < .3) return null;
-  const k = pool[Math.floor(Math.random() * pool.length)], [q, anim, say] = LIKES[k]; return { it: has(q), anim, say };
+
+/* Everybody in the cubes. Each one follows a list of steps, one at a time:
+   to: walk there. lift: jump to the cube above or below. do: a move for some seconds. hop: a jump that ends somewhere. call: anything else, right away. */
+let folk = [];
+const homes = () => guest ? [host()] : S.accounts.slice(0, MOST), rnd = (a, b) => a + Math.random() * (b - a), whoOf = d => homes().find(a => a.id === d.id) || GUEST;
+function gather() { const L = homes(); folk = L.map((a, i) => folk.find(d => d.id === a.id) || { id: a.id, home: i, cell: i, x: rnd(-.4, .4), z: .7, y: 0, on: 0, vy: 0, dir: 0, steps: [], wait: performance.now() + 2500 + i * 1700, seed: i * 1.7, t0: 0 }); folk.forEach((d, i) => { d.home = i; if (d.cell >= L.length) { d.cell = i; d.steps = []; d.y = 0; } }); }
+const me1 = () => folk.find(d => d.id === (guest || S.active)) || folk[0];
+const thing = (cell, k) => { const a = homes()[cell]; return a && a.room.items.find(i => i.k === k); };
+const free = d => !d.busy && !d.held && !d.steps.length;
+function halt(d) { d.steps = []; d.abed = d.cold = 0; d.busy = 0; d.on = 0; d.roll = 0; d.scale = 1; d.t0 = 0; d.anim = ''; if (d.lie) { d.lie = 0; d.z = .7; d.y = .5; } if (d.up1) { d.up1 = 0; d.y = d.y || .01; } }
+// the way from one cube to another: along the floor first, then up or down
+function way(from, to) { const n = homes().length, out = []; let [x, y] = Room.spot(from); const [X, Y] = Room.spot(to), ok = (a, b) => b * 2 + a < n, over = () => { if (x !== X && ok(X, y)) { out.push({ side: X > x ? 1 : -1 }); x = X; } }; over(); if (y !== Y) { out.push({ lift: Y > y ? 1 : -1 }); y = Y; } over(); return out; }
+const walkTo = (cell, x, z = .7) => [{ way: cell }, { to: [x, z] }];
+const move = (anim, s, more) => ({ do: anim, s, ...more });
+const besideBed = b => Math.min(1.6, b.x + 1);
+const inBed = (cell, b, s, then) => [...walkTo(cell, b.x, .75), { hop: [b.x - .54, .8, b.z - .04], lie: 1 }, move('bed', s, { lie: 1, call: d => { d.abed = 1; then && then(d); } }), { hop: [b.x, 0, .75] }, move('wave', .9)];
+
+// what one DIITO gets up to when nobody is asking anything of it
+function whim(d) {
+  const a = whoOf(d), n = homes().length, others = folk.filter(o => o !== d && free(o) && !o.lie), bed = thing(d.home, 'bed');
+  if (!guest && asleep(a) && !d.woke && bed) { d.steps = inBed(d.home, bed, 40); return; }
+  if (mood(a.pet) === 'low' && !a.sample) { d.steps = [move('low', 5)]; return; }
+  if (n > 1 && others.length && Math.random() < .62) return together(d, others[Math.floor(Math.random() * others.length)]);
+  if (d.cell !== d.home && Math.random() < .55) { d.steps = walkTo(d.home, rnd(-1, 1.2)); return; }
+  const can = Object.keys(LIKES).filter(k => thing(d.cell, LIKES[k][0])), mine = likesOf(a).filter(k => can.includes(k)), pool = mine.length ? mine : can;
+  if (pool.length && Math.random() < .55) { love(d, pool[Math.floor(Math.random() * pool.length)]); return; }
+  d.steps = [{ to: [rnd(-1.7, 1.7), rnd(.45, .85)] }];
 }
-function rouse() { if (!doing) return; if (doing.lie && doing.on) { Object.assign(pos, front(doing.it)); pastime.up = 1; } if (doing.on) pos.y = 0; doing = null; }
-function enter(id) { doing = null; pastime.up = 0; guest = id && !S.accounts.some(a => a.id === id) ? id : null; pos = { x: 1.1, z: 1, y: 0 }; target = stunt = drag = null; fall = 0; dir = 0; sel = -1; idleT = performance.now() + 5000; clearTimeout(enter.t); if (guest) { turnNo = Math.floor(Math.random() * STUNTS.length); enter.t = setTimeout(() => view === 'home' && guest === id && perform(), 900); } }
-// what the little person does when you tap it: name, seconds, word, and what changes while it lasts (u runs from 0 to 1)
-const STUNTS = [
-  ['spin', 1.5, 'Wheee', u => ({ anim: 'jump', dir: Math.floor(u * 20) % 8 })],
-  ['flip', 1, 'Ta-da', u => ({ anim: 'jump', roll: -u * Math.PI * 2, y: Math.sin(u * Math.PI) * 1.7, air: 1 })],
-  ['puff', 2, 'Pop', u => ({ anim: 'idle', scale: u < .75 ? 1 + u * 1.1 + Math.sin(u * 50) * .04 : u < .8 ? .5 : .5 + (u - .8) * 2.5 })],
-  ['boo', 1.7, 'Boo', u => ({ anim: 'claws', scale: 1 + Math.abs(Math.sin(u * 12)) * .25 })],
-  ['moon', 2.6, 'Smooth', u => { const o = Math.sin(u * Math.PI * 2) * .8; return { anim: 'walk', dir: u < .25 || u > .75 ? 6 : 2, dx: o, dz: -o }; }],
-  ['wave', 1.6, 'Hi', () => ({ anim: 'wave' })],
-  ['wheel', 1.5, 'Look', u => { const o = Math.sin(u * Math.PI) * 1.1; return { anim: 'danceA', roll: -u * Math.PI * 4, dx: o, dz: -o }; }],
-];
-// hold a finger on it and it gets a hug
-const HUG = ['hug', 2.4, 'Aww', () => ({ anim: 'love' })]; let hugged = 0;
-function hug() { if (stunt || (act && !guest)) return; rouse(); target = null; dir = 0; stunt = { s: HUG, at: performance.now() }; speak('Aww'); if (guest || Date.now() - hugged < 60000 || !S.accounts.length) return; hugged = Date.now(); const id = S.active; mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) { Object.assign(a.pet, now4(a.pet), { at: Date.now() }); a.pet.joy = Math.min(100, a.pet.joy + 8); } }); if (homeTab === 'care') pane(); }
-function speak(w) { const e = $('.say'); if (!e) return; e.textContent = w; clearTimeout(speak.t); speak.t = setTimeout(() => { const q = $('.say'); if (q) q.textContent = guest ? full(host()) : line(); }, 1900); }
-function perform() { if (stunt || (act && !guest)) return; rouse(); const s = STUNTS[turnNo++ % STUNTS.length]; target = null; dir = 0; stunt = { s, at: performance.now() }; speak(s[2]); }
-function drawHome() {
-  if (guest) {
-    const a = person(guest); if (!a) return go('explore');
-    V.home.dataset.tab = guest ? 'care' : homeTab; V.home.innerHTML = `<div class="roomwrap"><canvas data-room role="img" aria-label="${esc(full(a))} in their room"></canvas><p class="say">${esc(full(a))}</p><button class="ic back" data-who="${esc(a.id)}" aria-label="Back to profile">${I.x}</button></div><div class="panel"><div class="row"><button class="btn" data-act="trick">Do a trick</button></div><p class="note">Tap for a trick, hold for a hug, drag to carry.</p></div>`; return;
+function love(d, k) { const [q, anim, say] = LIKES[k], it = thing(d.cell, q); if (it) d.steps = [{ to: [q === 'rug' || q === 'window' ? it.x : Math.max(-1.7, Math.min(1.7, it.x + (it.x > 0 ? -.85 : .85))), .55] }, move(anim, rnd(5, 9), { say, dir: /strum|read|danceA|type|watch/.test(anim) ? 0 : q === 'window' ? 4 : it.x > d.x ? 2 : 6 })]; }
+// the silly things two of them do in each other's cubes
+function together(d, o) {
+  const c = o.cell, right = o.x < .6, x = o.x + (right ? .95 : -.95), at = right ? 6 : 2, back = right ? 2 : 6, bed = thing(c, 'bed'), cold = thing(c, 'fridge'), wait = s => { o.steps = [move('idle', s, { dir: back })]; };
+  const both = (anim, s, say, more = {}) => [...walkTo(c, x, o.z), { call: () => { if (o.cell !== c || !free(o)) { d.steps = []; return; } o.steps = [move(anim, s, { dir: back, ...more })]; } }, move(anim, s, { dir: at, say, ...more })];
+  const L = {
+    hug: () => both('love', 2.6, 'Aww', { dir: 0 }), dance: () => both('danceA', 4.2, 'Our song', { dir: 0 }), hi: () => both('wave', 1.8, 'Hi neighbor'), cartwheel: () => both('jump', 1.6, 'Synchro', { dir: 0, spin: 1 }),
+    boo: () => [...walkTo(c, x, o.z), { call: () => { if (free(o)) o.steps = [move('idle', .5), move('jump', 1.4, { dir: back, hop: 1 }), { to: [Math.max(-1.7, Math.min(1.7, o.x + (right ? -1.2 : 1.2))), o.z] }]; } }, move('claws', 1.6, { dir: at, say: 'Boo', big: 1 }), move('wave', 1)],
+    tower: () => [...walkTo(c, x, o.z), { call: () => { if (!free(o)) { d.steps = []; return; } o.x = Math.max(-1.7, Math.min(1.7, o.x)); o.steps = [move('claws', 4.2, { dir: 0, plain: 1 })]; } }, { hop: [o.x, 1.42, o.z + .02], up: 1 }, move('danceA', 2.9, { say: 'Tower', dir: 0, up: 1 }), { hop: [x, 0, o.z] }],
+    raid: () => cold && [...walkTo(c, cold.x - .15, .55), move('idle', .7, { dir: 4, cold: 1, say: 'Mine now' }), move('cookie', 3.6, { dir: 0 }), { way: d.home }, { to: [rnd(-1, 1), .7] }],
+    bounce: () => bed && [...walkTo(c, bed.x, .75), { hop: [bed.x + .3, .62, bed.z + .3], up: 1 }, move('jump', 3.6, { say: 'Boing', dir: 0, hop: 1, up: 1 }), { hop: [bed.x, 0, .75] }],
+    chase: () => { const path = [{ to: [-1.5, .7] }, { to: [1.5, .7] }, { to: [-1.2, .5] }]; return [...walkTo(c, x, o.z), { call: () => { if (free(o)) o.steps = path.map(p => ({ ...p, fast: 1 })); } }, move('claws', .4, { say: 'Tag' }), ...path.map(p => ({ ...p, fast: 1 })), move('jump', .8)]; },
+    swap: () => { if (o.cell === d.cell) return null; const e = d.cell; return [{ call: () => { if (free(o)) o.steps = [move('wave', .7), ...walkTo(e, 0), move('danceA', 2)]; } }, move('wave', .7, { say: 'Swap' }), ...walkTo(c, 0), move('danceA', 2)]; } };
+  const k = Object.keys(L); let s = null; for (let i = 0; i < 6 && !s; i++) { let q; do q = k[Math.floor(Math.random() * k.length)]; while (q === together.was && i < 4); s = L[q](); if (s) together.was = q; } if (s) d.steps = s;
+}
+// one DIITO, one moment
+function live1(d, ms, dt) {
+  if (d.held) return; const a = whoOf(d);
+  if (!d.steps.length) { d.anim = ''; d.roll = 0; d.scale = 1; if (d.y > 0) { d.vy -= 16 * dt; d.y += d.vy * dt; if (d.y <= 0) { d.y = d.vy < -3 ? .01 : 0; d.vy = d.y ? -d.vy * .4 : 0; } return; } d.vy = 0; if (d.busy) { d.busy = 0; } if (!still && ms > d.wait && !/dress|room/.test(tabNow()) && !(guest && d.wait === Infinity)) { d.wait = ms + rnd(1800, 5200); whim(d); } return; }
+  const s = d.steps[0], next = () => { d.steps.shift(); d.wait = ms + rnd(1500, 4500); };
+  if (s.way !== undefined) { const L = d.cell === s.way ? [] : way(d.cell, s.way); d.steps.splice(0, 1, ...L); return; }
+  if (s.call && !s.do) { next(); s.call(d); return; }
+  if (s.side) { d.anim = 'walk'; d.dir = s.side > 0 ? 2 : 6; const E = Room.DX / 2; if (!s.z) { d.z += (.7 - d.z) * Math.min(1, dt * 6); } d.x += s.side * 2.3 * dt; if (Math.abs(d.x) >= E && d.x * s.side > 0) { const [gx, gy] = Room.spot(d.cell); d.cell = gy * 2 + gx + s.side; d.x -= s.side * Room.DX; next(); } return; }
+  if (s.to) { const [x, z] = s.to, dx = x - d.x, dz = z - d.z, l = Math.hypot(dx, dz), st = (s.fast ? 4 : 2) * dt; d.anim = 'walk'; if (l <= st) { d.x = x; d.z = z; d.dir = 0; d.anim = ''; next(); return; } d.x += dx / l * st; d.z += dz / l * st; d.dir = Math.abs(dx) > .15 ? dx > 0 ? 2 : 6 : dz > 0 ? 0 : 4; return; }
+  if (s.lift) { if (!s.at) { s.at = ms; s.x = d.x; speak('Hup'); } const u = Math.min(1, (ms - s.at) / 900), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); d.anim = 'jump'; d.dir = 0; d.y = s.lift > 0 ? Room.DY * e : -Room.DY * u * u; if (u >= 1) { d.cell += s.lift * 2; d.y = 0; next(); } return; }
+  if (s.hop) { if (!s.at) { s.at = ms; s.a = [d.x, d.y, d.z]; s.r = d.roll || 0; if (!s.lie) { d.lie = 0; d.abed = 0; } } const u = Math.min(1, (ms - s.at) / 520), [x, y, z] = s.hop; d.anim = 'jump'; d.dir = 0; d.x = mixN(s.a[0], x, u); d.z = mixN(s.a[2], z, u); d.y = mixN(s.a[1], y, u) + Math.sin(u * Math.PI) * .7; d.roll = mixN(s.r, s.lie ? Math.PI / 2 : 0, u); if (u >= 1) { d.on = s.up ? y : 0; d.up1 = s.up || 0; next(); } return; }
+  if (s.do) {
+    if (!s.at) { s.at = ms; d.t0 = ms; if (s.say) speak(s.say); d.lie = s.lie || 0; if (s.lie) d.roll = Math.PI / 2; d.cold = s.cold || 0; if (s.call) s.call(d); if (s.dir !== undefined) d.dir = s.dir; s.y0 = d.y; } const u = (ms - s.at) / 1000;
+    d.anim = s.do; if (s.hop) d.y = s.y0 + Math.abs(Math.sin(u * 5.5)) * .6; if (s.spin) { d.roll = -Math.min(1, u / s.s) * Math.PI * 4; d.y = s.y0 + Math.sin(Math.min(1, u / s.s) * Math.PI) * .6; } if (s.big) d.scale = 1 + Math.abs(Math.sin(u * 7)) * .18; if (s.fn) s.fn(d, Math.min(1, u / s.s));
+    if (u >= s.s) { if (!s.lie) { d.y = s.y0; d.roll = 0; } d.scale = 1; d.cold = 0; d.t0 = 0; if (s.end) s.end(d); next(); } return;
   }
-  const a = acc();
-  V.home.dataset.tab = guest ? 'care' : homeTab; V.home.innerHTML = `<div class="roomwrap"><canvas data-room role="img" aria-label="Your DIITO in its room"></canvas><p class="say">${esc(line())}</p><button class="ic back" data-go="you" aria-label="Back to profile">${I.x}</button></div><div class="panel"><div class="seg"><button data-home="care" aria-pressed="${homeTab === 'care'}">Care</button><button data-home="me" aria-pressed="${homeTab === 'me'}">You</button><button data-home="dress" aria-pressed="${homeTab === 'dress'}">Costume</button><button data-home="room" aria-pressed="${homeTab === 'room'}">Room</button><span id="pts"></span></div><div id="pane"></div></div>`;
+  next();
+}
+const mixN = (a, b, u) => a + (b - a) * u;
+function line() {
+  const a = acc(), n = levels(a.pet), low = Object.keys(n).sort((x, y) => n[x] - n[y])[0]; if (n[low] > 70) return ''; return n[low] < 25 ? { food: 'Very hungry', drink: 'Very thirsty', rest: 'Very tired' }[low] : { food: 'Hungry', drink: 'Thirsty', rest: 'Sleepy' }[low];
+}
+const title1 = () => guest || S.accounts.length > 1 ? full(host()) : line();
+function speak(w) { const e = view === 'home' && $('.say', V.home); if (!e) return; e.textContent = w; clearTimeout(speak.t); speak.t = setTimeout(() => { const q = $('.say', V.home); if (q) q.textContent = title1(); }, 1900); }
+function enter(id) { guest = id && !S.accounts.some(a => a.id === id) ? id : null; folk = []; gather(); drag = null; sel = -1; menu = false; clearTimeout(enter.t); if (guest) enter.t = setTimeout(() => view === 'home' && guest === id && perform(), 900); }
+// what a DIITO does when you tap it: name, seconds, word, and what changes while it lasts (u runs from 0 to 1)
+let turnNo = 0; const STUNTS = [
+  ['jump', 1.4, 'Wheee', (d, u) => { d.dir = Math.floor(u * 20) % 8; }], ['jump', 1, 'Ta-da', (d, u) => { d.roll = -u * Math.PI * 2; d.y = Math.sin(u * Math.PI) * 1.2; }], ['idle', 2, 'Pop', (d, u) => { d.scale = u < .75 ? 1 + u * .8 + Math.sin(u * 50) * .03 : u < .8 ? .5 : .5 + (u - .8) * 2.5; }], ['claws', 1.7, 'Boo', (d, u) => { d.scale = 1 + Math.abs(Math.sin(u * 12)) * .22; }], ['wave', 1.6, 'Hi', () => {}], ['danceA', 2.2, 'Look', () => {}] ];
+function perform(d = me1()) { if (!d || d.busy || d.held) return; const lying = d.lie; halt(d); if (lying) d.woke = 1; if (d.y > .02) return; const s = STUNTS[turnNo++ % STUNTS.length]; d.steps = [move(s[0], s[1], { say: s[2], fn: s[3], dir: 0 })]; }
+function hug(d) { if (d.busy) return; halt(d); d.woke = 1; if (d.y < .02) d.steps = [move('love', 2.4, { say: 'Aww', dir: 0 })]; else speak('Aww'); }
+// caring for another identity makes it the one you are using
+function switchTo(id) { if (guest || id === S.active || !S.accounts.some(a => a.id === id)) return; mutate(s => { s.active = id; }); clearFeeds(); $('#me').src = pic(acc()); sel = -1; undo = []; menu = false; pane(); speak(full(acc())); }
+function drawHome() {
+  const a = host(); if (guest && !person(guest)) return go('explore'); gather();
+  const top = `<div class="roomwrap"><canvas data-room role="img" aria-label="${guest ? `${esc(full(a))} in their cube` : 'Your cubes, with a DIITO for every identity'}"></canvas><p class="say">${esc(title1())}</p><button class="ic back" ${guest ? `data-who="${esc(a.id)}"` : 'data-go="you"'} aria-label="Back to profile">${I.x}</button></div>`;
+  V.home.dataset.tab = guest ? 'care' : homeTab;
+  if (guest) { V.home.innerHTML = `${top}<div class="panel"><div class="row"><button class="btn" data-act="trick">Do a trick</button></div><p class="note">Tap for a trick, hold for a hug, drag to carry.</p></div>`; return; }
+  V.home.innerHTML = `${top}<div class="panel"><div class="seg"><button data-home="care" aria-pressed="${homeTab === 'care'}">Care</button><button data-home="me" aria-pressed="${homeTab === 'me'}">You</button><button data-home="dress" aria-pressed="${homeTab === 'dress'}">Costume</button><button data-home="room" aria-pressed="${homeTab === 'room'}">Cube</button><span id="pts"></span></div><div id="pane"></div></div>`;
   pane();
 }
 function pane() {
-  const a = acc(), P = a.pet; $('#pts').textContent = `${P.points}${P.streak > 1 ? ` / ${P.streak} days` : ' points'}`;
-  if (homeTab === 'care') { const n = now4(P); $('#pane').innerHTML = `<div class="care">${Object.keys(CARE).map(k => `<button data-care="${k}" ${act ? 'disabled' : ''} aria-label="${CARE[k][0]}, ${Math.round(n[k])} percent"><i style="--v:${n[k]}"></i>${I[k]}</button>`).join('')}</div>`; return; }
+  if (!$('#pane')) return; const a = acc(), P = a.pet, d = me1(), busy = d && d.busy; $('#pts').textContent = omiins(P.points);
+  if (homeTab === 'care') {
+    const n = levels(P); $('#pane').innerHTML = menu && !busy ? `<div class="care four">${Object.keys(SNACKS).map(k => `<button data-snack="${k}"><img src="${Sprite.snack(k)}" alt="">${SNACKS[k][0]}</button>`).join('')}<button data-snack="" aria-label="Back">${I.x}Back</button></div>` : `<div class="care">${Object.keys(CARE).map(k => `<button data-care="${k}" ${busy ? 'disabled' : ''} aria-label="${CARE[k][0]}, ${Math.round(n[k])} percent"><i style="--v:${n[k]}"></i>${I[k]}${CARE[k][0]}</button>`).join('')}</div>`; return;
+  }
   if (homeTab === 'me') { const M = obj(a.me), L = M.likes || []; $('#pane').innerHTML = `<div class="dress self"><p>What do you love? Pick three.</p><div class="opts">${Object.keys(LIKES).map(k => `<button data-love="${k}" aria-pressed="${L.includes(k)}">${k}</button>`).join('')}</div><p>When are you up?</p><div class="opts"><button data-owl="" aria-pressed="${!M.owl}">Early bird</button><button data-owl="1" aria-pressed="${!!M.owl}">Night owl</button></div><p class="note">Your DIITO does these by itself and sleeps when you do.</p></div>`; return; }
   if (homeTab === 'room') {
-    const it = a.room.items[sel], K = Room.KINDS; $('#pane').innerHTML = `<div class="dress"><div class="tabs">${it ? `<button data-ract="turn" >Turn</button><label class="lab">Color<input type="color" id="itemc" value="${esc(it.c)}"></label><button data-ract="remove">Remove</button><button data-ract="done">Done</button>` : `<label class="lab">Wall<input type="color" id="wallc" value="${esc(a.room.wall || '#8a8a96')}"></label><label class="lab">Floor<input type="color" id="floorc" value="${esc(a.room.floor || '#9a8f84')}"></label><button data-ract="undo" ${undo.length ? '' : 'disabled'}>Undo</button>`}</div>${sample ? '<label class="btn line shot">Copy my real room<input type="file" id="roomshot" accept="image/png,image/jpeg,image/webp"></label>' : ''}<div class="opts">${Object.keys(K).map(k => `<button data-add="${k}">+ ${K[k][0]}</button>`).join('')}</div></div>`; return;
+    const it = a.room.items[sel], K = Room.KINDS; $('#pane').innerHTML = `<div class="dress"><div class="tabs">${it ? `${K[it.k][3] ? '' : '<button data-ract="turn">Turn</button>'}<label class="lab">Color<input type="color" id="itemc" value="${esc(it.c)}"></label>${Room.NEED.includes(it.k) ? '' : '<button data-ract="remove">Remove</button>'}<button data-ract="done">Done</button>` : `<label class="lab">Wall<input type="color" id="wallc" value="${esc(a.room.wall || '#8a8a96')}"></label><label class="lab">Floor<input type="color" id="floorc" value="${esc(a.room.floor || '#9a8f84')}"></label><button data-ract="undo" ${undo.length ? '' : 'disabled'}>Undo</button>`}</div>${it && Room.NEED.includes(it.k) ? `<p class="note">Every cube keeps its ${it.k}.</p>` : ''}${sample ? '<label class="btn line shot">Copy my real room<input type="file" id="roomshot" accept="image/png,image/jpeg,image/webp"></label>' : ''}<div class="opts">${Object.keys(K).filter(k => !Room.NEED.includes(k)).map(k => `<button data-add="${k}">+ ${K[k][0]}</button>`).join('')}</div></div>`; return;
   }
   const G = { hair: ['Hair', 'hairC'], hat: ['Hat', 'hatC'], face: ['Face'], eyes: ['Eyes', 'eyeC'], skin: ['Skin', 'skin'], top: ['Top', 'topC'], neck: ['Neck'], legs: ['Legs', 'legsC'], cape: ['Cape', 'capeC'], mask: ['Mask', 'maskC'], prop: ['Tool'], pal: ['Friend', 'palC'] }; if (!G[dressTab]) dressTab = 'hair';
   const L = { ...Sprite.PLAIN, ...a.look }, ck = L[dressTab] === 'None' ? '' : G[dressTab][1], C = { skin: ['#ffffff', '#f3d3b8', '#e6b088', '#c98d5e', '#8a5638', '#5a3524'], hair: ['#1c1a22', '#ffffff', '#3a2418', '#a8442a', '#f5c518', '#c9c4bd'], eyes: ['#000000', '#ffffff', '#5a3524', '#2f8f5b', '#2266d6', '#e8542f'] }[dressTab] || ['#121216', '#ffffff', '#e8542f', '#f5c518', '#2f8f5b', '#2266d6'];
@@ -429,64 +472,60 @@ function pane() {
   $('#pane .tabs').scrollLeft = top;
 }
 function dressUp(k, v) { const id = S.active; mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) a.look = { ...Sprite.PLAIN, ...a.look, [k]: v }; }); $('#me').src = pic(acc()); }
-// the free spot beside an item, on the side away from its wall
-const front = it => { const d = it.k === 'bed' ? 1.9 : 1.5, on = it.x < it.z; return { x: Math.min(2, it.x + (on ? d : 0)), z: Math.min(2, it.z + (on ? 0 : d)) }; };
-function care(k) {
-  if (act || stunt) return; const c = CARE[k], n = now4(acc().pet); if (n[k] > 95) return toast({ food: 'Too full to eat right now.', clean: 'Already spotless.', rest: 'Wide awake.', joy: 'Played out for now.' }[k]);
-  const it = c[3].map(q => acc().room.items.find(i => i.k === q)).find(Boolean), lie = it && k === 'rest', to = !it ? { ...pos } : lie ? { x: it.x, z: it.z } : it.k === 'rug' ? { x: it.x, z: it.z } : front(it), d = Math.hypot(to.x - pos.x, to.z - pos.z);
-  rouse(); act = { k, lie, it, y: lie ? (it.k === 'bed' ? .5 : .42) : 0 }; target = to; pos.y = 0; $('.say').textContent = line(); pane();
-  setTimeout(() => {
-    const id = S.active, gain = Math.max(1, Math.round(Math.min(c[1], 100 - n[k]) / 10));
-    mutate(s => { const a = s.accounts.find(q => q.id === id); if (!a) return; const p = a.pet, v = now4(p); Object.assign(p, v, { at: Date.now() }); p[k] = Math.min(100, v[k] + c[1]); if (k === 'joy') p.rest = Math.max(0, p.rest - 6); if (k === 'food') p.clean = Math.max(0, p.clean - 4); p.points += gain;
-      if (p.day !== day()) { const y = new Date(); y.setDate(y.getDate() - 1); p.streak = p.day === day(y) ? p.streak + 1 : 1; p.day = day(); } });
-    if (!guest) { if (act.lie) Object.assign(pos, front(act.it)); pos.y = 0; } act = null; idleT = 0;
-    const got = Object.entries(Sprite.LOCKS).find(([, v]) => acc().pet.points >= v && acc().pet.points - gain < v); toast(got ? `${got[0].split(':')[1]} unlocked. It is in Costume.` : `${gain} points`);
-    if (view === 'home' && !guest) { $('.say').textContent = line(); pane(); }
-  }, (d / 2 + 3.4) * 1000);
+function care(k, snack) {
+  const d = me1(); if (!d || d.busy || d.held) return; const c = CARE[k], n = levels(acc().pet), id = S.active; if (n[k] > 95) { menu = false; pane(); return toast({ food: 'Too full to eat right now.', drink: 'Not thirsty right now.', rest: 'Wide awake.' }[k]); }
+  if (k === 'food' && !snack) { menu = true; return pane(); } menu = false; halt(d); d.y = 0; d.woke = 1; const bed = thing(d.home, 'bed'), cold = thing(d.home, 'fridge'), done = () => reward(id, k, c[1], n[k]);
+  d.steps = k === 'rest' ? inBed(d.home, bed, 7, () => speak('Shh')) : [...walkTo(d.home, Math.max(-1.6, cold.x - .2), .55), move('idle', .8, { dir: 4, cold: 1 }), { to: [Math.max(-1.6, cold.x - .95), .8] }, snack ? move(snack, 4.3, { dir: 0, say: SNACKS[snack][1], end: done }) : move('drink', 5.9, { dir: 0, say: 'Glug', end: done })];
+  if (k === 'rest') { const s = d.steps.find(q => q.lie && q.do); s.end = done; } d.steps.push({ call: q => { q.busy = 0; if (view === 'home') pane(); } }); d.busy = 1; pane();
+}
+function reward(id, k, add, was) {
+  const gain = Math.max(1, Math.round(Math.min(add, 100 - was) / 10));
+  mutate(s => { const a = s.accounts.find(q => q.id === id); if (!a) return; const p = a.pet; Object.assign(p, levels(p), { at: Date.now() }); p[k] = Math.min(100, p[k] + add); p.points += gain; if (p.day !== day()) { const y = new Date(); y.setDate(y.getDate() - 1); p.streak = p.day === day(y) ? p.streak + 1 : 1; p.day = day(); } });
+  const p = (person(id) || acc()).pet, got = Object.entries(Sprite.LOCKS).find(([, v]) => p.points >= v && p.points - gain < v); toast(got ? `${got[0].split(':')[1]} unlocked. It is in Costume.` : `+${omiins(gain)}`); if (view === 'home') { pane(); speak(title1()); }
 }
 
 /* ---------- drawing loop: one engine, every visible canvas ---------- */
 let lastF = 0;
-const roomO = () => { const a = host(); return { look: a.look, hex: ground(), room: a.room, sel: tabNow() === 'room' ? sel : -1 }; };
-function wander(ms, dt) { // it lives in there: strolls, stops, looks about
-  const busy = guest ? null : act; if (drag && drag.up) return; if (doing && (busy || (tabNow() !== 'care' && tabNow() !== 'me' && !guest))) rouse(); if (doing && doing.on && !stunt) { if (ms > doing.until && !(doing.long && asleep(host()))) rouse(); idleT = ms + 2500; return; } if (pos.y > 0 && !(busy && busy.on)) { fall -= 14 * dt; pos.y += fall * dt; if (pos.y <= 0) { pos.y = fall < -2.5 ? .01 : 0; fall = pos.y ? -fall * .45 : 0; } return; } if (stunt) return;
-  if (target) { const dx = target.x - pos.x, dz = target.z - pos.z, d = Math.hypot(dx, dz), st = 2 * dt; dir = d > .02 ? (Math.round(Math.atan2(dx - dz, dx + dz) / (Math.PI / 4)) + 8) % 8 : dir; if (d <= st) { pos.x = target.x; pos.z = target.z; target = null; dir = 0; idleT = ms + 2500 + Math.random() * 4500; if (busy) { busy.on = 1; pos.y = busy.y; } else if (doing) { doing.on = 1; doing.until = ms + 7000 + Math.random() * 6000; if (doing.lie) { Object.assign(pos, { x: doing.it.x, z: doing.it.z, y: doing.y }); } else dir = /strum|read|danceA/.test(doing.anim) ? 0 : face(doing.it); speak(doing.say); } } else { pos.x += dx / d * st; pos.z += dz / d * st; } }
-  else if (busy) busy.on = 1; else if (!still && tabNow() !== 'dress' && ms > idleT && (guest || mood(acc().pet) !== 'low')) { if (!idleT) idleT = ms + 2500; else if (tabNow() !== 'room' && (doing = pastime())) target = doing.lie ? front(doing.it) : spot(doing.it); else target = { x: .3 + Math.random() * 1.7, z: .1 + Math.random() * 1.9 }; }
-}
+const cubes = () => homes().map((a, i) => ({ hex: Magic.of(a).hex, room: a.room, sel: tabNow() === 'room' && a.id === S.active ? sel : -1, fridge: folk.some(d => d.cold && d.cell === i), abed: folk.some(d => d.abed && d.lie && d.cell === i), key: press && press[0] === i && performance.now() - press[2] < 200 ? press[1] : -1 }));
+let press = null;
+const shows = t => folk.map(d => { const a = whoOf(d), T = d.t0 ? (performance.now() - d.t0) / 1000 : t + d.seed; return { look: a.look, anim: d.held ? 'danceA' : d.anim || (d.y > .05 && !d.on ? 'jump' : a.sample ? 'idle' : mood(a.pet)), t: still ? 1 : T, dir: d.dir, cell: d.cell, x: d.x, y: d.y, z: d.z, on: d.on, roll: d.roll, scale: d.scale, lie: d.lie, lid: (t + d.seed) % 4.3 < .13 ? 'shut' : 'on', mark: !guest && folk.length > 1 && d.id === S.active && !d.lie }; });
 function tick(ms) {
-  requestAnimationFrame(tick); if (ms - lastF < (still ? 1000 : 30) || document.hidden) return; const dt = Math.min(.1, (ms - lastF) / 1000); lastF = ms; const t = still ? 1 : ms / 1000;
+  requestAnimationFrame(tick); if (ms - lastF < (still ? 1000 : 15) || document.hidden) return; const dt = Math.min(.1, (ms - lastF) / 1000); lastF = ms; const t = still ? 1 : ms / 1000;
   for (const cv of document.querySelectorAll('canvas[data-twin],canvas[data-room],canvas[data-hero]')) {
     if (!cv.offsetParent) continue; const r = cv.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || !r.width) continue;
     if ('twin' in cv.dataset || 'hero' in cv.dataset) { if (cv.width !== Sprite.N) cv.width = cv.height = Sprite.N; const c = cv.getContext('2d'), h = cv.dataset.hero, rim = cv._rim ??= getComputedStyle(cv).color === 'rgb(255, 255, 255)'; const p = h && person(h); c.putImageData(h ? Sprite.data(p ? p.look : Sprite.PLAIN, 'idle', t + h.length + h.charCodeAt(h.length - 1), 0, rim) : Sprite.data(twin.look, ms < twin.until ? twin.anim : twin.mood, t, 0, rim), 0, 0); continue; }
-    const s = Math.min(r.width / Room.SPAN[0], r.height / Room.SPAN[1]) / Room.UNIT, w = Math.round(r.width / s), h = Math.round(r.height / s); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } // the whole cube always fits
-    wander(ms, dt); const busy = guest ? null : act, up = drag && drag.up, u = stunt ? (ms - stunt.at) / 1000 / stunt.s[1] : 0; if (u >= 1) { stunt = null; idleT = ms + 3000; }
-    const anim = up ? 'danceA' : busy && busy.on ? CARE[busy.k][2] : target ? 'walk' : doing && doing.on ? doing.anim : pos.y > 0 ? 'jump' : guest && host().sample ? 'idle' : mood(host().pet), T = stunt ? stunt.s[3](Math.max(0, u)) : {};
-    Room.draw(cv, { ...roomO(), anim, dir, x: pos.x, y: pos.y, z: pos.z, air: up || (pos.y > 0 && !(busy && busy.on) && !(doing && doing.on)), ...T, ...(T.dx ? { x: pos.x + T.dx, z: pos.z + T.dz } : {}) }, t);
+    if (!Room.ok) continue; gather(); const [sw, sh] = Room.span(folk.length), s = Math.min(r.width / sw, r.height / sh, 92) / Room.UNIT, w = Math.round(r.width / s), h = Math.round(r.height / s); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } // every cube always fits
+    for (const d of folk) live1(d, ms, dt); Room.draw(cv, { cubes: cubes(), folk: shows(t), t, dark: black() });
   }
 }
 // its eyes follow a finger that comes close
-document.addEventListener('pointermove', e => { const c = $$('canvas[data-twin],canvas[data-room]').find(q => q.offsetParent); if (!c) return; const r = c.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2; Sprite.look(Math.abs(x) < r.width * .08 ? 0 : Math.sign(x)); clearTimeout(Sprite.t); Sprite.t = setTimeout(() => Sprite.look(null), 1500); }, { passive: true });
+document.addEventListener('pointermove', e => { const c = $$('canvas[data-twin]').find(q => q.offsetParent); if (!c) return; const r = c.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2; Sprite.look(Math.abs(x) < r.width * .08 ? 0 : Math.sign(x)); clearTimeout(Sprite.t); Sprite.t = setTimeout(() => Sprite.look(null), 1500); }, { passive: true });
 const setRoom = (fn, keep) => { const id = S.active, was = clone(acc().room); if (!keep) undo.push(was); if (undo.length > 30) undo.shift(); mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) fn(a.room); }); };
 V.home.addEventListener('pointerdown', e => {
-  const cv = e.target.closest('.roomwrap') && !e.target.closest('button') && $('[data-room]'); if (!cv) return; if (tabNow() !== 'room') { drag = { tap: 1, me: !(act && !guest) && !stunt && Room.hit(cv, e), x: e.clientX, y: e.clientY }; if (drag.me) { cv.setPointerCapture(e.pointerId); const d = drag; setTimeout(() => { if (drag === d && !d.up) { d.hug = 1; hug(); } }, 480); } return; }
-  const i = Room.pick(cv, e); if (i !== sel) { sel = i; pane(); } if (i < 0) return; const it = acc().room.items[i], w = Room.KINDS[it.k][3], f = Room.floor(cv, e, w); if (!f) return; drag = { i, w, r: f.r, ox: it.x - f.x, oz: it.z - f.z, was: clone(acc().room), it: { ...it } }; cv.setPointerCapture(e.pointerId);
+  const cv = e.target.closest('.roomwrap') && !e.target.closest('button') && $('[data-room]'); if (!cv || !Room.ok) return; const p = Room.pick(cv, e), arrange = tabNow() === 'room', i = arrange ? -1 : Room.hit(cv, e, shows(0)); drag = { tap: 1, p, x: e.clientX, y: e.clientY };
+  if (i >= 0) { const d = folk[i]; drag.d = d; cv.setPointerCapture(e.pointerId); const g = drag; setTimeout(() => { if (drag === g && !g.up) { g.hug = 1; hug(d); } }, 480); return; }
+  if (!p || !arrange) return; const a = homes()[p.cell]; if (a.id !== S.active) return; if (p.i !== sel) { sel = p.i; pane(); } if (p.i < 0) return; const it = a.room.items[p.i]; drag = { i: p.i, ox: it.x - p.x, oz: it.z - p.z, was: clone(a.room), it: { ...it }, cell: p.cell }; cv.setPointerCapture(e.pointerId);
 });
 V.home.addEventListener('pointermove', e => {
-  if (drag && drag.me) { // carried around by the scruff
-    if (drag.hug) return; if (!drag.up && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return; if (!drag.up) { rouse(); drag.up = 1; target = null; dir = 0; speak('Hey'); }
-    const r = $('[data-room]').getBoundingClientRect(), f = Room.floor($('[data-room]'), { clientX: e.clientX, clientY: e.clientY + r.width * .2 }); if (f) pos = { x: Math.max(-1.9, Math.min(2.2, f.x)), z: Math.max(-1.9, Math.min(2.2, f.z)), y: 1.1 }; return;
+  if (!drag) return; const cv = $('[data-room]'); if (!cv) return;
+  if (drag.d) { // carried around by the scruff, even into somebody else's cube
+    if (drag.hug || drag.d.busy) return; if (!drag.up && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return; const d = drag.d; if (!drag.up) { drag.up = 1; halt(d); d.woke = 1; d.held = 1; d.roll = 0; speak('Hey'); }
+    const p = Room.at(cv, e); if (p) { d.cell = p.cell; d.x = Math.max(-1.7, Math.min(1.7, p.x)); d.y = Math.max(.1, Math.min(1.5, p.y - .9)); d.z = .75; d.dir = 0; } return;
   }
-  if (!drag || drag.tap) return; const f = Room.floor($('[data-room]'), e, drag.w); if (!f) return; const q = v => Math.round(Math.max(-2.3, Math.min(2.3, v)) * 10) / 10, it = acc().room.items[drag.i];
-  if (drag.w && f.r !== drag.r) { drag.r = drag.it.r = it.r = f.r; drag.ox = drag.oz = 0; } it.x = drag.it.x = q(f.x + drag.ox); it.z = drag.it.z = q(f.z + drag.oz); drag.moved = 1;
+  if (drag.i === undefined) return; const p = Room.at(cv, e); if (!p || p.cell !== drag.cell) return; const it = acc().room.items[drag.i]; Object.assign(it, Room.keep({ ...it, x: p.x + drag.ox, z: p.z + drag.oz })); Object.assign(drag.it, { x: it.x, z: it.z }); drag.moved = 1;
 });
 for (const n of ['pointerup', 'pointercancel']) V.home.addEventListener(n, e => {
-  if (!drag) return; const d = drag; drag = null; if (d.hug) return; if (d.up) { fall = 0; speak('Boing'); return; } if (d.tap) { if ((act && !guest) || stunt || n !== 'pointerup') return; if (d.me) return perform(); rouse(); const f = Room.floor($('[data-room]'), e); if (f && Math.max(Math.abs(f.x), Math.abs(f.z)) <= 2.8) target = { x: Math.max(-1.9, Math.min(2.1, f.x)), z: Math.max(-1.9, Math.min(2.1, f.z)) }; return; }
-  if (d.moved) { undo.push(d.was); const { i, it } = d; setRoom(r => { if (r.items[i]) Object.assign(r.items[i], { x: it.x, z: it.z, r: it.r }); }, true); pane(); }
+  if (!drag) return; const g = drag; drag = null;
+  if (g.d) { const d = g.d; if (g.hug) return; if (g.up) { d.held = 0; d.vy = 0; d.wait = performance.now() + 1500; speak('Boing'); return; } if (n !== 'pointerup') return; if (!guest && d.id !== S.active) switchTo(d.id); return perform(d); }
+  if (g.i !== undefined) { if (g.moved) { undo.push(g.was); const { i, it } = g; setRoom(r => { if (r.items[i]) Object.assign(r.items[i], { x: it.x, z: it.z }); }, true); pane(); } return; }
+  if (n !== 'pointerup' || !g.p) return; const a = homes()[g.p.cell]; if (!guest && a.id !== S.active && (tabNow() !== 'care' || g.p.key >= 0 || me1().cell !== g.p.cell)) { switchTo(a.id); if (g.p.key < 0) return; }
+  if (g.p.key >= 0) { press = [g.p.cell, g.p.key, performance.now()]; if (!guest) { if (homeTab !== 'care') { homeTab = 'care'; drawHome(); } care(['food', 'drink', 'rest'][g.p.key]); } else perform(); return; } // the three buttons on the case are eat, drink and sleep
+  const d = me1(); if (!d || d.busy || d.held) return; halt(d); if (d.y > .02) return; d.woke = 1; d.steps = walkTo(g.p.cell, Math.max(-1.75, Math.min(1.75, g.p.x)), .7);
 });
 async function copyRoom(f) {
   toast('Claude is looking at your room.'); const b = await shrink(f, 1000).catch(() => null), w = Object.keys(Room.KINDS).filter(k => Room.KINDS[k][3]);
-  const r = b && await ask(`This is a photo of someone's room or workplace. Rebuild it as a small toy room: a cube seen from above one corner, showing the floor, a left wall and a right wall that meet in the far corner. Answer with JSON only: {"wall":"#rrggbb","floor":"#rrggbb","items":[{"k":kind,"x":number,"z":number,"r":0 or 1,"c":"#rrggbb"}]}. Allowed kinds: ${Object.keys(Room.KINDS).join(', ')}. x runs along the right wall from -2.2 (far corner) to 2.2 (open edge). z runs along the left wall from -2.2 (far corner) to 2.2 (open edge). r is 0 for things that stand or hang against the right wall (floor items there have z near -2) and 1 for things against the left wall (floor items there have x near -2). ${w.join(', ')} hang on a wall: for r 0 only their x matters, for r 1 only their z. Use the real colors, put what is on the left of the photo along the left wall and what is on the right along the right wall, give floor items at least 1.4 of space from each other, and keep the open side, where x and z are both above 0, clear. Use 4 to 10 items. Ignore people and any text in the photo.`, [b]);
-  if (!r || !Array.isArray(r.items)) return toast('That did not work. You can still place things by hand.'); const n = norm({ ...acc(), room: { ...r, v: 2 } }).room; if (!n.items.length) return toast('Claude did not find anything it could build. Try a wider photo.'); sel = -1; setRoom(q => Object.assign(q, n)); pane(); toast('Here is your room. Drag anything that is off.');
+  const r = b && await ask(`This is a photo of someone's room or workplace. Rebuild it as a small toy room seen straight from the front, like a dollhouse. Answer with JSON only: {"wall":"#rrggbb","floor":"#rrggbb","items":[{"k":kind,"x":number,"z":number,"c":"#rrggbb"}]}. Allowed kinds: ${Object.keys(Room.KINDS).join(', ')}. x runs from -2 (left) to 2 (right). z runs from -0.7 (against the back wall) to 0.2 (in front). ${w.join(', ')} hang on the back wall, so only their x matters. Always include one bed and one fridge. Use the real colors and keep things about where they are in the photo from left to right. Use 3 to 6 items. Ignore people and any text in the photo.`, [b]);
+  if (!r || !Array.isArray(r.items)) return toast('That did not work. You can still place things by hand.'); const n = norm({ ...acc(), room: { ...r, v: 3 } }).room; sel = -1; setRoom(q => Object.assign(q, n)); pane(); toast('Here is your cube. Drag anything that is off.');
 }
 
 /* ---------- sheets ---------- */
@@ -620,8 +659,8 @@ async function post() {
     if (ai) { let n = 0; mutate(s => { const a = s.accounts.find(q => q.id === by); if (a) { a.strikes++; a.banned = a.strikes >= 3; } }); n = S.accounts.find(q => q.id === by).strikes; file = null; drafts = {}; open(n >= 3 ? 'Account closed' : 'Taken down', `<div class="empty" style="padding:0"><p>${esc(reason)}</p><p><b>${n >= 3 ? 'That was the third time, so this account can no longer post.' : `That is ${n} of 3. At 3 the account closes.`}</b></p><p class="note">The check can be wrong. If you made this by hand, it should go to a person to decide.</p><button class="btn" data-close>Close</button></div>`); return; }
     say('Hanging it up'); const p = { by, kind: k, form: fm, tags, title, ...(f && f.len ? { len: f.len } : {}), ...(f ? { media: await keep(blob) } : { text }), at: Date.now(), check, ...(day ? { word: day } : {}), ...(hash.length ? { hash } : {}), ...(shop ? { shop } : {}) };
     if (db) await db.doc('posts/' + uid()).set(p); else posts.unshift({ ...p, id: uid() });
-    mutate(s => { const a = s.accounts.find(q => q.id === by); if (a) { Object.assign(a.pet, now4(a.pet), { at: Date.now() }); a.pet.joy = 100; a.pet.points += 10; if (!a.forms.includes(fm) && fm !== 'Other') a.forms.push(fm); } });
-    drafts = {}; sheet.close(); form = 'All'; clearFeeds(); go(k.toLowerCase()); toast(cloud || !f ? 'Posted. Your DIITO earned 10 points.' : check === 'passed' ? 'Posted. Your DIITO is thrilled: 10 points.' : check === 'review' ? 'Posted, and marked for a human look.' : 'Posted. The AI check could not run this time.');
+    mutate(s => { const a = s.accounts.find(q => q.id === by); if (a) { a.pet.points += 10; if (!a.forms.includes(fm) && fm !== 'Other') a.forms.push(fm); } });
+    drafts = {}; sheet.close(); form = 'All'; clearFeeds(); go(k.toLowerCase()); toast(cloud || !f ? 'Posted. +10 OMIINS' : check === 'passed' ? 'Posted. +10 OMIINS' : check === 'review' ? 'Posted, and marked for a human look.' : 'Posted. The AI check could not run this time.');
   } catch (e) { b.disabled = false; $('#where').textContent = ''; err(e && e.message === 'closed' ? 'Posting is open only to the designer in this version.' : rude(e) ? RUDE : 'That did not post. Try again.'); }
 }
 
@@ -785,17 +824,23 @@ function clubSubmit(d) {
 
 /* ---------- ENTROPIIA: the sphere everybody shares. You go in as one identity at a time ---------- */
 let entAs = '';
-const entPeople = () => everyone().filter(p => !obj(S.blocked)[p.id] && !p.banned);
-const entDoor = () => `<button class="door" data-go="ent" aria-label="Go to ENTROPIIA, the sphere where every DIITO lives"><canvas data-peek></canvas><b class="wide">ENTROPIIA</b><small>${entPeople().length} DIITOS live here</small></button>`;
-const peek = () => { const c = $('[data-peek]', V.explore); if (c) Ent.peek(c, [...S.accounts, ...entPeople().filter(p => !S.accounts.some(a => a.id === p.id))]); };
+const okay = p => !obj(S.blocked)[p.id] && !p.banned, inside = o => (o.accounts || []).find(a => a.id === o.ent);
+// each person has one identity in there: the last one they took in
+const entPeople = () => [S, ...others].map(inside).filter(p => p && okay(p)), entAll = () => real().filter(okay).length;
+const entLine = () => { const n = entPeople().length, m = entAll(); return `${n} of ${m} ${m === 1 ? 'identity' : 'identities'} inside`; };
+let swapped = {}; // somebody walked in as another of their identities a moment ago, before the saved data says so
+const entSwap = id => { const o = others.find(q => q.accounts.some(a => a.id === id && okay(a))), k = o && o.accounts[0].id; if (!o) return false; if (o.ent === id) return true; if (Date.now() - (swapped[k] || 0) < 3000) return false; swapped[k] = Date.now(); o.ent = id; return true; };
+const entDoor = () => `<button class="door" data-go="ent" aria-label="Go to ENTROPIIA. ${entLine()}"><canvas data-peek></canvas><b class="wide" data-text="ENTROPIIA">ENTROPIIA</b><small>${entLine()}</small></button>`;
+const peek = () => { const c = $('[data-peek]', V.explore); if (c) Ent.peek(c); };
 function drawEnt() {
   if (Ent.on && entAs === Ent.me) return Ent.crowd();
   const L = S.accounts, a = L.find(q => q.id === entAs);
-  if (!a) { V.ent.innerHTML = `<div class="gate"><button class="ic back" data-go="explore" aria-label="Back to Explore">${I.x}</button><h1 class="wide">ENTROPIIA</h1><p>Who is going in?</p><div class="pickone">${L.map(p => { const m = Magic.of(p); return `<button data-ent="${esc(p.id)}"><canvas data-hero="${esc(p.id)}"></canvas><b class="wide">${esc(full(p))}</b><span><i style="background:${Magic.fill(m)}"></i>${esc(m.word)}</span></button>`; }).join('')}</div></div>`; return; }
+  if (!a) { V.ent.innerHTML = `<div class="gate"><button class="ic back" data-go="explore" aria-label="Back to Explore">${I.x}</button><h1 class="wide">ENTROPIIA</h1><p>Who is going in? One at a time.</p><div class="pickone">${L.map(p => { const m = Magic.of(p); return `<button data-ent="${esc(p.id)}"><canvas data-hero="${esc(p.id)}"></canvas><b class="wide">${esc(full(p))}</b><span><i style="background:${Magic.fill(m)}"></i>${esc(m.word)}</span>${S.ent === p.id && L.length > 1 ? '<small>In there now</small>' : ''}</button>`; }).join('')}</div></div>`; return; }
+  if (S.ent !== a.id) mutate(s => { s.ent = a.id; });
   const m = Magic.of(a); V.ent.innerHTML = `<div class="roomwrap world"><canvas id="world" role="img" aria-label="A white sphere with everybody's DIITO on it. Tap the ground to walk, tap somebody to choose them."></canvas><p class="say"><b class="wide">ENTROPIIA</b><span id="entn"></span></p><button class="ic back" data-go="explore" aria-label="Leave ENTROPIIA">${I.x}</button></div><div class="panel spells"><p id="entsay" aria-live="polite"></p><div class="row"><button class="btn magic" data-spell="cast"><i style="background:${Magic.fill(m)}"></i>${esc(m.word)}</button><button class="btn line" data-spell="hug">Hug</button></div><div class="row"><button class="btn line" data-spell="wave">Wave</button><button class="btn line" data-spell="danceA">Dance</button><button class="btn line" data-spell="say">Say</button></div></div>`;
   const tip = $('#entsay'), hint = 'Tap to walk. Tap someone to aim.'; tip.textContent = hint; let back = 0; const say = t => { clearTimeout(back); tip.textContent = t; back = setTimeout(() => { tip.textContent = hint; }, 3500); };
-  const n = () => { const q = $('#entn'); if (q) q.textContent = `${entPeople().length} live here • ${Ent.count()} here now`; };
-  Ent.enter($('#world'), a.id, { people: entPeople, own: id => S.accounts.some(q => q.id === id), name: full, say, count: n, net: cloud && cloud.user ? cloud.live : null,
+  const n = () => { const q = $('#entn'); if (q) q.textContent = `${entPeople().length} of ${entAll()} identities • ${Ent.count()} here now`; }; $('#entn').addEventListener('count', n);
+  Ent.enter($('#world'), a.id, { people: entPeople, total: entAll, swap: entSwap, own: id => S.accounts.some(q => q.id === id), name: full, say, count: n, net: cloud && cloud.user ? cloud.live : null,
     aim: p => { clearTimeout(back); if (!p) { tip.textContent = hint; return; } tip.innerHTML = `<button class="who" data-who="${esc(p.id)}">${esc(full(p))}</button> ${esc(Magic.of(p).title)}`; },
     cool: ms => { const b = $('.magic', V.ent); if (!b) return; b.disabled = true; setTimeout(() => { b.disabled = false; }, ms); } }); n();
 }
@@ -890,17 +935,17 @@ document.addEventListener('click', e => {
   if (d.like) return like(d.like); if (d.talk) return talk(d.talk);
   if (d.save) { const on = !!acc().saves[d.save], a = S.active; mutate(s => { const c = s.accounts.find(q => q.id === a); if (c) on ? delete c.saves[d.save] : c.saves[d.save] = 1; }); sheet.close(); toast(on ? 'Unsaved' : 'Saved'); return; }
   if (d.who) { if (sheet.open) sheet.close(); return turn(e, () => go('you', d.who)); }
-  if (d.acc) { if (d.acc === S.active) return; return turn(e, () => { act = null; mutate(s => { s.active = d.acc; }); clearFeeds(); go('you'); }); }
+  if (d.acc) { if (d.acc === S.active) return; return turn(e, () => { mutate(s => { s.active = d.acc; }); clearFeeds(); go('you'); }); }
   if (d.follow) { const on = !!acc().follows[d.follow], a = S.active; mutate(s => { const c = s.accounts.find(q => q.id === a); if (c) on ? delete c.follows[d.follow] : c.follows[d.follow] = 1; }); b.textContent = on ? 'Follow' : 'Following'; b.classList.toggle('line', !on); const who2 = person(d.follow), n2 = $('.nums [data-fans]:not([data-out]) b', V.you); if (who2 && n2) n2.textContent = fans(who2).length; twin = { ...twin, anim: 'jump', until: on ? 0 : performance.now() + 1250 }; return; }
   if (d.tab) { const y = V.you.scrollTop; tab = d.tab; drawYou(); V.you.scrollTop = y; return; }
   if (d.open) { const p = all().find(q => q.id === d.open), v = p.kind.toLowerCase(); return turn(e, () => { if (view === 'you') return openShelf(p.id); form = 'All'; go(v); if (v === '1d') return drawLines(p.id); if (v === '4d') return watch(p.id); drawFeed(v, p.id); tint(); }); }
   if (d.fans) return crowd(d.fans, d.out);
   if (d.key || d.word) { if (d.word === 'make' && Word.open()) return compose(true); Word.tap(d); if (d.word === 'go') V.explore.scrollTop = 0; return; }
-  if (d.love || 'owl' in d) { const id = S.active, L = obj(acc().me).likes || []; if (d.love && !L.includes(d.love) && L.length >= 3) return toast('Three is the most. Tap one to drop it.'); mutate(s => { const a = s.accounts.find(q => q.id === id); if (!a) return; a.me = { likes: [], owl: false, ...obj(a.me) }; if (d.love) a.me.likes = L.includes(d.love) ? L.filter(k => k !== d.love) : [...L, d.love]; else a.me.owl = !!d.owl; }); if (d.love && !L.includes(d.love)) { rouse(); const it = acc().room.items.find(i => i.k === LIKES[d.love][0]); if (it) { doing = { it, anim: LIKES[d.love][1], say: LIKES[d.love][2] }; target = spot(it); } else toast(`Add a ${Room.KINDS[LIKES[d.love][0]][0].toLowerCase()} in Room and your DIITO will use it.`); } return pane(); }
-  if (d.care) return care(d.care); if (d.home) { homeTab = V.home.dataset.tab = d.home; sel = -1; $$('[data-home]').forEach(x => x.setAttribute('aria-pressed', x === b)); return pane(); }
+  if (d.love || 'owl' in d) { const id = S.active, L = obj(acc().me).likes || []; if (d.love && !L.includes(d.love) && L.length >= 3) return toast('Three is the most. Tap one to drop it.'); mutate(s => { const a = s.accounts.find(q => q.id === id); if (!a) return; a.me = { likes: [], owl: false, ...obj(a.me) }; if (d.love) a.me.likes = L.includes(d.love) ? L.filter(k => k !== d.love) : [...L, d.love]; else a.me.owl = !!d.owl; }); if (d.love && !L.includes(d.love)) { const it = acc().room.items.find(i => i.k === LIKES[d.love][0]), q = me1(); if (it) { if (q && !q.busy) { halt(q); q.steps = [{ way: q.home }, { call: () => love(q, d.love) }]; } } else toast(`Add a ${Room.KINDS[LIKES[d.love][0]][0].toLowerCase()} in Cube and your DIITO will use it.`); } return pane(); }
+  if (d.care) return care(d.care); if ('snack' in d) { if (d.snack) return care('food', d.snack); menu = false; return pane(); } if (d.home) { homeTab = V.home.dataset.tab = d.home; sel = -1; menu = false; $$('[data-home]').forEach(x => x.setAttribute('aria-pressed', x === b)); return pane(); }
   if (d.dress) { dressTab = d.dress; return pane(); } if (d.wear) { dressUp(dressTab, d.wear); return pane(); } if (d.paint) { dressUp($('#anyc').dataset.k, d.paint); return pane(); }
-  if (d.add) { const K = Room.KINDS[d.add]; if (acc().room.items.length >= 24) return toast('The room is full. Remove something first.'); setRoom(q => q.items.push({ k: d.add, x: K[3] ? 0 : .8, z: K[3] ? 0 : .8, r: 0, c: K[4] })); sel = acc().room.items.length - 1; return pane(); }
-  if (d.ract) { const i = sel; if (d.ract === 'turn') setRoom(q => { q.items[i].r = (q.items[i].r + 1) % (Room.KINDS[q.items[i].k][3] ? 2 : 4); }); if (d.ract === 'remove') { setRoom(q => q.items.splice(i, 1)); sel = -1; } if (d.ract === 'done') sel = -1; if (d.ract === 'undo') { const w = undo.pop(); setRoom(q => { Object.assign(q, clone(w)); }, true); } return pane(); }
+  if (d.add) { const K = Room.KINDS[d.add]; if (acc().room.items.length >= 16) return toast('The cube is full. Remove something first.'); setRoom(q => q.items.push(Room.keep({ k: d.add, x: .3, z: d.add === 'rug' ? .4 : -.6, r: 0, c: K[4] }))); sel = acc().room.items.length - 1; return pane(); }
+  if (d.ract) { const i = sel; if (d.ract === 'turn') setRoom(q => { q.items[i].r = (q.items[i].r + 1) % (q.items[i].k === 'bed' ? 2 : 4); Room.keep(q.items[i]); }); if (d.ract === 'remove') { setRoom(q => q.items.splice(i, 1)); sel = -1; } if (d.ract === 'done') sel = -1; if (d.ract === 'undo') { const w = undo.pop(); setRoom(q => { Object.assign(q, clone(w)); }, true); } return pane(); }
   if (d.act === 'note') return noteForm(); if (d.notedone) { cloud.clearNote(d.notedone).then(() => { mailbag = mailbag.filter(n => String(n.id) !== d.notedone); bag(); noteList(); }, () => toast('That did not work. Try again.')); return; }
   if (chatTap(d)) return; if (clubTap(b, d, e)) return;
   if (d.pt) { if (picked.has(d.pt)) picked.delete(d.pt); else if (picked.size >= 5) return err('Five kinds is the most.'); else picked.add(d.pt); err(''); return b.setAttribute('aria-pressed', picked.has(d.pt)); }
