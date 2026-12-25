@@ -322,7 +322,7 @@ function drawYou() {
   const show = tab === 'Saved' ? saved : L.filter(p => tab === 'All' || names(p).includes(tab)), fol = acc().follows[a.id];
   const miss = mine ? [!a.face && 'your mask', !cloud && !S.phone && 'your phone'].filter(Boolean) : [], F = a.frat && fratOf(a.frat.id);
   V.you.innerHTML = `${mine ? `<div class="swap"><div role="group" aria-label="Switch account">${S.accounts.map(c => `<button class="sw" data-acc="${esc(c.id)}" aria-pressed="${c.id === a.id}" aria-label="${esc(full(c))}"><i style="background:${esc(hexOk(c.hex))}"></i></button>`).join('')}<button class="sw" data-act="signup" aria-label="Add a hero identity">${I.plus}</button></div><div>${cloud ? `<button class="ic" data-go="chat" data-n="${newMail()}" aria-label="Messages">${I.chat}</button>` : ''}<button class="ic" data-go="frats" data-n="${waiting()}" aria-label="Frats">${I.crest}</button><button class="ic" data-act="settings" aria-label="Settings">${I.more}</button></div></div>` : `<div class="swap"><button class="ic" data-go="${isFeed(from) ? from : 'explore'}" aria-label="Back" style="margin-left:-10px">${I.back}</button></div>`}
-  <div class="duo">${a.sample ? '' : `<button class="btn visit" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`}>Room</button>${vitals(a, mine)}`}<div class="facebox">${a.face || a.sample ? `<img src="${esc(pic(a))}" alt="${esc(a.name)}">` : `<button class="none" data-act="edit">${I.plus}Mask</button>`}</div><button class="twin" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${mine ? 'Go home with your DIITO' : `Visit ${esc(full(a))} in their room`}"><canvas data-twin></canvas></button></div>
+  <div class="duo">${a.sample ? '' : `<button class="btn visit" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`}>Room</button>${vitals(a, mine)}<button class="bubble" data-act="babble" aria-label="What their DIITO says. Tap for more"><span>${esc(babble(a.pet))}</span></button>`}<div class="facebox">${a.face || a.sample ? `<img src="${esc(pic(a))}" alt="${esc(a.name)}">` : `<button class="none" data-act="edit">${I.plus}Mask</button>`}</div><button class="twin" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${mine ? 'Go home with your DIITO' : `Visit ${esc(full(a))} in their room`}"><canvas data-twin></canvas></button></div>
   <h1 class="name wide">${esc(full(a))}</h1>
   <div class="meta"><b class="hex"><i style="background:${esc(hexOk(a.hex))}"></i>${esc(a.hex.toUpperCase())}</b>${F ? `<button data-club="${esc(F.id)}">${esc(greek(F))}${a.frat.br ? ` ${esc(a.frat.br)}` : ''}</button>` : ''}${a.sample ? '<span>Sample</span>' : ''}</div>
   <div class="nums"><button data-fans="${esc(a.id)}"><b>${fans(a).length}</b>Followers</button><button data-fans="${esc(a.id)}" data-out="1"><b>${idols(a).length}</b>Following</button><span><b>${L.reduce((n, p) => n + count(p), 0)}</b>Likes</span></div>
@@ -331,7 +331,7 @@ function drawYou() {
   <div class="row">${mine ? `<button class="btn line" data-act="edit">Edit</button>` : `<button class="btn ${fol ? 'line' : ''}" data-follow="${esc(a.id)}">${fol ? 'Following' : 'Follow'}</button>${cloud && !a.sample ? `<button class="btn line" data-dm="${esc(a.id)}">Message</button>` : ''}`}</div>
   ${L.length || saved.length ? `<div class="tabs">${tabs.map(t => `<button data-tab="${esc(t)}" aria-pressed="${t === tab}">${esc(t)}</button>`).join('')}</div>` : ''}
   ${show.length ? `<div class="grid">${show.map((p, i) => `<div class="cell"><button data-open="${esc(p.id)}" style="animation-delay:${i * 40}ms" aria-label="${esc(plain(p.title))}">${thumb(p)}</button>${mine && yours(p) ? `<button class="ed" data-more="${esc(p.id)}" aria-label="Edit or delete ${esc(plain(p.title))}">${I.pen}</button>` : ''}</div>`).join('')}</div>` : `<div class="empty">${mine ? '<button class="btn line" data-act="compose">First post</button>' : '<p>Nothing posted yet.</p>'}</div>`}`;
-  fit(); V.you.scrollTop = 0; twin = { look: a.look, until: still ? 0 : performance.now() + 2200, anim: 'wave', mood: a.sample ? 'idle' : mood(a.pet) };
+  fit(); V.you.scrollTop = 0; twin = { pet: a.sample ? null : a.pet, look: a.look, until: still ? 0 : performance.now() + 2200, anim: 'wave', mood: a.sample ? 'idle' : mood(a.pet) };
 }
 // who follows somebody, and who they follow. MOZOW's samples count for the real MOZOW
 const fans = a => { const ids = [a.id, ...SAMPLES.filter(s => heir(s.id) === a.id).map(s => s.id)]; return real().filter(p => p.id !== a.id && !obj(S.blocked)[p.id] && ids.some(i => p.follows[i])); };
@@ -342,6 +342,20 @@ function vitals(a, mine) {
   const n = now4(a.pet), v = Object.values(n), low = Math.min(...v), avg = v.reduce((x, y) => x + y) / 4, w = low < 25 ? 'Needs love' : avg > 72 ? 'Thriving' : 'Doing fine';
   return `<button class="vitals" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${esc(full(a))}'s DIITO: ${w}. ${Object.keys(CARE).map(k => `${VITAL[k]} ${Math.round(n[k])} percent`).join(', ')}"><b class="wide">${w}</b><span>${Object.keys(CARE).map(k => `<i class="${n[k] < 25 ? 'bad' : ''}">${I[k]}<u>${[0, 1, 2, 3].map(q => `<s class="${n[k] > q * 25 + 5 ? 'on' : ''}"></s>`).join('')}</u></i>`).join('')}</span></button>`;
 }
+// the silly things a DIITO says on a profile. A bar that is nearly empty does all the talking, otherwise the half-empty and the full ones take turns
+const BABBLE = {
+  food: [['My tummy says 404.', 'Is paint a soup?', 'I licked the letter O.', 'Feed me or frame me.', 'I ate a pixel. So dry.'], ['I could eat a small sun.', 'Snack? Asking for me.', 'That cloud looks chewy.'], ['I am mostly noodle now.', 'Burp. Pardon my art.']],
+  clean: [['I am crunchy now.', 'A fly proposed to me.', 'My socks can stand up.', 'I smell in 4D.'], ['One sniff. No more.', 'Dusty, but make it art.'], ['Squeaky. Literally.', 'I smell like a cloud.']],
+  rest: [['My eyes are loading.', 'I napped standing up.', 'Zzz. Huh? Art!', 'Is it yesterday yet?'], ['A long blink is a nap.', 'I yawned in 3D.'], ['I dreamt I was a spoon.', 'So awake I can hear blue.']],
+  joy: [['I told a wall a joke.', 'Bored. I counted to O.', 'Dance? Anyone? Chair?', 'Play with me. Or a spoon.'], ['Boop me. Carefully.', 'I am fun on Tuesdays.'], ['I invented a dance. Oops.', 'My knees are giggling.']],
+  any: ['I am art. Do not touch.', 'Less is more. More me.', 'Bleep. That is all.', 'Do I have a back?'] };
+let told = [];
+function babble(p) {
+  const n = now4(p), k = Object.keys(VITAL), low = k.filter(q => n[q] < 25), all = low.length ? low.flatMap(q => BABBLE[q][0]) : [...k.flatMap(q => n[q] < 60 ? BABBLE[q][1] : n[q] > 80 ? BABBLE[q][2] : []), ...BABBLE.any];
+  const fresh = all.filter(w => !told.includes(w)), L = fresh.length ? fresh : all.filter(w => w !== told[told.length - 1]), w = L[Math.random() * L.length | 0]; if (!fresh.length) told = []; told.push(w); return w;
+}
+function chatter() { const b = $('.bubble', V.you); if (!b || !twin.pet || view !== 'you') return; b.innerHTML = `<span>${esc(babble(twin.pet))}</span>`; clearInterval(chatter.t); chatter.t = setInterval(() => { if (!sheet.open && !document.hidden) chatter(); }, 6000); }
+chatter.t = setInterval(chatter, 6000);
 const VITAL = { food: 'Food', clean: 'Clean', rest: 'Rest', joy: 'Joy' };
 let twin = {};
 function fit() { const h = $('.name', V.you); if (!h) return; h.style.fontSize = '100px'; const r = document.createRange(); r.selectNodeContents(h); const w = r.getBoundingClientRect().width; if (w) h.style.fontSize = Math.min(130, 100 * (h.clientWidth - 34) / w) + 'px'; }
@@ -843,7 +857,7 @@ document.addEventListener('click', e => {
   if (!b) { if (art && e.target.closest('.wall')) tapWall(e, art); return; }
   const d = b.dataset;
   if (only && (b.id === 'logo' || d.go === 'explore')) { only = ''; if (view === 'explore') { drawExplore(); V.explore.scrollTop = 0; return; } }
-  if (b.id === 'logo') return view === 'explore' ? V.explore.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }) : go('explore'); if (b.id === 'find') return find(); if (d.sort) { sort = d.sort; drawExplore(); V.explore.scrollTop = 0; return; } if (d.act === 'ideas') { if (sheet.open) sheet.close(); return go('ideas'); } if (d.act === 'settings') return settings(); if (d.act === 'shade') { shade = black() ? 'white' : 'black'; try { localStorage.setItem('diito-shade', shade); } catch (e) {} return turn(e, () => { sheet.close(); frame(); refresh(); }); }
+  if (b.id === 'logo') return view === 'explore' ? V.explore.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }) : go('explore'); if (b.id === 'find') return find(); if (d.sort) { sort = d.sort; drawExplore(); V.explore.scrollTop = 0; return; } if (d.act === 'ideas') { if (sheet.open) sheet.close(); return go('ideas'); } if (d.act === 'settings') return settings(); if (d.act === 'babble') { chatter(); twin = { ...twin, anim: 'jump', until: still ? 0 : performance.now() + 900 }; return; } if (d.act === 'shade') { shade = black() ? 'white' : 'black'; try { localStorage.setItem('diito-shade', shade); } catch (e) {} return turn(e, () => { sheet.close(); frame(); refresh(); }); }
   if (cloud && !cloud.user && (d.like || d.save || d.follow || d.vote || d.joinfrat || d.more || d.act === 'newfrat')) return join();
   if ('close' in d) return b.closest('dialog').close();
   if (d.go === '4d' && tube.id) { tube.id = ''; drawTube(); V['4d'].scrollTop = 0; return; }
