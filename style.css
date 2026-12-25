@@ -406,13 +406,13 @@ a.ic{color:inherit}
 .f .hero{font-size:34px;line-height:1.1;overflow-wrap:anywhere}
 .nudge{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 16px 18px}.nudge p{grid-column:1/-1}
 /* the rainbow question mark, the spider and the butterfly */
-#nav [data-go=explore] svg.riddle{background:#000;color:#fff;padding:4px 10px}
+#nav [data-go=explore] svg.riddle{background:none;padding:2px 8px;clip-path:none}
 #nav [data-go=wiib] svg,#nav [data-go=ideas] svg{width:30px;height:30px}@media(max-width:374px){#nav [data-go=wiib] svg,#nav [data-go=ideas] svg{width:25px;height:25px}}
 
 /* home: care buttons, the wardrobe, and the floor plan */
 .care button{height:98px;padding:0;place-content:end center;padding-bottom:9px;background:color-mix(in srgb,var(--i) 9%,transparent)}.care canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-1}.care b{font-weight:400;line-height:1}.care button:disabled{opacity:.4}
 .roomwrap canvas[data-star]{inset:auto;image-rendering:pixelated;touch-action:none}.roomwrap canvas[hidden]{display:none}
-.idpick{position:absolute;left:12px;top:2px;display:flex}.idpick button{min-width:44px;height:44px;padding:0 8px;font-size:24px;opacity:.55}.idpick button[aria-pressed=true]{opacity:1;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-skip-ink:none}#vhome[data-tab=care] .idpick{display:none}
+.idpick{position:absolute;left:12px;top:2px;display:flex}.idpick button{min-width:44px;height:44px;padding:0 8px;font-size:24px;opacity:.55}.idpick button[aria-pressed=true]{opacity:1;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-skip-ink:none}.idpick~*,#vhome .say:has(+.idpick){top:50px}.idpick~.back{top:0}
 .dress{height:min(41vh,336px)}
 .hues{display:flex;flex-wrap:nowrap;max-width:none;overflow-x:auto;scrollbar-width:none;padding:3px 0}.hues button,.hues label{width:39px}.hues::-webkit-scrollbar{display:none}.hues>*{flex:none}
 .tworow{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;font-size:20px}
@@ -422,3 +422,4 @@ a.ic{color:inherit}
 .hatch{width:28px;height:28px;margin:-14px;display:grid;place-items:center;z-index:2}.hatch i{width:11px;height:11px;background:var(--g);box-shadow:0 0 0 3px var(--i)}.hatch[aria-pressed=true] i{background:var(--i);box-shadow:0 0 0 3px var(--g),0 0 0 5px var(--i)}
 .pword{display:flex;gap:10px;margin-bottom:12px}.pword .in{flex:1;min-width:0}.pword .btn{flex:none;width:auto}.pword [hidden]{display:none}.easel{aspect-ratio:4/5;height:min(48vh,400px)}
 @media(max-height:620px){.dress{height:200px}.care button{height:84px}}
+@media(max-height:660px){#vhome[data-tab=care] .roomwrap:has(.idpick) canvas[data-room]{top:72px;height:calc(100% - 72px)}}

@@ -3,7 +3,7 @@
    What tells people apart is hair, clothes and a dot or two. It can face eight ways: 0 is toward you, 2 is right, 4 is away, 6 is left. */
 const Sprite = (() => {
   const PARTS = {
-    hair: ['None', 'Buzz', 'Short', 'Bob', 'Long', 'Curls', 'Afro', 'Locs', 'Fringe', 'Curl', 'Bun', 'Space buns', 'Ponytail', 'Pigtails', 'Mohawk', 'Spikes'],
+    hair: ['None', 'Buzz', 'Fade', 'High top', 'Bowl', 'Short', 'Short locs', 'Locs', 'Braids', 'Afro', 'Curls', 'Bob', 'Long', 'Mullet', 'Fringe', 'Curl', 'Bun', 'Space buns', 'Ponytail', 'Pigtails', 'Mohawk', 'Spikes'],
     hat: ['None', 'Beanie', 'Cap', 'Bucket', 'Beret', 'Top hat', 'Cat ears', 'Bunny ears', 'Headphones', 'Flower', 'Crown', 'Halo'],
     face: ['Calm', 'Happy', 'Wink', 'Sleepy', 'Sparkle', 'Big', 'Blush', 'Freckles', 'Angry', 'Worried', 'Tear', 'Hearts'],
     mask: ['None', 'Glasses', 'Round', 'Shades', 'Heart shades', 'Star shades', 'Goggles', '3D', 'Monocle', 'Eyepatch', 'Domino', 'Visor'],
@@ -97,9 +97,11 @@ const Sprite = (() => {
   /* Hair is worked out square by square. v, w: how far it stands off the head on top and at the sides. fr: the fringe over the face as [height, depth, how many points, slope].
      sl, bl: how far down it reaches beside the face and at the back. back: it also hangs behind the shoulders. */
   const HAIR = {
-    Buzz: { v: .7, w: .3, fr: [-5.6, .8, 3, 0], sl: 0, bl: 4 }, Short: { v: 2, w: 1.4, fr: [-3, 3.6, 2.5, 2], sl: 3.5, bl: 6, tuft: [[-8, -7, 5, -2.1], [3, -11, 5, 2.4], [10, 1, 4, .9]] }, Bob: { v: 2, w: 2, fr: [-1.6, 1, 6, 0], sl: 10, bl: 10 }, Long: { v: 2, w: 1.8, fr: [-3.5, 3.6, 1.6, 0], sl: 11, bl: 15, back: 1 },
+    Buzz: { v: .3, w: 0, shave: -4.6, fr: [-5.2, 0, 1, 0], sl: 1.5, bl: 5 }, Fade: { v: 2.6, w: .2, curl: 1, shave: -6.5, fr: [-6, .9, 4, 0], sl: 1.5, bl: 5 }, 'High top': { v: .3, w: 0, flat: 1, shave: -6.5, fr: [-6, 0, 1, 0], sl: 1.5, bl: 5 },
+    Bowl: { v: 2.4, w: 2.4, bowl: 1, fr: [-1.2, 0, 1, 0], sl: -1.2, bl: 5 }, Mullet: { v: 2.2, w: 1.1, fr: [-3.8, 2.6, 4, 0], sl: 1, bl: 13, back: 1, tuft: [[-7, -9, 4, -2.4], [0, -11, 4, 3], [6, -9, 4, 2.5]] },
+    'Short locs': { v: .8, w: .6, loc: 1, rope: 6, fr: [-6, 1, 1, 0], sl: 0, bl: 4 }, Braids: { v: .9, w: .5, plait: 1, fr: [-5.4, 3, 1, 0], sl: 1, bl: 4 }, Short: { v: 2, w: 1.4, fr: [-3, 3.6, 2.5, 2], sl: 3.5, bl: 6, tuft: [[-8, -7, 5, -2.1], [3, -11, 5, 2.4], [10, 1, 4, .9]] }, Bob: { v: 2, w: 2, fr: [-1.6, 1, 6, 0], sl: 10, bl: 10 }, Long: { v: 2, w: 1.8, fr: [-3.5, 3.6, 1.6, 0], sl: 11, bl: 15, back: 1 },
     Curls: { v: 3.6, w: 3, curl: 1, fr: [-2.5, 2.4, 4, 1], sl: 6, bl: 8 }, Bun: { v: 1.4, w: .9, fr: [-5, 2.6, 1, 0], sl: 2, bl: 5 }, Spikes: { v: 1.8, w: 1.4, fr: [-2, 5, 3.5, 0], sl: 3, bl: 6, tuft: [[-9, -5, 7, -2], [-6, -9, 8, -2.6], [-1, -10, 8, 3.1], [4, -10, 8, 2.7], [8, -6, 7, 2.1]] },
-    Fringe: { v: 2.2, w: 1.7, fr: [-.8, 3, 3.5, 1], sl: 7, bl: 8, tuft: [[-10, 3, 4, -.6], [10, 4, 4, .6]] }, Curl: { v: 2.8, w: 1.3, fr: [-4.5, 3.4, 2, 2], sl: 3.5, bl: 7, tuft: [[5, -11, 5, 2.2], [9, -4, 5, 1.6]] }, Locs: { v: 1.9, w: 1.8, loc: 1, fr: [-4.5, 2, 1, 0], sl: 11, bl: 15, back: 1 },
+    Fringe: { v: 2.2, w: 1.7, fr: [-.8, 3, 3.5, 1], sl: 7, bl: 8, tuft: [[-10, 3, 4, -.6], [10, 4, 4, .6]] }, Curl: { v: 2.8, w: 1.3, fr: [-4.5, 3.4, 2, 2], sl: 3.5, bl: 7, tuft: [[5, -11, 5, 2.2], [9, -4, 5, 1.6]] }, Locs: { v: 1, w: .7, loc: 1, rope: 17, fr: [-5.6, 1.4, 1, 0], sl: 0, bl: 4, back: 1 },
     Ponytail: { v: 1.5, w: 1, fr: [-3, 4, 2, 2], sl: 5, bl: 5, tuft: [[-8, -7, 5, -2.2]] }, Pigtails: { v: 1.6, w: 1.1, fr: [-3, 3, 2, 0], sl: 4, bl: 5 }, 'Space buns': { v: 1.6, w: 1.2, fr: [-2.5, 2, 4, 0], sl: 5, bl: 6 }, Mohawk: { hawk: 1 }, Afro: { v: 6, w: 5.4, curl: 1, fr: [-4.5, 1.4, 3, 0], sl: 7, bl: 9 },
   };
   const tri = q => abs((q % 1 + 1) % 1 * 2 - 1);
@@ -118,14 +120,26 @@ const Sprite = (() => {
     const L = [-8, -4.5, .5, 9, 99][d], R = d === 0 ? 8 : 40, [fb, fa, fn, fs] = H.fr;
     for (let dy = -10 - Math.ceil(H.v); dy <= max(H.sl, d > 1 ? H.bl : 0) + 2; dy++) for (let dx = -18; dx <= 18; dx++) {
       const rx = 10 + H.w, ry = 10.5 + H.v, u = dx / rx, v = (dy + .5) / ry, bend = dy > 4 ? P.sway * (dy - 4) * .05 : 0, X1 = dx - bend, tip = abs(((dx * 2 + 41) % 5) - 2) * .9;
-      const cap = dy <= 2 ? abs(u) ** 2.3 + abs(v) ** 2.3 <= 1 : abs(X1) <= rx - max(0, dy - 9) * .1; if (!cap) continue;
+      const cap = H.bowl && dy > -4 ? abs(dx) <= rx : dy <= 2 ? abs(u) ** 2.3 + abs(v) ** 2.3 <= 1 : abs(X1) <= rx - max(0, dy - 9) * .1; if (!cap) continue;
       const side = d === 0 ? abs(dx) >= 7.4 : dx < L; if (dy > 2 && !side && d < 4) continue; if (dy > (d > 2 || (f && dx < L - (d === 1 ? 2 : 0)) ? H.bl : H.sl) - tip * (H.curl ? .4 : 1)) continue;
+      if (H.shave && dy > H.shave - (H.curl || H.flat ? 0 : 9)) { // cut so short that the skin shows through, more and more toward the neck
+        if (d === 0 ? dy > H.fr[0] && abs(dx) < 8.4 : dx > L && dx < R && dy > H.fr[0]) continue; const under = main[Math.round(Y + dy) * N + Math.round(X + dx)]; if (under && under !== LINE) put(X + dx, Y + dy, pack(mix(un(under), un(strand(H, T, dx, dy)), max(.3, min(.82, .62 - dy * .045))))); continue; }
+      if (H.bowl && dy > -3) { if (dy <= -1.2) put(X + dx, Y + dy, T[dy > -2 ? 0 : 1]); else if (d > 2 && dy < 4 && abs(dx) < 8) put(X + dx, Y + dy, T[0]); continue; }
       if (dx > L && dx < R && dy > -9) { const q = (dx - L) / (d === 0 ? 16 : 14), e = fb + fa * (tri(q * fn + .25) - .5) + fs * (q - .5); if (dy > e) continue; put(X + dx, Y + dy, dy > e - 1.2 ? T[1] : strand(H, T, dx, dy)); continue; }
       put(X + dx, Y + dy, strand(H, T, X1, dy));
     }
+    if (H.flat) for (let y = -19; y <= -8; y++) for (let x = -9; x <= 9; x++) if (abs(x) < 9 - (y === -19 ? 1 : 0) - (y > -10 ? .6 : 0)) put(X + x, Y + y, strand({ curl: 1 }, T, x, y));
+    if (H.rope) ropes(H, X, Y, d, T, P); if (H.plait) for (const s of d === 2 ? [-1] : [-1, 1]) { const x = X + s * (d === 2 ? 5 : d === 4 ? 6 : 10.5); for (let j = 0; j < 8; j++) { const k = P.sway * j * .16; oval(x + k + (j % 2 ? .6 : -.6), Y + 1 + j * 2.1, 2.7, 1.7, (u, v) => T[v > .35 ? 0 : u + v < -.5 ? 4 : j % 2 ? 2 : 3]); } const k = P.sway * 1.28; box(x + k - 2, Y + 17, 4, 1.6, GOLD); oval(x + k, Y + 20, 1.8, 2, T); }
     if (name === 'Curl' && d < 3) { const x = X + (d ? 5 : 1); limb(x, Y - 8, .5, 4, 2.6, T); limb(x + 2, Y - 5, -.7, 3.4, 2.2, T, 1); }
   }
-  function behind(name, X, Y, T, P) { const H = HAIR[name]; if (!H || !H.back) return; for (let dy = 2; dy < H.bl; dy++) { const w = 11 + H.w * .5 - max(0, dy - 16) * .25, b = P.sway * dy * .05; for (let dx = -Math.floor(w); dx <= w; dx++) if (dy < H.bl - abs(((dx * 2 + 41) % 5) - 2) * 1.1) put(X + dx + b, Y + dy, H.loc ? strand(H, [T[0], T[0], T[1], T[2], T[2]], dx, dy) : T[S(dx * 1.05 + S(dy * .2)) > .2 ? 1 : 0]); } }
+  // locs: separate ropes with a dark line between them, all a little different in length, and a gold cuff here and there
+  const rope = (x, y, a, n, T, cuff) => { limb(x, y, a, n + .4, 4.4, pack(mix(un(T[0]), [0, 0, 0], .6)), 3.6); const e = limb(x, y, a, n, 2.6, q => q * n % 3 < 1 ? [T[1], T[1], T[2], T[3]] : [T[2], T[2], T[3], T[4]], 2.2); if (cuff) { const c = n - 3; box(x + S(a) * c - 1.4, y + C(a) * c, 3, 1.8, GOLD); } return e; };
+  function ropes(H, X, Y, d, T, P) {
+    const n = H.rope, sw = P.sway * .04; if (n < 10) { for (const [x, y, a] of d === 4 ? [[-9, -5, -.5], [9, -5, .5], [-6, -2, -.2], [6, -2, .2], [-3, -8, -.3], [3, -8, .3], [0, -3, 0], [-7, -10, -1.7], [7, -10, 1.7], [-3, -12, -2.6], [3, -12, 2.6]] : d === 2 ? [[-9, -3, -.6], [-6, -1, -.2], [-9, -8, -1.4], [-6, -11, -2.2], [-1, -13, -2.8], [4, -12, 2.6], [8, -9, 1.7], [-3, -4, -.1], [4, -9, .9]] : [[-10, -4, -.6], [10, -4, .6], [-9.5, -8, -1.3], [9.5, -8, 1.3], [-6.5, -11, -2.1], [6.5, -11, 2.1], [-2.4, -13, -2.8], [2.6, -13, 2.8], [-6, -9, -.5], [-2, -10, -.15], [2.5, -10, .3], [6.5, -9, .6]]) rope(X + x, Y + y, a + sw, n - (abs(x) % 2), T, 0); return; }
+    const L = d === 0 ? [-12, 12, -8.4, 8.6] : d === 1 ? [10.6, -12, -8.4, -5] : d === 2 ? [-10, -7.2, -4.4, -1.6] : d === 3 ? [9, -10.8, -8, -5, -2, 1, 4] : [-10.8, 10.8, -8, 8, -5, 5, -2, 2]; // where they hang from, those farther away first
+    L.forEach((x, i) => rope(X + x, Y - 3 - (i % 2), (d === 2 ? x * .012 : x * .009) + sw, n - [0, 3, 1.4, 2.4][i % 4], T, i % 3 === 1)); for (const [x, a, k] of d < 2 ? [[-4.6, -.55, 5], [-1.6, -.2, 3.6], [2.2, .35, 4], [5.4, .6, 5.4]] : []) rope(X + x, Y - 9, a, k, T, 0);
+  }
+  function behind(name, X, Y, T, P) { const H = HAIR[name]; if (!H || !H.back) return; if (H.rope) { for (const x of [-7, 7, -4, 4]) rope(X + x, Y, x * .02 + P.sway * .04, H.rope - 4 - abs(x) % 2 * 2, [T[0], T[0], T[0], T[1], T[1]], 0); return; } for (let dy = 2; dy < H.bl; dy++) { const w = 11 + H.w * .5 - max(0, dy - 16) * .25, b = P.sway * dy * .05; for (let dx = -Math.floor(w); dx <= w; dx++) if (dy < H.bl - abs(((dx * 2 + 41) % 5) - 2) * 1.1) put(X + dx + b, Y + dy, H.loc ? strand(H, [T[0], T[0], T[1], T[2], T[2]], dx, dy) : T[S(dx * 1.05 + S(dy * .2)) > .2 ? 1 : 0]); } }
 
   function hat(name, X, Y, d, T, P) {
     const dome = top => oval(X, Y - 3, 12, top, (u, v) => v > -.02 ? 0 : lit(T, u, v), 2.3), ear = f => { for (const s of [-1, 1]) f(X + s * (d === 2 ? s > 0 ? 5 : 3 : 7), s); };

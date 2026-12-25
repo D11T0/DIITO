@@ -472,7 +472,7 @@ const mixN = (a, b, u) => a + (b - a) * u;
 function line() {
   const a = acc(), n = levels(a.pet), low = Object.keys(n).sort((x, y) => n[x] - n[y])[0]; if (n[low] > 70) return ''; return n[low] < 25 ? { food: 'Very hungry', drink: 'Very thirsty', rest: 'Very tired' }[low] : { food: 'Hungry', drink: 'Thirsty', rest: 'Sleepy' }[low];
 }
-const title1 = () => guest || S.accounts.length > 1 ? full(host()) : line();
+const title1 = () => guest ? full(host()) : line();
 function speak(w) { const e = view === 'home' && $('.say', V.home); if (!e) return; e.textContent = w; clearTimeout(speak.t); speak.t = setTimeout(() => { const q = $('.say', V.home); if (q) q.textContent = title1(); }, 1900); }
 function enter(id) { guest = id && !S.accounts.some(a => a.id === id) ? id : null; folk = []; gather(); drag = null; SHOW.v = null; SHOW.u = 0; SHOW.dir = 0; clearTimeout(enter.t); if (guest) enter.t = setTimeout(() => view === 'home' && guest === id && perform(), 900); }
 // what a DIITO does when you tap it: name, seconds, word, and what changes while it lasts (u runs from 0 to 1)
@@ -645,7 +645,7 @@ function talk(id) {
 }
 function find() {
   open('Find', `<input class="in" id="q" autocomplete="off" aria-label="Name, hashtag, magic or kind of art" placeholder="Name, magic or #hashtag">${KINDS.filter(k => kindsIn(k).length).map(k => `<div class="kinds"><b class="wide">${k}</b><div class="opts">${['All', ...kindsIn(k)].map(f => `<button data-form="${esc(f)}" data-kind="${k.toLowerCase()}" aria-pressed="${view === k.toLowerCase() && form === f}">${esc(f)}</button>`).join('')}</div></div>`).join('')}<div class="opts" id="htags"></div><div class="list" id="hits"></div>`);
-  const run = () => { const q = $('#q').value.trim().toLowerCase(), t = q.replace(/^#/, ''); $('#htags').innerHTML = busyTags().filter(h => !t || h.includes(t)).slice(0, 10).map(hashy).join(''); const L = everyone().filter(p => !q || [full(p), Magic.of(p).title, Magic.of(p).color, Magic.of(p).magic, ...p.forms].join(' ').toLowerCase().includes(q)); $('#hits').innerHTML = L.map(p => `<button class="who" data-who="${esc(p.id)}"><img ${worn(p)} alt=""><span>${esc(full(p))}</span></button>`).join('') || '<p class="note">No one yet</p>'; };
+  const run = () => { const q = $('#q').value.trim().toLowerCase(), t = q.replace(/^#/, ''); $('#htags').innerHTML = busyTags().filter(h => !t || h.includes(t)).slice(0, 10).map(hashy).join(''); const L = everyone().filter(p => !q || [full(p), Magic.of(p).title, Magic.of(p).color, Magic.of(p).magic, ...all().filter(q => q.by === p.id).flatMap(names)].join(' ').toLowerCase().includes(q)); $('#hits').innerHTML = L.map(p => `<button class="who" data-who="${esc(p.id)}"><img ${worn(p)} alt=""><span>${esc(full(p))}</span></button>`).join('') || '<p class="note">No one yet</p>'; };
   $('#q').oninput = run; run();
 }
 function settings() { open('More', `<div class="stack"><button class="btn" data-act="shade">Turn ${black() ? 'white' : 'black'}</button><button class="btn line" data-act="signup">New identity</button>${cloud && cloud.user && cloud.push.live ? `<button class="btn line" data-act="push">Turn notifications ${cloud.push.on ? 'off' : 'on'}</button>` : ''}${cloud && boss && Object.values(touched).some(t => t.gone) ? '<button class="btn line" data-act="unsample">Bring back samples</button>' : ''}<button class="btn line" data-act="raw">${raw ? 'Cover' : 'Show'} swearing</button>${cloud ? '<button class="btn line" data-act="invitefriend">Invite a friend</button><button class="btn line" data-act="install">Add to home screen</button><button class="btn line" data-act="code">Recovery code</button><button class="btn line" data-act="signout">Sign out</button><a class="btn line" href="privacy.html" target="_blank" rel="noopener">Privacy</a><button class="btn line" data-act="leave">Delete my account</button>' : ''}<claude-share></claude-share></div>`); }
@@ -672,7 +672,6 @@ function profile(a) {
     <div class="f"><span>Your magic</span><input type="hidden" id="pnum" value="${Magic.ok(a.num) ? a.num : ''}"><div class="mine" id="spell" aria-live="polite">${spellLine(Magic.ok(a.num) && Magic.ALL[a.num])}</div>${Magic.chart(a.num, S.accounts.filter(q => q.id !== a.id && Magic.ok(q.num)).map(q => q.num))}</div>
   ${cloud || S.phone ? '' : `<label class="f"><span>Phone</span><input id="pphone" type="tel" autocomplete="tel" placeholder="With country code"><small>Only you can see it.</small></label>`}
   <label class="f"><span>About</span><textarea id="pbio" maxlength="120" rows="2">${esc(a.bio)}</textarea></label>
-  <fieldset><legend>Makes</legend><div class="opts many">${[...new Set(KINDS.flatMap(k => FORMS[k]))].filter(f => f !== 'Other').map(f => `<button type="button" data-pf="${f}" aria-pressed="${a.forms.includes(f)}">${f}</button>`).join('')}</div></fieldset>
   <p class="err" id="perr" role="alert"></p><button class="btn">Save</button></form>`);
   $('#pname').oninput = e => { const p = e.target.selectionStart, b = e.target.value.length; e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); const q = Math.max(0, p - (b - e.target.value.length)); e.target.setSelectionRange(q, q); };
   $('#pface').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { photo = { img: await bmp(f), x: 0, y: 0 }; $('#facepick span').textContent = 'Choose another'; $('#facepick').classList.add('small'); photoUI(); err(''); } catch (x) { err('That photo could not be opened. Try a JPEG or PNG.'); } };
@@ -699,7 +698,7 @@ async function saveProfile(id) {
   try {
     if (photo) face = await keep(await new Promise((ok, no) => $('#facecv').toBlob(b => b ? ok(b) : no(new Error('empty')), 'image/jpeg', .88)));
   } catch (e) { b.disabled = false; b.textContent = 'Try again'; return err(e.message === 'closed' ? 'Uploads are open only to the designer in this version.' : 'The picture did not upload. Try again.'); }
-  const nid = id || 'u' + uid(), F = { name, num, tag, hex, face, bio: $('#pbio').value.trim(), forms: $$('[data-pf][aria-pressed=true]', sheet).map(x => x.dataset.pf) };
+  const nid = id || 'u' + uid(), F = { name, num, tag, hex, face, bio: $('#pbio').value.trim(), forms: old ? old.forms : [] }; // forms fills up by itself, with every new kind of art that gets posted
   if (cloud) { // the server has the last word on names, so ask it before showing the hero
     const next = clone(S), h = next.accounts.find(q => q.id === nid); if (h) Object.assign(h, F); else next.accounts.push(acct(nid, name, hex, firstLook(hex), F)); unite(next.accounts); spread(next); next.active = nid;
     try { await db.doc('people/' + me).set(next); } catch (e) { b.disabled = false; b.textContent = 'Try again'; return err(/too_many/.test(e.message) ? 'Four identities is the most for now.' : /taken/.test(e.message) ? `${name} is somebody else's hero name. Pick another.` : /reserved/.test(e.message) ? 'That name is kept for the designer.' : rude(e) ? 'That name or bio has words DIITO does not allow. Try something else.' : 'That did not save. Try again.'); } S = next;
@@ -1092,7 +1091,6 @@ document.addEventListener('click', e => {
   if (d.act === 'note') return noteForm(); if (d.notedone) { cloud.clearNote(d.notedone).then(() => { mailbag = mailbag.filter(n => String(n.id) !== d.notedone); bag(); noteList(); }, () => toast('That did not work. Try again.')); return; }
   if (chatTap(d)) return; if (clubTap(b, d, e)) return;
   if (d.pt) { if (picked.has(d.pt)) picked.delete(d.pt); else if (picked.size >= 5) return err('Five kinds is the most.'); else picked.add(d.pt); err(''); return b.setAttribute('aria-pressed', picked.has(d.pt)); }
-  if (d.pf) return b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
   if (d.dim) return dim(d.dim); if (d.act === 'compose') return compose(); if (d.act === 'signup') return profile(); if (d.act === 'edit') return profile(S.accounts.length ? acc() : null); if (d.act === 'home') return go('home'); if (d.act === 'trick') return perform(); if (d.visit) return turn(e, () => go('home', d.visit));
 });
 document.addEventListener('change', e => { if (e.target.dataset.tintk) { setRoom(e.target.dataset.of, { [e.target.dataset.tintk]: e.target.value }); return pane(); } if (e.target.dataset.wearc) { dressUp(e.target.dataset.wearc, e.target.value); pane(); } });
