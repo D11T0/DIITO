@@ -62,6 +62,17 @@ window.cloud = (() => {
       for (let n = 0; n < 50; n++) { const L = await call('/storage/v1/object/list/m', { method: 'POST', json: { prefix: ses.id, limit: 100, offset: 0 } }); if (!L.length) break; await call('/storage/v1/object/m', { method: 'DELETE', json: { prefixes: L.map(f => ses.id + '/' + f.name) } }); }
       await call('/rest/v1/rpc/delete_me', { method: 'POST', json: {} }); keepS(null); },
   };
+  /* who is in ENTROPIIA right now: one private channel for people who are signed in. Whatever is sent goes straight to the others and is never kept */
+  api.live = (() => {
+    let ws = null, want = null, up = false, n = 0, tick, again, tries = 0; const T = 'realtime:entropiia', put = (event, payload, topic = T) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic, event, payload, ref: String(++n), join_ref: '1' })); };
+    async function dial() {
+      const me = want, at = await token(); if (!want || want !== me) return; const s = ws = new WebSocket(`${url.replace('http', 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(key)}&vsn=1.0.0`); let last = at;
+      s.onopen = () => { put('phx_join', { access_token: at, config: { private: true, broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [] } }); clearInterval(tick); tick = setInterval(async () => { put('heartbeat', {}, 'phoenix'); const now = await token(); if (now !== last) { last = now; put('access_token', { access_token: now }); } }, 25000); };
+      s.onmessage = e => { if (s !== ws || !want) return; let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.topic !== T) return; if (m.event === 'phx_reply' && !up && m.payload) { if (m.payload.status === 'ok') { up = true; tries = 0; want.hello(); } else s.close(); } if (m.event === 'broadcast' && m.payload && m.payload.event === 'm') want.heard(m.payload.payload); if (m.event === 'phx_close' || m.event === 'phx_error') s.close(); };
+      s.onclose = () => { if (s !== ws) return; up = false; clearInterval(tick); if (want) { clearTimeout(again); again = setTimeout(() => dial().catch(() => {}), Math.min(30000, 1000 * 2 ** tries++)); } };
+    }
+    return { open(heard, hello) { want = { heard, hello }; tries = 0; dial().catch(() => {}); }, send(m) { if (up) put('broadcast', { type: 'broadcast', event: 'm', payload: m }); }, close() { want = null; up = false; clearTimeout(again); clearInterval(tick); const s = ws; ws = null; if (s) setTimeout(() => s.close(), 150); } };
+  })();
   const ready = ses ? call('/rest/v1/rpc/is_admin', { method: 'POST', json: {} }).then(v => { api.admin = v === true; }).catch(() => {}) : Promise.resolve();
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); api.prompt = e; });
   // an app left open, or opened from the home screen, moves to the newest version by itself, but never while somebody is writing

@@ -1,0 +1,205 @@
+/* ENTROPIIA: a white sphere where every DIITO in the app lives. It grows as more people join. You go in as one of your identities, walk around it and use
+   that identity's magic on the others. People who are there right now move by themselves; everybody else's DIITO just wanders until they come back.
+   Nothing that happens here is saved. Places on the sphere are arrows of length 1 from its middle, and one unit is as wide as a DIITO is thick. */
+const Ent = (() => {
+  const { sin, cos, min, max, abs, PI, round, hypot, sqrt, floor, random: rnd } = Math, still = matchMedia('(prefers-reduced-motion:reduce)').matches, N = Sprite.N, PX = 26; // PX: small squares to one unit
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], by = (a, k) => [a[0] * k, a[1] * k, a[2] * k], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = a => { const l = hypot(...a); return l > 1e-6 ? by(a, 1 / l) : [0, 1, 0]; }, apart = (a, b) => Math.acos(max(-1, min(1, dot(a, b)))), cl = v => max(0, min(1, v)), mix = (a, b, u) => a + (b - a) * u;
+  const side = (p, to) => { const s = add(to, p, -dot(p, to)); return hypot(...s) < 1e-5 ? unit(cross(p, abs(p[1]) < .9 ? [0, 1, 0] : [1, 0, 0])) : unit(s); }; // which way along the ground
+  const step = (p, d, a) => unit(add(by(p, cos(a)), d, sin(a)));
+  const seedOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+  const home = id => { const h = seedOf(id), z = (h % 1000) / 500 - 1, a = (h >>> 10) % 1000 / 1000 * 2 * PI, r = sqrt(1 - z * z); return unit([r * cos(a), z, r * sin(a)]); };
+  const WORDS = ['Hi.', 'Boop!', 'Art!', 'Dance?', 'Wahoo!', 'Bleep.', 'Beans.', 'Hmm.', 'Boing!', 'Weee!', 'Snack?', 'Meep.'];
+  const FATE = ['Good soup.', 'New shoes.', 'Big art.', 'A frog.', 'Soon.', 'Yes.', 'Ask again.', 'Pizza.', 'You win.', 'Two naps.'];
+
+  let cv, x, api = null, list = new Map(), me = '', aim = '', cam = { u: [0, 1, 0], f: [0, 0, -1] }, R = 4, shots = [], rings = [], last = 0, on = false, ready = 0, W = 0, H = 0, Z = 3, cx = 0, cy = 0, drag = null, loose = 0, keys = {}, spoke = 0, seenAt = {}, dots = [], ball = null;
+  const size = n => 2.5 + .55 * sqrt(max(1, n));
+
+  /* ---------- who lives here ---------- */
+  function crowd() {
+    const L = api.people(), ids = new Set(L.map(a => a.id)); for (const k of [...list.keys()]) if (!ids.has(k)) list.delete(k);
+    for (const a of L) { const d = list.get(a.id); if (d) { d.a = a; continue; } list.set(a.id, { id: a.id, a, p: home(a.id), to: null, dir: 0, live: 0, idle: performance.now() + rnd() * 5000, fx: null, act: '', until: 0, say: '', sayTo: 0, tick: seedOf(a.id) % 97 / 10 }); }
+    const r = size(L.length); if (abs(r - R) > .01) { R = r; const n = round(R * R * 5); dots = Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + .5) / n, q = sqrt(1 - y * y), t = i * 2.39996; return [q * cos(t), y, q * sin(t)]; }); ball = null; }
+  }
+  const here = (d, ms = performance.now()) => d.id === me || (d.live && ms - d.live < 50000), count = () => [...list.values()].filter(d => here(d)).length;
+  const speak = (d, w) => { d.say = w; d.sayTo = performance.now() + 2200; };
+  const does = (d, a, ms) => { d.act = a; d.until = performance.now() + ms; d.to = null; };
+
+  /* ---------- magic: what each kind does to somebody. u runs from 0 to 1 while it lasts ---------- */
+  const back = u => cl(min(u * 9, (1 - u) * 7)), HOLD = /^(web|cloud|stone|freeze|sleep|bubble|flip|box|launch|zap|warp|glass)$/; // these keep somebody in place
+  const FX = { // [seconds, how the body changes]
+    web: [4.5, (u, t) => ({ x: sin(t * 22) * .6, sy: .96, anim: 'low' })], smoke: [4, (u, t) => ({ alpha: .25 })], ink: [5, () => ({ tint: ['', .86] })], cloud: [5, (u, t) => ({ y: 26 * back(u) + sin(t * 2.4) * 2, anim: 'glad' })],
+    heal: [2.6, u => ({ anim: 'love' })], shake: [2.2, (u, t) => ({ x: sin(t * 55) * 2.4 * (1 - u), rot: sin(t * 40) * .07 * (1 - u), anim: 'low' })], push: [1.6, (u, t) => ({ anim: 'jump', rot: sin(t * 14) * .2 * (1 - u) })], run: [4, () => ({ anim: 'walk', fast: 1 })],
+    bloom: [5, () => ({ anim: 'glad' })], hair: [6, () => ({ look: 'hair' })], stone: [4.5, u => ({ freeze: 1, tint: ['', .72] })], freeze: [4.5, () => ({ freeze: 1, tint: ['#9fe2ff', .45] })],
+    melt: [4, (u, t) => ({ sy: 1 - .72 * back(u), sx: 1 + .7 * back(u), x: sin(t * 3), anim: 'low' })], double: [5, () => ({ copies: 1 })], sleep: [5, () => ({ anim: 'sleep' })], zap: [2.4, (u, t) => ({ x: (floor(t * 30) % 2 ? 1 : -1) * 1.6, tint: floor(t * 14) % 2 ? ['#000000', .9] : null, look: 'spikes', anim: 'claws' })],
+    grow: [5, u => ({ sx: 1 + 1.1 * back(u), sy: 1 + 1.1 * back(u), anim: 'claws' })], shrink: [5, u => ({ sx: 1 - .62 * back(u), sy: 1 - .62 * back(u) })], bubble: [5, (u, t) => ({ y: 44 * back(u) + sin(t * 2) * 3, x: sin(t * 1.3) * 5 })],
+    launch: [2.4, u => ({ y: 190 * sin(PI * cl(u * 1.1)), rot: u * 1.1 < 1 ? u * 14 : 0, anim: 'jump' })], woozy: [4.5, (u, t) => ({ rot: sin(t * 5) * .32 * back(u), x: sin(t * 3) * 6 * back(u), tint: ['', .22], anim: 'low' })], xray: [3.6, () => ({ bones: 1, freeze: 1 })],
+    flip: [4.5, (u, t) => ({ rot: PI * back(u), y: 58 * back(u), sway: sin(t * 2) * .16 })], pull: [1.4, () => ({ anim: 'jump' })], makeover: [6, () => ({ look: 'new' })], glass: [4.5, () => ({ alpha: .4, freeze: 1 })],
+    warp: [2, u => { const k = u < .4 ? u / .4 : u < .6 ? 1 : (1 - u) / .4; return { sy: 1 - k, sx: 1 - k * .5, y: -4 * k }; }], swap: [1.4, u => ({ sx: abs(cos(u * PI * 3)), tint: ['', .5] })], dance: [5, () => ({ anim: 'danceA' })], fate: [3.4, () => ({ anim: 'dream' })], box: [5, () => ({ anim: 'claws' })] };
+  const ANY = Object.keys(FX);
+  // looks somebody has only while the magic lasts
+  const dressed = (d, how, c) => { const L = { ...Sprite.PLAIN, ...d.a.look }, k = seedOf(d.id + (d.fx.at | 0)); if (how === 'hair') return { ...L, hair: 'Afro', hairC: c, hat: 'None' }; if (how === 'spikes') return { ...L, hair: 'Spikes', hat: 'None' }; const P = Sprite.PARTS, one = (q, i) => P[q][(k >>> i) % P[q].length], C = ['#ff80fe', '#ff1f3d', '#00c2ff', '#ffd60a', '#19d86b', '#b52bff']; return { ...L, hair: one('hair', 1), hairC: C[(k >>> 4) % 6], hat: one('hat', 7), top: one('top', 9), topC: C[(k >>> 12) % 6], legs: one('legs', 14), legsC: C[(k >>> 16) % 6], face: 'Sparkle' }; };
+  function hit(d, m, from, dice) { // the magic arrives
+    const ms = performance.now(), f = m.fx === 'any' ? ANY[dice % ANY.length] : m.fx; d.to = null; d.fx = { k: f, at: ms, for: FX[f][0] * 1000, m, dice };
+    if (f === 'push' && from) { const w = by(side(d.p, from.p), -1); d.slide = { d: w, a: 2.6 / R, at: ms }; } if (f === 'pull' && from) d.slide = { d: side(d.p, from.p), a: max(0, apart(d.p, from.p) - 1.3 / R), at: ms };
+    if (f === 'swap' && from) { const a = d.p, s = 700; setTimeout(() => { const b = from.p; from.p = a; d.p = b; from.to = d.to = null; if (d.id === me || from.id === me) tell(); }, s); from.fx = { ...d.fx }; }
+    if (f === 'warp') setTimeout(() => { d.p = home(d.id + dice); if (d.id === me) { tell(); } }, 1000); if (f === 'fate') speak(d, FATE[dice % FATE.length]); if (f === 'launch') setTimeout(() => speak(d, 'Weee!'), 300); if (f === 'heal') speak(d, 'Aww.');
+    if (d.id === me) setTimeout(tell, 1700);
+  }
+  // casting draws the magic on its way there, and it lands when it arrives
+  function fly(from, to, m, dice) {
+    does(from, 'claws', 700); const ms = performance.now();
+    if (m.shot === 'ring') { rings.push({ p: from.p, m, at: ms, hit: new Set([from.id]), from, reach: 5.2 / R, dice }); return; }
+    if (!to) { rings.push({ p: from.p, m, at: ms, hit: null, from, reach: 1.6 / R }); return; }
+    shots.push({ from, to, a: from.p, m, at: ms, for: m.shot === 'below' ? 380 : m.shot === 'bolt' ? 180 : 260 + apart(from.p, to.p) * R * 70, dice });
+  }
+
+  /* ---------- talking to everybody else who is here ---------- */
+  const send = m => { if (api && api.net) api.net.send({ ...m, id: me }); }, r3 = p => p.map(v => round(v * 1000) / 1000);
+  let toldAt = 0; function tell() { const d = list.get(me); if (!d) return; toldAt = performance.now(); send({ t: 'at', p: r3(d.p), to: d.to ? r3(d.to) : null }); }
+  const place = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite) && abs(hypot(...v) - 1) < .05 ? unit(v) : null;
+  function heard(m) { // whatever arrives was written on somebody else's phone, so only what makes sense gets through
+    if (!on || !m || typeof m !== 'object' || typeof m.id !== 'string' || m.id === me) return; const d = list.get(m.id), ms = performance.now(); if (!d || api.own(m.id)) return;
+    const q = seenAt[m.id] ??= { n: 0, at: ms }; if (ms - q.at > 5000) { q.n = 0; q.at = ms; } if (++q.n > 40) return; const was = here(d, ms);
+    if (m.t === 'bye') { d.live = 0; api.count(); return; } d.live = ms; if (!was) { d.to = null; d.fx = null; api.count(); }
+    if (m.t === 'hi') { const p = place(m.p); if (p) d.p = p; setTimeout(tell, 100 + rnd() * 900); }
+    if (m.t === 'at') { const p = place(m.p), to = place(m.to); if (p && !d.slide) { if (apart(p, d.p) * R > .7) d.p = p; } d.to = to; }
+    if (m.t === 'cast' && ms - (d.cast || 0) > 900) { d.cast = ms; const o = list.get(m.to); fly(d, o && o !== d ? o : null, Magic.of(d.a), abs(m.n | 0) % 997); }
+    if (m.t === 'hug') { const o = list.get(m.to); if (o && o !== d) hug(d, o); }
+    if (m.t === 'do') { if (m.a === 'say') speak(d, WORDS[abs(m.n | 0) % WORDS.length]); else if (m.a === 'wave' || m.a === 'danceA') does(d, m.a, m.a === 'wave' ? 1800 : 3600); }
+  }
+  function hug(a, b) { const s = side(b.p, a.p); a.p = step(b.p, s, .75 / R); a.to = b.to = null; does(a, 'love', 2400); does(b, 'love', 2400); }
+
+  /* ---------- your own turn ---------- */
+  const mine = () => list.get(me), stuck = d => d.fx && HOLD.test(d.fx.k);
+  function nearest() { const d = mine(); let best = null, low = 9; for (const o of list.values()) if (o !== d) { const a = apart(o.p, d.p); if (a < low) { low = a; best = o; } } return low * R < 6 ? best : null; }
+  const target = () => list.get(aim) || nearest();
+  function cast() { const d = mine(), ms = performance.now(); if (!d || ms < ready) return; const m = Magic.of(d.a), o = m.shot === 'ring' ? null : target(), n = floor(rnd() * 997); ready = ms + 1500; if (o) face(d, o.p); fly(d, o, m, n); send({ t: 'cast', to: o ? o.id : '', n }); if (!o && m.shot !== 'ring') api.say('Nobody is close enough. Tap somebody first.'); api.cool(1500); }
+  function act(k) {
+    const d = mine(), ms = performance.now(); if (!d || stuck(d)) return; if (ms - spoke < 500) return; spoke = ms;
+    if (k === 'hug') { const o = target(); if (!o) return api.say('Nobody is close enough to hug.'); if (apart(o.p, d.p) * R > 1.4) { d.to = step(o.p, side(o.p, d.p), .75 / R); d.then = o.id; tell(); return; } hug(d, o); send({ t: 'hug', to: o.id }); return; }
+    const n = floor(rnd() * WORDS.length); if (k === 'say') speak(d, WORDS[n]); else does(d, k, k === 'wave' ? 1800 : 3600); send({ t: 'do', a: k, n });
+  }
+  const face = (d, p) => { const s = side(d.p, p), r = cross(cam.f, cam.u); d.dir = (round(Math.atan2(dot(s, r), -dot(s, cam.f)) / (PI / 4)) + 8) % 8; };
+
+  /* ---------- the picture ---------- */
+  const TILT = .72, shotsOf = new Map(); // drawings of a DIITO are kept, eight to a second, so a crowd stays quick
+  function body(d, look, anim, dir, t) { const f = anim === 'walk' ? floor(t * 12) % 12 : floor(t * 8) % 16, k = d.id + '|' + anim + dir + '|' + f + '|' + (d.key ??= '') + (look === d.a.look ? '' : JSON.stringify(look)); let c = shotsOf.get(k); if (!c) { c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').drawImage(Sprite.draw(look, anim, anim === 'walk' ? f / 12 : f / 8 + .2, dir), 0, 0); shotsOf.set(k, c); if (shotsOf.size > 900) shotsOf.delete(shotsOf.keys().next().value); } return c; }
+  let axes; const see = p => { const [r, U, D] = axes; return [dot(p, r), dot(p, U), dot(p, D)]; };
+  function sphere() { // white, with a little shade made of single squares
+    const r = round(R * PX), s = 2 * r + 4, c = document.createElement('canvas'); c.width = c.height = s; const q = c.getContext('2d'), im = q.createImageData(s, s), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const u = (i - r - 1.5) / r, v = (j - r - 1.5) / r, d = u * u + v * v; if (d > 1.0) { if (d < (1 + 1.6 / r) ** 2) im.data.set([0, 0, 0, 255], (j * s + i) * 4); continue; } const l = cl((u * .5 + v * .62 + 1.12 - sqrt(1 - d)) * .62 - .42), k = l * 16 > B[j % 4 * 4 + i % 4] + .5 ? 206 : 255; im.data.set([k, k, k + (k < 255 ? 8 : 0), 255], (j * s + i) * 4); }
+    q.putImageData(im, 0, 0); return c;
+  }
+  const art = (rows, c, w = '#ffffff') => { const h = document.createElement('canvas'), q = h.getContext('2d'); h.width = rows[0].length; h.height = rows.length; rows.forEach((r, j) => [...r].forEach((v, i) => { if (v !== '.') { q.fillStyle = v === '#' ? '#000000' : v === 'w' ? w : c; q.fillRect(i, j, 1, 1); } })); return h; }, arts = {};
+  const SHAPE = { thread: ['..#..', '.#w#.', '#www#', '.#w#.', '..#..'], puff: ['..###..', '.#ccc#.', '#ccwcc#', '#ccccc#', '.#####.'], drop: ['...#...', '..#c#..', '..#c#..', '.#ccc#.', '#cwccc#', '#ccccc#', '.#####.'], spark: ['...#...', '..#c#..', '.#cc#..', '.#cwc#.', '#cwwwc#', '#cwwcc#', '.#####.'], seed: ['..###..', '.#c#c#.', '#cc#cc#', '#c###c#', '.##c##.', '..###..'], curl: ['.####..', '#cccc#.', '#c##cc#', '#c#.#c#', '.#.#cc#', '..#cc#.', '...##..'], lump: ['.####..', '#cwcc#.', '#ccccc#', '#ccccc#', '.#ccc#.', '..###..'], bolt: ['...##', '..#c#', '.#c#.', '#ccc#', '.#c#.', '#c#..', '##...'], coin: ['.####.', '#cwcc#', '#cwcc#', '#cccc#', '#cccc#', '.####.'], flake: ['#..#..#', '.#.#.#.', '..#w#..', '###w###', '..#w#..', '.#.#.#.', '#..#..#'], star: ['...#...', '..#c#..', '###c###', '#ccwcc#', '.#ccc#.', '#cc#cc#', '##...##'], shard: ['...#', '..#w', '.#w#', '#wc#', '#cc#', '.##.'], dice: ['#######', '#w#www#', '#wwwww#', '#ww#ww#', '#wwwww#', '#www#w#', '#######'], heart: ['.##.##.', '#cc#cc#', '#cwccc#', '#ccccc#', '.#ccc#.', '..#c#..', '...#...'], bloom: ['.##.##.', '#cc#cc#', '#ccwcc#', '.#www#.', '#ccwcc#', '#cc#cc#', '.##.##.'], z: ['####', '..#.', '.#..', '####'] };
+  const pict = (k, c) => arts[k + c] ??= art(SHAPE[k] || SHAPE.star, c), tone = m => m.two === 'rainbow' ? `hsl(${floor(performance.now() / 100) % 15 * 24} 100% 60%)` : /^#/.test(m.two) && /^#(000000|ffffff|bfbfbf|404040)$/i.test(m.hex) && m.n > 2 ? m.two : m.hex;
+  const stamp = (k, c, a, b, s = 1) => { const p = pict(k, c); x.drawImage(p, round(a - p.width * s / 2), round(b - p.height * s / 2), p.width * s, p.height * s); };
+
+  const box2 = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(round(a), round(b), round(w), round(h)); };
+  function over(d, m, k, u, t) { // what is drawn on top of somebody. 0,0 is between the feet and up is negative
+    const c = tone(m), B = back(u);
+    if (k === 'web') { x.strokeStyle = '#000'; x.lineWidth = 2.6; const go = () => { x.beginPath(); for (let i = 0; i < 6; i++) { const y = -4 - i * 7.5; x.moveTo(-15, y); x.quadraticCurveTo(0, y + 5, 15, y - 3); } for (let i = -1; i < 2; i++) { x.moveTo(i * 15, -46); x.lineTo(i * 5, -22); x.lineTo(i * 15, 0); } x.stroke(); }; go(); x.strokeStyle = '#fff'; x.lineWidth = 1.2; go(); }
+    if (k === 'smoke') for (let i = 0; i < 9; i++) { const a = i * 2.4 + t * .7, r = 9 + i % 3 * 3; x.globalAlpha = .9 * B; x.fillStyle = i % 2 ? c : '#6a6a70'; x.beginPath(); x.arc(sin(a) * 11, -8 - i * 4.4 + cos(a) * 3, r, 0, 7); x.fill(); x.globalAlpha = 1; }
+    if (k === 'cloud') for (const [a, r] of [[-13, 7], [-4, 10], [7, 9], [15, 6]]) { x.fillStyle = '#000'; x.beginPath(); x.arc(a, 1, r + 1, 0, 7); x.fill(); } if (k === 'cloud') for (const [a, r] of [[-13, 7], [-4, 10], [7, 9], [15, 6]]) { x.fillStyle = a > 0 ? '#e9e9ee' : '#fff'; x.beginPath(); x.arc(a, 1, r, 0, 7); x.fill(); }
+    if (k === 'heal') for (let i = 0; i < 6; i++) { const v = (u * 2 + i / 6) % 1; stamp('heart', m.n === 4 ? '#ff0000' : c, sin(i * 2.3) * 20, -6 - v * 54); }
+    if (k === 'shake') for (let i = 0; i < 3; i++) { x.strokeStyle = i % 2 ? '#000' : c; x.lineWidth = 2; x.beginPath(); x.ellipse(0, -22, 16 + ((t * 40 + i * 9) % 27), 22, 0, 0, 7); x.stroke(); }
+    if (k === 'push' || k === 'ink') for (let i = 0; i < 7; i++) { const v = (t * .9 + i / 7) % 1; stamp('drop', k === 'ink' ? '#000000' : c, sin(i * 1.9) * 15, -40 + v * 42); }
+    if (k === 'run') for (const i of [-6, 6]) stamp('spark', c, i, -3 - abs(sin(t * 16 + i)) * 3);
+    if (k === 'bloom') for (let i = 0; i < 9; i++) if (u * 12 > i) { const a = i * 2.4, p = [sin(a) * (i < 3 ? 9 : 14), i < 3 ? -46 + i * 3 : -6 - i * 4]; box2('#2f8f4d', p[0], p[1], 1.5, 7); stamp('bloom', ['#ff5fa2', '#ffd60a', '#ffffff'][i % 3], p[0], p[1]); }
+    if (k === 'freeze') { x.globalAlpha = .55 * B; box2('#c9f1ff', -19, -52, 38, 53); x.globalAlpha = B; box2('#fff', -15, -47, 3, 18); box2('#fff', -10, -47, 2, 8); x.strokeStyle = '#0a5f8a'; x.lineWidth = 1.6; x.strokeRect(-19, -52, 38, 53); x.globalAlpha = 1; }
+    if (k === 'box') { x.strokeStyle = '#000'; x.lineWidth = 1.6; x.setLineDash([4, 3]); x.strokeRect(-21, -54, 42, 56); x.setLineDash([]); box2(c, -17, -49, 3, 14); }
+    if (k === 'melt') { x.fillStyle = c; x.beginPath(); x.ellipse(0, 1, 24 * B, 6 * B, 0, 0, 7); x.fill(); }
+    if (k === 'sleep') for (let i = 0; i < 3; i++) { const v = (t * .5 + i / 3) % 1; stamp('z', c, 13 + v * 14, -42 - v * 24, 1 + v); }
+    if (k === 'zap') { x.strokeStyle = c; x.lineWidth = 2.4; x.beginPath(); for (let i = 0; i < 9; i++) x.lineTo(sin(i * 5 + floor(t * 18)) * 17, -52 + i * 6.4); x.stroke(); }
+    if (k === 'bubble') { x.lineWidth = 2; x.strokeStyle = '#000'; x.fillStyle = c; x.beginPath(); x.arc(0, -22, 30, 0, 7); x.globalAlpha = .28; x.fill(); x.globalAlpha = 1; x.stroke(); box2('#fff', -18, -40, 7, 4); box2('#fff', -21, -36, 4, 7); }
+    if (k === 'woozy') for (let i = 0; i < 4; i++) { const a = t * 4 + i * PI / 2; stamp('star', c, sin(a) * 17, -52 + cos(a) * 4); }
+    if (k === 'grow' || k === 'shrink') for (let i = 0; i < 3; i++) { const v = (t * 1.6 + i / 3) % 1; stamp(k === 'grow' ? 'star' : 'drop', c, sin(i * 2.1) * 18, -v * 50); }
+    if (k === 'dance') for (let i = 0; i < 3; i++) { x.strokeStyle = i % 2 ? '#000' : c; x.lineWidth = 2; x.beginPath(); x.ellipse(0, -52, 3 + (t * 9 + i * 5) % 15, 2 + ((t * 9 + i * 5) % 15) / 3, 0, 0, 7); x.stroke(); }
+    if (k === 'glass') { x.globalAlpha = B; box2('#fff', -8, -44, 2, 12); box2('#fff', 5, -24, 2, 9); x.globalAlpha = 1; }
+    if (k === 'stone' && (m.fx === 'any' || m.n === 16 || m.n === 38)) for (let i = 0; i < 3; i++) if (floor(t * 3 + i) % 3 === 0) stamp('star', '#ffffff', sin(i * 4) * 13, -12 - i * 14);
+  }
+  // somebody's bones, for X-rays
+  function bones(a) { const b = (l, u, w, h) => box2('#fff', l, u, w, h); box2('#101018', -13, -47, 26, 47); b(-8, -44, 16, 12); b(-5, -32, 10, 3); box2('#101018', -5, -39, 3, 4); box2('#101018', 2, -39, 3, 4); b(-1, -29, 2, 15); for (const y of [-27, -23, -19]) b(-7, y, 14, 2); b(-6, -14, 12, 3); b(-5, -11, 2, 10); b(3, -11, 2, 10); }
+  const scratch = document.createElement('canvas'); scratch.width = scratch.height = N; const sx = scratch.getContext('2d');
+  function person(d, ms, t, ghost) {
+    const v = see(d.p); if (v[2] < -.32) return; const k = PX, X = cx + v[0] * R * k, Y = cy - v[1] * R * k, lean = Math.atan2(v[0], max(v[1], -.1) + .8), f = d.fx, u = f ? (ms - f.at) / f.for : 0, m = f && f.m, F = f ? FX[f.k][1](u, t) : {}, big = .86 + .14 * cl(v[2] + .3);
+    const hue = m && tone(m), look = F.look ? (f.look ??= dressed(d, F.look, hue)) : d.a.look, anim = F.anim || (ms < d.until ? d.act : d.to || d.slide ? 'walk' : 'idle'), T = F.freeze ? .4 : t + d.tick;
+    if (d.id === aim && !ghost) { x.strokeStyle = '#000'; x.lineWidth = 2; x.setLineDash([4, 3]); x.lineDashOffset = -t * 12; x.beginPath(); x.ellipse(X, Y, 19, 9, 0, 0, 7); x.stroke(); x.setLineDash([]); }
+    if (!ghost) { x.fillStyle = d.id === me ? 'rgb(0 0 0/.42)' : 'rgb(0 0 0/.2)'; x.beginPath(); x.ellipse(X, Y, 11, 4.5, 0, 0, 7); x.fill(); }
+    if (f && f.k === 'warp' || f && f.k === 'launch' && u < .3) { x.fillStyle = '#000'; x.beginPath(); x.ellipse(X, Y, 20 * back(u), 9 * back(u), 0, 0, 7); x.fill(); x.fillStyle = hue === '#8a8a96' ? '#3a3a55' : hue; x.beginPath(); x.ellipse(X, Y, 14 * back(u), 6 * back(u), 0, 0, 7); x.fill(); }
+    x.save(); x.translate(X, Y); x.rotate(lean); x.scale(big, big); if (f && f.k === 'flip') { box2('#7a5a34', -16, -66, 32, 3); box2('#7a5a34', -1, -64, 2, 8); } x.translate(F.x || 0, -(F.y || 0));
+    const one = (a, k2 = 1) => { x.save(); x.translate(a, 0); if (F.rot || F.sway) { x.translate(0, -22 * (f.k === 'flip' ? 0 : 1)); x.rotate((F.rot || 0) + (F.sway || 0)); x.translate(0, 22 * (f.k === 'flip' ? 0 : 1)); } x.scale(F.sx ?? 1, F.sy ?? 1); x.globalAlpha = (F.alpha ?? 1) * k2; if (F.bones) bones(); else { let c = body(d, look, anim, d.dir, F.fast ? T * 1.8 : T); if (F.tint) { sx.globalCompositeOperation = 'source-over'; sx.clearRect(0, 0, N, N); sx.drawImage(c, 0, 0); sx.globalCompositeOperation = 'source-atop'; sx.globalAlpha = F.tint[1]; sx.fillStyle = F.tint[0] || (f.k === 'ink' ? '#101014' : m.two === 'chrome' ? '#b9b9c4' : hue); sx.fillRect(0, 0, N, N); sx.globalAlpha = 1; c = scratch; } x.drawImage(c, -N / 2, -N + 3); } x.globalAlpha = 1; x.restore(); };
+    if (F.copies) { const s = 25 * back(u); one(-s); one(s); } one(0); if (f) over(d, m, f.k, u, t); x.restore();
+    d.at = [X, Y, lean, big, F.y || 0];
+  }
+  let signs = [];
+  function label(d, ms) {
+    const v = see(d.p); if (v[2] < -.1 || !d.at) return; const [X, Y, lean, big, up] = d.at, h = (50 * big + up) * Z, px = X * Z + sin(lean) * h, py = Y * Z - cos(lean) * h, f = max(16, round(W / Z < 200 ? 16 : 17)) * (Z / 1.5) * .8, talk = ms < d.sayTo && d.say, name = d.id === aim || d.id === me || (here(d, ms) && list.size < 40);
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `400 ${f}px "Jersey 15", "Jersey 10", monospace`; let y = max(f * 1.4, py - 4 * Z);
+    const plate = (s, a, b, c, g) => { const w = x.measureText(s).width + f * .7, l = max(2, min(W - w - 2, a - w / 2)); for (let i = 0; i < 6 && signs.some(q => abs(q[0] - l - w / 2) < (q[1] + w) / 2 + 4 && abs(q[2] - b) < f * 1.6); i++) b = max(f * 1.2, b - f * .8); signs.push([l + w / 2, w, b]); y = b; x.fillStyle = c; x.fillRect(round(l - Z * .8), round(b - f * 1.02 - Z * .8), round(w + Z * 1.6), round(f * 1.32 + Z * 1.6)); x.fillStyle = g; x.fillRect(round(l), round(b - f * 1.02), round(w), round(f * 1.32)); x.fillStyle = c; x.fillText(s, l + w / 2, b); };
+    if (name) { plate(api.name(d.a).toUpperCase(), px, y, d.id === me ? '#ffffff' : '#000000', d.id === me ? '#000000' : '#ffffff'); y -= f * 1.75; } if (talk) plate(d.say.toUpperCase(), px, max(f * 1.2, y), '#000000', '#ffd60a');
+  }
+
+  function move(d, dt, ms) {
+    if (d.fx && ms - d.fx.at > d.fx.for) d.fx = null;
+    if (d.slide) { const s = d.slide, k = min(s.a, dt * 6 / R); d.p = step(d.p, s.d, k); s.d = side(d.p, step(d.p, s.d, .1)); s.a -= k; if (s.a <= .001) d.slide = null; return; }
+    if (d.fx && d.fx.k === 'run') { const r = side(d.p, cam.u), q = unit(cross(d.p, r)), a = ms / 220; const w = add(by(r, cos(a)), q, sin(a)); d.p = step(d.p, w, dt * 3.4 / R); face(d, step(d.p, w, .1)); return; }
+    if (stuck(d) || ms < d.until) return;
+    if (d.id === me && (keys.x || keys.y)) { const r = cross(cam.f, cam.u), w = unit(add(by(r, keys.x || 0), cam.f, keys.y || 0)); d.to = step(d.p, side(d.p, add(d.p, w)), .5); d.key2 = 1; } else if (d.key2 && d.id === me) { d.key2 = 0; d.to = null; tell(); }
+    if (d.to) { const a = apart(d.p, d.to), k = dt * (here(d, ms) ? 2.5 : 1.2) / R; face(d, d.to); if (a <= k) { d.p = d.to; d.to = null; d.dir = 0; d.idle = ms + 2500 + rnd() * 6000; if (d.then) { const o = list.get(d.then); d.then = ''; if (o && apart(o.p, d.p) * R < 2.2) { hug(d, o); send({ t: 'hug', to: o.id }); } } } else d.p = step(d.p, side(d.p, d.to), k); return; }
+    if (d.id !== me && !here(d, ms) && !still && ms > d.idle) { d.idle = ms + 4000 + rnd() * 7000; if (rnd() < .25) does(d, rnd() < .5 ? 'wave' : 'danceA', 1800); else { const a = rnd() * 6.283, r = side(d.p, [.3, .8, .5]), q = cross(d.p, r); d.to = step(d.p, unit(add(by(r, cos(a)), q, sin(a))), (1 + rnd() * 2) / R); } }
+  }
+  function frame(ms) {
+    if (!on) return; requestAnimationFrame(frame); if (document.hidden || ms - last < (still ? 90 : 24)) return; const dt = min(.1, (ms - last) / 1000); last = ms; const t = ms / 1000, dpr = min(devicePixelRatio || 1, 3), b = cv.getBoundingClientRect(); if (!b.width) return;
+    const w = round(b.width * dpr), h = round(b.height * dpr); Z = max(.95, min(b.width / (min(R, 4.2) * 2 * PX + 34), b.height / (min(R, 4.2) * 2 * PX + 84), 2.6)) * dpr; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } W = w; H = h;
+    for (const d of list.values()) move(d, dt, ms); const d = mine(); if (!d) return; if (ms - toldAt > 20000) tell();
+    // the view follows you, unless your finger is turning the sphere
+    if (!drag && ms > loose) { const a = apart(cam.u, d.p); if (a > .002) { const s = side(cam.u, d.p), u = step(cam.u, s, a * min(1, dt * 4)); cam.u = u; } } cam.f = side(cam.u, add(cam.u, cam.f));
+    const r = cross(cam.f, cam.u); axes = [r, add(by(cam.u, cos(TILT)), cam.f, sin(TILT)), add(by(cam.u, sin(TILT)), cam.f, -cos(TILT))];
+    const sw = W / Z, sh = H / Z, RR = R * PX, fits = cl((RR * 2 / min(sw, sh - 40) - .85) / .5), follow = sh * .56 + RR * cos(TILT); cx = sw / 2; cy = mix(max(sh - RR - 12, sh / 2 + 24), follow, fits * fits * (3 - 2 * fits));
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = false; x.setTransform(Z, 0, 0, Z, 0, 0);
+    const L = [...list.values()].map(q => [see(q.p)[2], q]).sort((a, c) => a[0] - c[0]).slice(-160); for (const [z, q] of L) if (z < 0) person(q, ms, t);
+    ball ??= sphere(); x.drawImage(ball, cx - ball.width / 2, cy - ball.height / 2);
+    x.fillStyle = '#b9b9c2'; for (const p of dots) { const v = see(p); if (v[2] > .08) x.fillRect(round(cx + v[0] * RR), round(cy - v[1] * RR), 1.5, 1 + v[2]); }
+    const on2 = (p, q) => { const v = see(p); return v[2] > -.1 ? [cx + v[0] * RR, cy - v[1] * RR - (q || 0) * .8, v] : null; };
+    rings = rings.filter(g => { const u = (ms - g.at) / 750; if (u >= 1) return false; const a = g.reach * u, s = side(g.p, [.2, .9, .3]), q = cross(g.p, s); for (let i = 0; i < 40; i++) { const k = i / 40 * 2 * PI, p = on2(step(g.p, unit(add(by(s, cos(k)), q, sin(k))), a)); if (p) { const z = 5 * (1 - u) + 1.5; box2('#000', p[0] - z / 2 - 1, p[1] - z / 2 - 1, z + 2, z + 2); box2(i % 3 ? tone(g.m) : '#fff', p[0] - z / 2, p[1] - z / 2, z, z); } } if (g.hit) for (const o of list.values()) if (!g.hit.has(o.id) && apart(o.p, g.p) < a) { g.hit.add(o.id); hit(o, g.m, g.from, g.dice); } return true; });
+    for (const [z, q] of L) if (z >= 0) person(q, ms, t);
+    shots = shots.filter(g => { const u = (ms - g.at) / g.for; if (u >= 1) { hit(g.to, g.m, g.from, g.dice); return false; } const a = apart(g.a, g.to.p), p = on2(step(g.a, side(g.a, g.to.p), a * u), 20 + sin(u * PI) * min(46, a * R * 9)), c = tone(g.m), s = on2(g.from.p, 22); if (!p) return true;
+      if (g.m.shot === 'below') { const e = on2(g.to.p); if (e) for (let i = 0; i < 5; i++) stamp('star', c, e[0] + sin(i * 2.5) * 18, e[1] - u * 12 + cos(i * 2.5) * 5); return true; }
+      if (s && (g.m.shot === 'thread' || g.m.shot === 'bolt')) { const jag = g.m.shot === 'bolt' ? 6 : 0; for (const [wd, col] of [[3.6, '#000'], [1.8, g.m.n === 0 ? '#fff' : c]]) { x.strokeStyle = col; x.lineWidth = wd; x.beginPath(); x.moveTo(s[0], s[1]); for (let i = 1; i < 6; i++) x.lineTo(mix(s[0], p[0], i / 6) + (i % 2 ? jag : -jag), mix(s[1], p[1], i / 6) + (i % 2 ? -jag : jag)); x.lineTo(p[0], p[1]); x.stroke(); } }
+      if (g.m.shot !== 'thread' && g.m.shot !== 'bolt') for (let i = 3; i > 0; i--) { const q = on2(step(g.a, side(g.a, g.to.p), a * max(0, u - i * .06)), 20 + sin(max(0, u - i * .06) * PI) * min(46, a * R * 9)); if (q) box2(i % 2 ? c : '#000', q[0] - 1.5, q[1] - 1.5, 3, 3); }
+      stamp(g.m.shot === 'below' ? 'star' : g.m.shot, g.m.fx === 'ink' ? '#26262e' : c, p[0], p[1], 1.5); return true; });
+    x.setTransform(1, 0, 0, 1, 0, 0); signs = []; for (const [z, q] of L.reverse()) label(q, ms);
+  }
+
+  /* ---------- fingers and keys ---------- */
+  const pt = e => { const b = cv.getBoundingClientRect(), k = W / b.width / Z; return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
+  const ground = (X, Y) => { const a = (X - cx) / (R * PX), b = (cy - Y) / (R * PX), d = a * a + b * b; if (d > 1) return null; const c = sqrt(1 - d); return unit(add(add(by(axes[0], a), axes[1], b), axes[2], c)); };
+  function who(X, Y) { let best = null, low = 26; for (const d of list.values()) { if (d.id === me || !d.at || see(d.p)[2] < -.1) continue; const [a, b, l, k, up] = d.at, h = 22 * k + up, u = hypot((X - a - sin(l) * h) * 1.25, (Y - b + cos(l) * h) * .85); if (u < low) { low = u; best = d; } } return best; }
+  function down(e) { if (!axes) return; drag = { x: e.clientX, y: e.clientY, far: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (q) {} }
+  function moved(e) { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.far += hypot(dx, dy); drag.x = e.clientX; drag.y = e.clientY; if (drag.far < 9) return; const k = W / cv.getBoundingClientRect().width / Z / (R * PX), r = axes[0]; cam.u = unit(add(add(cam.u, r, -dx * k), cam.f, dy * k)); cam.f = side(cam.u, add(cam.u, cam.f)); loose = performance.now() + 2500; }
+  function up(e) {
+    const g = drag; drag = null; if (!g || g.far >= 9 || e.type !== 'pointerup') return; const [X, Y] = pt(e), d = mine(), o = who(X, Y); if (!d) return; loose = 0;
+    if (o) { aim = aim === o.id ? '' : o.id; face(d, o.p); api.aim(aim && o.a); return; } const p = ground(X, Y); if (!p) { aim = ''; api.aim(null); return; } if (stuck(d)) return; d.until = 0; d.then = ''; d.to = p; tell();
+  }
+  const KEY = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['y', 1], ArrowDown: ['y', -1] };
+  const press = e => { if (!on || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; const k = KEY[e.key]; if (!k) return; e.preventDefault(); const v = e.type === 'keydown' ? k[1] : 0, was = keys[k[0]]; keys[k[0]] = v; if (v && was !== v) setTimeout(tell, 60); };
+  addEventListener('keydown', press); addEventListener('keyup', press); addEventListener('blur', () => { keys = {}; });
+  document.addEventListener('visibilitychange', () => { if (!on) return; if (document.hidden) send({ t: 'bye' }); else hello(); }); addEventListener('pagehide', () => { if (on) send({ t: 'bye' }); });
+  const hello = () => { const d = mine(); if (d) send({ t: 'hi', p: r3(d.p) }); };
+
+  /* a: { people, own, name, say, aim, cool, count, net } */
+  function enter(canvas, id, a) {
+    leave(); cv = canvas; x = cv.getContext('2d'); api = a; me = id; aim = ''; R = 0; shots = []; rings = []; keys = {}; seenAt = {}; ready = 0; drag = null; loose = 0; crowd(); const d = mine(); if (!d) return; d.to = d.fx = d.slide = null; cam.u = d.p; cam.f = side(d.p, [.1, 1, .2]); on = true; last = 0;
+    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', moved); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); does(d, 'wave', 1500); if (api.net) api.net.open(heard, hello); requestAnimationFrame(frame);
+  }
+  function leave() { if (!on) return; send({ t: 'bye' }); on = false; if (api.net) api.net.close(); for (const d of list.values()) d.live = 0; }
+  // the little sphere on Explore, with a few of the people who live there
+  function peek(c, people) {
+    const s = 3, w = round(c.clientWidth / 1.5), h = round(c.clientHeight / 1.5); if (!w || !h) return; c.width = w; c.height = h; const q = c.getContext('2d'), r = w * .62, X = w / 2, Y = h * .5 + r; q.fillStyle = '#000'; q.beginPath(); q.arc(X, Y, r + 1.5, 0, 7); q.fill(); q.fillStyle = '#fff'; q.beginPath(); q.arc(X, Y, r, 0, 7); q.fill();
+    q.fillStyle = '#c4c4cc'; for (let i = 0; i < 90; i++) { const a = i * 2.4, e = sqrt(i / 90) * r * .97; q.fillRect(round(X + cos(a) * e), round(Y + sin(a) * e), 1.5, 1.5); } const L = people.slice(0, 7), n = L.length; q.imageSmoothingEnabled = false;
+    L.forEach((p, i) => { const a = (i - (n - 1) / 2) * min(.3, 1.15 / n); q.save(); q.translate(X + sin(a) * r, Y - cos(a) * r); q.rotate(a); q.drawImage(Sprite.draw(p.look, i % 3 === 1 ? 'wave' : 'idle', 1 + i * .37, 0, false), -N / 2, -N + 3); q.restore(); });
+  }
+  return { enter, leave, cast, act, crowd: () => { if (on) crowd(); }, count, peek, get on() { return on; }, get me() { return me; }, debug: { list, hit: (id, n, dice = 5) => hit(list.get(id), Magic.ALL[n], mine(), dice), fly: (id, n) => fly(mine(), list.get(id), Magic.ALL[n], 7), size, heard, FX, get R() { return R; }, aim: id => { aim = id; }, cam } };
+})();
