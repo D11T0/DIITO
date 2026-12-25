@@ -381,3 +381,4 @@ a.ic{color:inherit}
 .world{cursor:pointer}.world .say{right:60px;display:grid;gap:3px}.world .say b{font-size:34px;line-height:.9}.world .say span{font-size:18px}
 .spells{gap:8px;max-width:560px;width:100%;margin:auto}.spells p{min-height:24px;font-size:19px;line-height:1.15;text-align:center}.spells .row{display:flex;gap:8px;padding:0}.spells .btn{flex:1;min-width:0;padding:0 6px}.magic{flex:2!important;display:flex;align-items:center;justify-content:center;gap:12px}.magic:disabled{opacity:.45}.spells .who{display:inline;text-decoration:underline;text-underline-offset:4px;font:inherit}
 @media(max-height:660px){.spells{gap:6px;padding-top:4px}.spells .btn{min-height:42px;height:42px}.world .say b{font-size:26px}.world .say span{font-size:16px}}
+#entsay{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

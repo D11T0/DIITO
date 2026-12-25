@@ -108,8 +108,9 @@ const Sprite = (() => {
     if (name === 'Butterfly') { const x = 52 + S(t * 1.1) * 4, y = 14 + S(t * 1.9) * 5, f = .25 + .75 * abs(S(t * 9)); for (const s of [-1, 1]) { oval(x + s * 3.2 * f, y - 2, 3.4 * f, 3, T); oval(x + s * 2.6 * f, y + 2.4, 2.6 * f, 2.2, [T[0], T[0], T[1], T[2], T[2]]); } box(x, y - 3, 1, 7, INK); }
   }
 
-  function render(look, a, t, d, dark) {
-    const L = { ...PLAIN, ...look }, P = pose(a === 'wave' && L.face === 'Pout' ? 'claws' : a, t); P.t = t; const sit = P.sit ? 8 : 0, X = 32 + P.x, B = 39 + P.y + P.by * .5 + sit, F = 61 + P.y, HX = X + P.lean, HY = B - 11 + P.hy;
+  // still: keeps the head and body on whole squares and leaves blinking to whoever asks, so a loop of a few drawings runs without a jump. 'shut' is a blink
+  function render(look, a, t, d, dark, still) {
+    const L = { ...PLAIN, ...look }, P = pose(a === 'wave' && L.face === 'Pout' ? 'claws' : a, t); P.t = t; if (still) { for (const k of ['x', 'y', 'lean']) P[k] = Math.round(P[k]); P.by = Math.round(P.by * .5) * 2; P.hy = Math.round(P.hy); P.see = 0; if (P.eyes === 'open' || a !== 'sleep' && P.eyes === 'shut') P.eyes = still === 'shut' ? 'shut' : 'open'; if (a === 'idle') P.sway = S(t * 2.3) * .8; } const sit = P.sit ? 8 : 0, X = 32 + P.x, B = 39 + P.y + P.by * .5 + sit, F = 61 + P.y, HX = X + P.lean, HY = B - 11 + P.hy;
     const sk = tone(L.skin), hr = tone(L.hairC), tp = tone(L.topC), lg = tone(L.legsC), cp = tone(L.capeC), side = d === 2, away = d > 2, f = d === 1 || side, cami = L.top === 'Cami', mark = lum(nums(L.topC)) < 140 ? WHITE : INK, sleeve = cami ? sk : tp; main.fill(0);
     if (L.pal !== 'None') layer(() => friend(L.pal, t, tone(L.palC), a === 'walk'));
     const cape = () => layer(() => {
@@ -129,7 +130,7 @@ const Sprite = (() => {
     });
     if (P.sit) layer(() => { for (const s of side ? [1] : [-1, 1]) { const T = bare ? sk : lg, e = limb(X + s * 2, B + 11, side ? 1.35 : s * 1.12, side ? 9 : 6.5, 4.8, T, 4.4); if (!away) oval(e[0], e[1] + .6, 2.8, 2.4, [lg[0], lg[0], lg[1], lg[2]]); } }); else { leg(side ? -1 : 1, side); leg(side ? 1 : -1); }
     layer(() => { // body
-      const W = side ? [3.4, 4.2, 4.6, 4.8, 4.8, 4.6, 4.5, 4.4, 4.4, 4.5, 4.6, 4.7, 4.6] : [4.6, 5.8, 6.4, 6.4, 6.1, 5.8, 5.6, 5.5, 5.5, 5.7, 5.9, 6, 5.8], g = d === 1 ? 1.4 : 0, row = (j, c) => { const w = W[j] * (d === 1 || d === 3 ? .95 : 1); for (let x = -w; x <= w; x++) put(X + x, B + j, typeof c === 'function' ? c(x / w, x) : c); };
+      const W = side ? [3.4, 4.2, 4.6, 4.8, 4.8, 4.6, 4.5, 4.4, 4.4, 4.5, 4.6, 4.7, 4.6] : [4.6, 5.8, 6.4, 6.4, 6.1, 5.8, 5.6, 5.5, 5.5, 5.7, 5.9, 6, 5.8], g = d === 1 ? still ? 1 : 1.4 : 0, row = (j, c) => { const w = W[j] * (d === 1 || d === 3 ? .95 : 1); for (let x = -w; x <= w; x++) put(X + x, B + j, typeof c === 'function' ? c(x / w, x) : c); };
       for (let j = 0; j < 13; j++) row(j, u => j === 12 ? tp[0] : (j === 6 && u > .1 && u < .7) || (j === 8 && u < -.2 && u > -.7) ? tp[1] : lit(tp, u, j / 13 - .55)); if (!away && L.neck !== 'Turtleneck') { box(X + g - 2, B, 5, 1, sk[1]); box(X + g - 1, B + 1, 3, 1, sk[1]); }
       if (cami) { for (const j of [0, 1, 2, 9, 10]) row(j, u => lit(sk, u, 0)); for (const x of side ? [0] : [-4, 4]) box(X + x, B, 1, 4, tp[1]); if (!away) for (const [x, y] of side ? [[2, 5], [1, 7]] : [[-3, 5], [-1, 7], [2, 6], [4, 4], [3, 8]]) put(X + x, B + y, SILVER); }
       if (L.top === 'Stripe') for (const j of [3, 6, 9]) row(j, mark); const mx = X + g; if (!away && !side) {
@@ -183,8 +184,8 @@ const Sprite = (() => {
   const small = document.createElement('canvas'); small.width = small.height = N; const sx = small.getContext('2d'), im = sx.createImageData(N, N), im32 = new Uint32Array(im.data.buffer);
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false;
   // returns a shared N by N canvas: copy it before drawing the next one. dark says the ground behind it is black
-  function draw(look, anim = 'idle', t = 1, dir = 0, dark) {
-    const flip = dir > 4; render(look, anim, Math.floor(t * 24) / 24, flip ? 8 - dir : dir, dark); im32.set(main); sx.putImageData(im, 0, 0);
+  function draw(look, anim = 'idle', t = 1, dir = 0, dark, still) {
+    const flip = dir > 4; render(look, anim, still ? t : Math.floor(t * 24) / 24, flip ? 8 - dir : dir, dark, still); im32.set(main); sx.putImageData(im, 0, 0);
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, N, N); if (flip) cx.setTransform(-1, 0, 0, 1, N, 0); cx.drawImage(small, 0, 0); return cv;
   }
   const shots = {};

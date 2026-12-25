@@ -63,7 +63,7 @@ const Ent = (() => {
     const q = seenAt[m.id] ??= { n: 0, at: ms }; if (ms - q.at > 5000) { q.n = 0; q.at = ms; } if (++q.n > 40) return; const was = here(d, ms);
     if (m.t === 'bye') { d.live = 0; api.count(); return; } d.live = ms; if (!was) { d.to = null; d.fx = null; api.count(); }
     if (m.t === 'hi') { const p = place(m.p); if (p) d.p = p; setTimeout(tell, 100 + rnd() * 900); }
-    if (m.t === 'at') { const p = place(m.p), to = place(m.to); if (p && !d.slide) { if (apart(p, d.p) * R > .7) d.p = p; } d.to = to; }
+    if (m.t === 'at') { const p = place(m.p), to = place(m.to); if (p && !d.slide) { const far = apart(p, d.p) * R; if (far > 3) d.p = p; else if (far > .05) d.slip = p; } d.to = to; }
     if (m.t === 'cast' && ms - (d.cast || 0) > 900) { d.cast = ms; const o = list.get(m.to); fly(d, o && o !== d ? o : null, Magic.of(d.a), abs(m.n | 0) % 997); }
     if (m.t === 'hug') { const o = list.get(m.to); if (o && o !== d) hug(d, o); }
     if (m.t === 'do') { if (m.a === 'say') speak(d, WORDS[abs(m.n | 0) % WORDS.length]); else if (m.a === 'wave' || m.a === 'danceA') does(d, m.a, m.a === 'wave' ? 1800 : 3600); }
@@ -80,11 +80,15 @@ const Ent = (() => {
     if (k === 'hug') { const o = target(); if (!o) return api.say('Nobody is close enough to hug.'); if (apart(o.p, d.p) * R > 1.4) { d.to = step(o.p, side(o.p, d.p), .75 / R); d.then = o.id; tell(); return; } hug(d, o); send({ t: 'hug', to: o.id }); return; }
     const n = floor(rnd() * WORDS.length); if (k === 'say') speak(d, WORDS[n]); else does(d, k, k === 'wave' ? 1800 : 3600); send({ t: 'do', a: k, n });
   }
-  const face = (d, p) => { const s = side(d.p, p), r = cross(cam.f, cam.u); d.dir = (round(Math.atan2(dot(s, r), -dot(s, cam.f)) / (PI / 4)) + 8) % 8; };
+  // eight ways to face. Somebody walking along the line between two keeps the one they have
+  const face = (d, p) => { const s = side(d.p, p), r = cross(cam.f, cam.u), a = Math.atan2(dot(s, r), -dot(s, cam.f)) / (PI / 4), o = ((a - d.dir) % 8 + 12) % 8 - 4; if (abs(o) > .72) d.dir = (round(a) + 8) % 8; };
 
   /* ---------- the picture ---------- */
   const TILT = .72, shotsOf = new Map(); // drawings of a DIITO are kept, eight to a second, so a crowd stays quick
-  function body(d, look, anim, dir, t) { const f = anim === 'walk' ? floor(t * 12) % 12 : floor(t * 8) % 16, k = d.id + '|' + anim + dir + '|' + f + '|' + (d.key ??= '') + (look === d.a.look ? '' : JSON.stringify(look)); let c = shotsOf.get(k); if (!c) { c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').drawImage(Sprite.draw(look, anim, anim === 'walk' ? f / 12 : f / 8 + .2, dir), 0, 0); shotsOf.set(k, c); if (shotsOf.size > 900) shotsOf.delete(shotsOf.keys().next().value); } return c; }
+  const BIG = 3, keys2 = new WeakMap(), sig = l => { let k = keys2.get(l); if (!k) keys2.set(l, k = JSON.stringify(l)); return k; }; // drawn three times as big and then shrunk to fit, so a DIITO that leans or moves by less than a square stays steady
+  const LOOP = { idle: [2 * PI / 2.3, 8], low: [2 * PI / 2.3, 8], glad: [2 * PI / 1.7, 16], dream: [2 * PI / 2.3, 8], walk: [2 * PI / 9, 8], wave: [2 * PI / 9, 8], claws: [2 * PI / 8, 8], danceA: [2 * PI / 6.5, 12], jump: [PI / 5, 8] }; // how long each move takes to come back around, and in how many drawings
+  function body(d, look, anim, dir, t) {
+    const l = LOOP[anim], n = l && (list.size > 24 ? l[1] / 2 : l[1]), f = l ? floor(((t / l[0]) % 1 + 1) % 1 * n) : floor(t * 10) % 600, at = l ? f / n * l[0] + (anim === 'glad' ? 2 * l[0] : 0) : f / 10, lid = (performance.now() / 1000 + d.tick) % 4.3 < .14 ? 'shut' : 'on', k = anim + dir + '|' + f + '|' + lid + '|' + sig(look); let c = shotsOf.get(k); if (!c) { c = document.createElement('canvas'); c.width = c.height = N * BIG; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(Sprite.draw(look, anim, at, dir, false, lid), 0, 0, N * BIG, N * BIG); shotsOf.set(k, c); if (shotsOf.size > 480) shotsOf.delete(shotsOf.keys().next().value); } return c; }
   let axes; const see = p => { const [r, U, D] = axes; return [dot(p, r), dot(p, U), dot(p, D)]; };
   function sphere() { // white, with a little shade made of single squares
     const r = round(R * PX), s = 2 * r + 4, c = document.createElement('canvas'); c.width = c.height = s; const q = c.getContext('2d'), im = q.createImageData(s, s), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -121,15 +125,15 @@ const Ent = (() => {
   }
   // somebody's bones, for X-rays
   function bones(a) { const b = (l, u, w, h) => box2('#fff', l, u, w, h); box2('#101018', -13, -47, 26, 47); b(-8, -44, 16, 12); b(-5, -32, 10, 3); box2('#101018', -5, -39, 3, 4); box2('#101018', 2, -39, 3, 4); b(-1, -29, 2, 15); for (const y of [-27, -23, -19]) b(-7, y, 14, 2); b(-6, -14, 12, 3); b(-5, -11, 2, 10); b(3, -11, 2, 10); }
-  const scratch = document.createElement('canvas'); scratch.width = scratch.height = N; const sx = scratch.getContext('2d');
+  const scratch = document.createElement('canvas'); scratch.width = scratch.height = N * BIG; const sx = scratch.getContext('2d');
   function person(d, ms, t, ghost) {
-    const v = see(d.p); if (v[2] < -.32) return; const k = PX, X = cx + v[0] * R * k, Y = cy - v[1] * R * k, lean = Math.atan2(v[0], max(v[1], -.1) + .8), f = d.fx, u = f ? (ms - f.at) / f.for : 0, m = f && f.m, F = f ? FX[f.k][1](u, t) : {}, big = .86 + .14 * cl(v[2] + .3);
-    const hue = m && tone(m), look = F.look ? (f.look ??= dressed(d, F.look, hue)) : d.a.look, anim = F.anim || (ms < d.until ? d.act : d.to || d.slide ? 'walk' : 'idle'), T = F.freeze ? .4 : t + d.tick;
+    const v = see(d.p); if (v[2] < -.9) return; const k = PX, X = cx + v[0] * R * k, Y = cy - v[1] * R * k, lean = Math.atan2(v[0], max(v[1], -.1) + .8), f = d.fx, u = f ? (ms - f.at) / f.for : 0, m = f && f.m, F = f ? FX[f.k][1](u, t) : {}, big = .86 + .14 * cl(v[2] + .3);
+    const hue = m && tone(m), look = F.look ? (f.look ??= dressed(d, F.look, hue)) : d.a.look, anim = F.anim || (ms < d.until ? d.act : d.to || d.slide ? 'walk' : 'idle'), T = F.freeze ? .4 : anim === 'walk' && !F.anim ? (d.gone || 0) * .52 : t + d.tick;
     if (d.id === aim && !ghost) { x.strokeStyle = '#000'; x.lineWidth = 2; x.setLineDash([4, 3]); x.lineDashOffset = -t * 12; x.beginPath(); x.ellipse(X, Y, 19, 9, 0, 0, 7); x.stroke(); x.setLineDash([]); }
     if (!ghost) { x.fillStyle = d.id === me ? 'rgb(0 0 0/.42)' : 'rgb(0 0 0/.2)'; x.beginPath(); x.ellipse(X, Y, 11, 4.5, 0, 0, 7); x.fill(); }
     if (f && f.k === 'warp' || f && f.k === 'launch' && u < .3) { x.fillStyle = '#000'; x.beginPath(); x.ellipse(X, Y, 20 * back(u), 9 * back(u), 0, 0, 7); x.fill(); x.fillStyle = hue === '#8a8a96' ? '#3a3a55' : hue; x.beginPath(); x.ellipse(X, Y, 14 * back(u), 6 * back(u), 0, 0, 7); x.fill(); }
     x.save(); x.translate(X, Y); x.rotate(lean); x.scale(big, big); if (f && f.k === 'flip') { box2('#7a5a34', -16, -66, 32, 3); box2('#7a5a34', -1, -64, 2, 8); } x.translate(F.x || 0, -(F.y || 0));
-    const one = (a, k2 = 1) => { x.save(); x.translate(a, 0); if (F.rot || F.sway) { x.translate(0, -22 * (f.k === 'flip' ? 0 : 1)); x.rotate((F.rot || 0) + (F.sway || 0)); x.translate(0, 22 * (f.k === 'flip' ? 0 : 1)); } x.scale(F.sx ?? 1, F.sy ?? 1); x.globalAlpha = (F.alpha ?? 1) * k2; if (F.bones) bones(); else { let c = body(d, look, anim, d.dir, F.fast ? T * 1.8 : T); if (F.tint) { sx.globalCompositeOperation = 'source-over'; sx.clearRect(0, 0, N, N); sx.drawImage(c, 0, 0); sx.globalCompositeOperation = 'source-atop'; sx.globalAlpha = F.tint[1]; sx.fillStyle = F.tint[0] || (f.k === 'ink' ? '#101014' : m.two === 'chrome' ? '#b9b9c4' : hue); sx.fillRect(0, 0, N, N); sx.globalAlpha = 1; c = scratch; } x.drawImage(c, -N / 2, -N + 3); } x.globalAlpha = 1; x.restore(); };
+    const one = (a, k2 = 1) => { x.save(); x.translate(a, 0); if (F.rot || F.sway) { x.translate(0, -22 * (f.k === 'flip' ? 0 : 1)); x.rotate((F.rot || 0) + (F.sway || 0)); x.translate(0, 22 * (f.k === 'flip' ? 0 : 1)); } x.scale(F.sx ?? 1, F.sy ?? 1); x.globalAlpha = (F.alpha ?? 1) * k2; if (F.bones) bones(); else { let c = body(d, look, anim, d.dir, F.fast ? T * 1.8 : T); if (F.tint) { sx.globalCompositeOperation = 'source-over'; sx.clearRect(0, 0, N * BIG, N * BIG); sx.drawImage(c, 0, 0); sx.globalCompositeOperation = 'source-atop'; sx.globalAlpha = F.tint[1]; sx.fillStyle = F.tint[0] || (f.k === 'ink' ? '#101014' : m.two === 'chrome' ? '#b9b9c4' : hue); sx.fillRect(0, 0, N * BIG, N * BIG); sx.globalAlpha = 1; c = scratch; } x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, -N / 2, -N + 3, N, N); x.imageSmoothingEnabled = false; } x.globalAlpha = 1; x.restore(); };
     if (F.copies) { const s = 25 * back(u); one(-s); one(s); } one(0); if (f) over(d, m, f.k, u, t); x.restore();
     d.at = [X, Y, lean, big, F.y || 0];
   }
@@ -145,13 +149,15 @@ const Ent = (() => {
     if (d.fx && ms - d.fx.at > d.fx.for) d.fx = null;
     if (d.slide) { const s = d.slide, k = min(s.a, dt * 6 / R); d.p = step(d.p, s.d, k); s.d = side(d.p, step(d.p, s.d, .1)); s.a -= k; if (s.a <= .001) d.slide = null; return; }
     if (d.fx && d.fx.k === 'run') { const r = side(d.p, cam.u), q = unit(cross(d.p, r)), a = ms / 220; const w = add(by(r, cos(a)), q, sin(a)); d.p = step(d.p, w, dt * 3.4 / R); face(d, step(d.p, w, .1)); return; }
+    if (d.slip) { const a = apart(d.p, d.slip), k = dt * 5 / R; if (d.to || a <= k) { if (!d.to) d.p = d.slip; d.slip = null; } else d.p = step(d.p, side(d.p, d.slip), k); }
     if (stuck(d) || ms < d.until) return;
     if (d.id === me && (keys.x || keys.y)) { const r = cross(cam.f, cam.u), w = unit(add(by(r, keys.x || 0), cam.f, keys.y || 0)); d.to = step(d.p, side(d.p, add(d.p, w)), .5); d.key2 = 1; } else if (d.key2 && d.id === me) { d.key2 = 0; d.to = null; tell(); }
-    if (d.to) { const a = apart(d.p, d.to), k = dt * (here(d, ms) ? 2.5 : 1.2) / R; face(d, d.to); if (a <= k) { d.p = d.to; d.to = null; d.dir = 0; d.idle = ms + 2500 + rnd() * 6000; if (d.then) { const o = list.get(d.then); d.then = ''; if (o && apart(o.p, d.p) * R < 2.2) { hug(d, o); send({ t: 'hug', to: o.id }); } } } else d.p = step(d.p, side(d.p, d.to), k); return; }
+    if (d.to) { const a = apart(d.p, d.to), k = dt * (here(d, ms) ? 2.5 : 1.2) / R; face(d, d.to); if (a <= k) { d.p = d.to; d.to = null; d.dir = 0; d.idle = ms + 2500 + rnd() * 6000; if (d.then) { const o = list.get(d.then); d.then = ''; if (o && apart(o.p, d.p) * R < 2.2) { hug(d, o); send({ t: 'hug', to: o.id }); } } } else { d.p = step(d.p, side(d.p, d.to), k); d.gone = (d.gone || 0) + k * R; } return; }
+    if (d.id !== me && !here(d, ms) && !d.fx && list.size < 200) { for (const o of list.values()) if (o !== d) { const a = apart(o.p, d.p) * R; if (a < .95) { const w = a < .02 ? home(d.id + 'x') : by(side(d.p, o.p), -1); d.p = step(d.p, side(d.p, a < .02 ? w : add(d.p, w)), min(.95 - a, dt * 1.4) / R); break; } } }
     if (d.id !== me && !here(d, ms) && !still && ms > d.idle) { d.idle = ms + 4000 + rnd() * 7000; if (rnd() < .25) does(d, rnd() < .5 ? 'wave' : 'danceA', 1800); else { const a = rnd() * 6.283, r = side(d.p, [.3, .8, .5]), q = cross(d.p, r); d.to = step(d.p, unit(add(by(r, cos(a)), q, sin(a))), (1 + rnd() * 2) / R); } }
   }
   function frame(ms) {
-    if (!on) return; requestAnimationFrame(frame); if (document.hidden || ms - last < (still ? 90 : 24)) return; const dt = min(.1, (ms - last) / 1000); last = ms; const t = ms / 1000, dpr = min(devicePixelRatio || 1, 3), b = cv.getBoundingClientRect(); if (!b.width) return;
+    if (!on) return; requestAnimationFrame(frame); if (document.hidden || ms - last < (still ? 90 : 12)) return; const dt = min(.1, (ms - last) / 1000); last = ms; const t = ms / 1000, dpr = min(devicePixelRatio || 1, 3), b = cv.getBoundingClientRect(); if (!b.width) return;
     const w = round(b.width * dpr), h = round(b.height * dpr); Z = max(.95, min(b.width / (min(R, 4.2) * 2 * PX + 34), b.height / (min(R, 4.2) * 2 * PX + 84), 2.6)) * dpr; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } W = w; H = h;
     for (const d of list.values()) move(d, dt, ms); const d = mine(); if (!d) return; if (ms - toldAt > 20000) tell();
     // the view follows you, unless your finger is turning the sphere
@@ -161,7 +167,7 @@ const Ent = (() => {
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = false; x.setTransform(Z, 0, 0, Z, 0, 0);
     const L = [...list.values()].map(q => [see(q.p)[2], q]).sort((a, c) => a[0] - c[0]).slice(-160); for (const [z, q] of L) if (z < 0) person(q, ms, t);
     ball ??= sphere(); x.drawImage(ball, cx - ball.width / 2, cy - ball.height / 2);
-    x.fillStyle = '#b9b9c2'; for (const p of dots) { const v = see(p); if (v[2] > .08) x.fillRect(round(cx + v[0] * RR), round(cy - v[1] * RR), 1.5, 1 + v[2]); }
+    x.fillStyle = '#b9b9c2'; for (const p of dots) { const v = see(p); if (v[2] > .08) x.fillRect(cx + v[0] * RR, cy - v[1] * RR, 1.5, 1 + v[2]); }
     const on2 = (p, q) => { const v = see(p); return v[2] > -.1 ? [cx + v[0] * RR, cy - v[1] * RR - (q || 0) * .8, v] : null; };
     rings = rings.filter(g => { const u = (ms - g.at) / 750; if (u >= 1) return false; const a = g.reach * u, s = side(g.p, [.2, .9, .3]), q = cross(g.p, s); for (let i = 0; i < 40; i++) { const k = i / 40 * 2 * PI, p = on2(step(g.p, unit(add(by(s, cos(k)), q, sin(k))), a)); if (p) { const z = 5 * (1 - u) + 1.5; box2('#000', p[0] - z / 2 - 1, p[1] - z / 2 - 1, z + 2, z + 2); box2(i % 3 ? tone(g.m) : '#fff', p[0] - z / 2, p[1] - z / 2, z, z); } } if (g.hit) for (const o of list.values()) if (!g.hit.has(o.id) && apart(o.p, g.p) < a) { g.hit.add(o.id); hit(o, g.m, g.from, g.dice); } return true; });
     for (const [z, q] of L) if (z >= 0) person(q, ms, t);
