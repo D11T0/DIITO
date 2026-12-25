@@ -427,11 +427,13 @@ a.ic{color:inherit}
 #vwiib h1{white-space:normal;line-height:.84}.moral h1{font-size:min(14.6vw,68px)}.moral .wsay{max-width:none;margin:0 auto}.moral .wsay+p{margin-top:12px}
 .fly>button{width:36px;height:36px}.fly.hub>button{width:84px;height:84px;cursor:default}.mk.flym svg{display:block;width:18px;height:18px;fill:currentColor}.wmaybe{display:grid;gap:8px;width:100%}.wmaybe .btn{margin-bottom:12px}
 /* II, ? and O are letters like the rest. The question mark is filled with the rainbow */
-#nav .riddle{display:inline-block;position:relative;background:repeating-linear-gradient(200deg,#ff2d55 0,#ff9d00 5px,#ffe600 10px,#19d86b 16px,#00c8ff 22px,#5a3dff 28px,#ff2dd0 33px,#ff2d55 38px) 0 0/111.1px 40.44px;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke-color:transparent;padding:4px 3px;line-height:1;animation:riddleflow 5s linear infinite}
-@keyframes riddleflow{to{background-position:0 40.44px}}
-#nav .riddle.hop{animation:riddleflow 1.2s linear infinite,riddlehop .75s cubic-bezier(.3,.7,.4,1)}
+#nav .riddle{display:block;position:relative}
+#nav .riddle b{display:grid;place-items:center;width:44px;height:44px;padding-bottom:1px;font-weight:400;font-size:40px;line-height:1;color:var(--g);background:repeating-linear-gradient(200deg,#ff2d55 0,#ff9d00 8px,#ffe600 16px,#19d86b 25px,#00c8ff 35px,#5a3dff 45px,#ff2dd0 53px,#ff2d55 60px) 0 0/175.43px 63.85px;animation:riddleflow 6s linear infinite;clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))}
+@media(max-width:350px){#nav .riddle b{width:38px;height:38px;font-size:34px}}
+@keyframes riddleflow{to{background-position:0 63.85px}}
+#nav .riddle.hop b{animation-duration:1.5s}#nav .riddle.hop{animation:riddlehop .75s cubic-bezier(.3,.7,.4,1)}
 @keyframes riddlehop{0%{transform:none}14%{transform:scale(1.25,.72) translateY(5px)}42%{transform:translateY(-15px) rotate(-16deg) scale(.94,1.12)}62%{transform:translateY(-9px) rotate(14deg)}80%{transform:scale(1.16,.84) translateY(3px)}91%{transform:scale(.96,1.05)}100%{transform:none}}
-#nav .riddle::after{content:"";position:absolute;left:50%;top:45%;width:3px;height:3px;margin:-1px;opacity:0}#nav .riddle.hop::after{animation:riddlespill .75s steps(9)}
-@keyframes riddlespill{0%,18%{opacity:0;box-shadow:0 0 #ff2d55,0 0 #ff9d00,0 0 #19d86b,0 0 #00c8ff,0 0 #5a3dff,0 0 #ff2dd0}22%{opacity:1}80%{opacity:1}100%{opacity:0;box-shadow:-19px -14px #ff2d55,-7px -23px #ff9d00,11px -22px #19d86b,20px -11px #00c8ff,17px 9px #5a3dff,-18px 7px #ff2dd0}}
-@media(prefers-reduced-motion:reduce){#nav .riddle,#nav .riddle.hop,#nav .riddle.hop::after{animation:none}}
+#nav .riddle::after{content:"";position:absolute;left:50%;top:45%;width:3px;height:3px;margin:-1px;opacity:0;z-index:-1}#nav .riddle.hop::after{animation:riddlespill .75s steps(9)}
+@keyframes riddlespill{0%,18%{opacity:0;box-shadow:0 0 #ff2d55,0 0 #ff9d00,0 0 #19d86b,0 0 #00c8ff,0 0 #5a3dff,0 0 #ff2dd0}22%{opacity:1}80%{opacity:1}100%{opacity:0;box-shadow:-31px -20px #ff2d55,-13px -35px #ff9d00,14px -34px #19d86b,32px -17px #00c8ff,30px 8px #5a3dff,-32px 6px #ff2dd0}}
+@media(prefers-reduced-motion:reduce){#nav .riddle b,#nav .riddle.hop,#nav .riddle.hop::after{animation:none}}
 #nav{grid-template-columns:repeat(9,auto)}#nav button{width:100%}#nav [data-go=wiib],#nav [data-go=ideas],#nav [data-go=explore]{width:100%}

@@ -144,7 +144,7 @@ const Wiib = (() => {
     if (view.t === 'home') {
       const wait = X.boss() ? added().filter(f => !f.ok) : [], stuck = asks().filter(a => !eaten(a)).sort((x, y) => y.at - x.at);
       panel.innerHTML = `${X.canAsk() ? '<div class="row"><button class="btn" data-wask>Ask a question</button></div><p>It lands on the web as a fly. A spider with a source that answers it comes and eats it.</p>' : ''}
-      ${stuck.length ? `<h3 class="wide">${stuck.length === 1 ? 'One fly' : stuck.length + ' flies'} waiting</h3><ul class="wrows">${stuck.slice(0, 5).map(arow).join('')}</ul>` : ''}<h2 class="wide">It's not just AI,<br>it's O • II</h2><p>A person and a machine thinking together, with the person in charge. ${all().length} findings, each with a real source. Tap a spider to read one.</p>${keys()}
+      ${stuck.length ? `<h3 class="wide">${stuck.length === 1 ? 'One fly' : stuck.length + ' flies'} waiting</h3><ul class="wrows">${stuck.slice(0, 5).map(arow).join('')}</ul>` : ''}<h2 class="wide">It's not just AI,<br>it's II</h2><p>A person and a machine thinking together, with the person in charge. ${all().length} findings, each with a real source. Tap a spider to read one.</p>${keys()}
       ${wait.length ? `<h3 class="wide">Waiting for your yes</h3><ul class="wrows">${wait.map(f => row(f, STRANDS[f.s].n)).join('')}</ul>` : ''}<div class="row"><button class="btn" data-wadd="">Add to it</button><button class="btn line" data-wall>See all</button></div>`;
     } else if (view.t === 'strand') {
       const s = STRANDS[view.k], more = all().filter(f => f.s === view.k).slice(8);
