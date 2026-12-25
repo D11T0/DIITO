@@ -1,16 +1,12 @@
 /* The top of the page: MOZOW's two mascots and the wordmark on one canvas. The mascots sit on a coarse grid, K fine squares to a pixel,
    while each letter slowly breathes in size and thickness on its own. Now and then it all glitches for a moment, in black and white only. */
 const Head = (() => { // everything is worked out on a line 150 long, then stretched so the word fills the top from edge to edge
-  // '#' is black, 'w' is white, '.' is nothing
-  const ears = n => Array(n), II = [
-    '...####....####...', ...ears(8).fill('..#wwww#..#wwww#..'), '..#ww########ww#..', '..#wwwwwwwwwwww#..', '.#wwwwwwwwwwwwww#.', '.#wwwwwwwwwwwwww#.', '.#wwww##ww##wwww#.', '.#wwww##ww##wwww#.', '.#wwww##ww##wwww#.', '.#wwww##ww##wwww#.', '#wwwww##ww##wwwww#', '#wwwww##ww##wwwww#', '#wwwwwwwwwwwwwwww#', '#ww#wwwwwwwwww#ww#', '#ww#wwwwwwwwww#ww#', '#ww#wwwwwwwwww#ww#', '#ww#ww######ww#ww#', '#ww#www#..#www#ww#', '####www#..#www####', '...#www#..#www#...', '...#www#..#www#...', '...#www#..#www#...', '...#www#..#www#...', '....###....###....'];
-  const O = [
-    '...####....####...', ...ears(8).fill('..######..######..'), '..###wwwwwwww###..', '..##############..', '.################.', '.######wwww######.', '.####wwwwwwww####.', '.####ww####ww####.', '.###ww######ww###.', '####ww######ww####', '####ww######ww####', '#####ww####ww#####', '#####wwwwwwww#####', '#######wwww#######', '##################', '###.##########.###', '###.##########.###', '###.##wwwwww##.###', '###.####..####.###', '.##.####..####.##.', '....####..####....', '....####..####....', '....####..####....', '....####..####....'];
+  const { II, O, gaze } = DIITOS;
   const cv = document.querySelector('#head'), x = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, K = 4, W = 94, X0 = 28, WIDE = 176, far = 1.42, at = v => WIDE / 2 + (v - 75) * far;
   let big = null, dark = null, burst = 0, next = 9000, last = 0;
   // the mascots never change, so each is drawn once for a light and once for a dark ground
   const made = {}, mascot = (kind, line, look = '') => made[(kind === O) + line + look] ??= (() => {
-    const rows = kind.map((r, j) => !look ? r : kind === O ? (j < 12 || j > 20 ? r : look === 'z' ? (j === 16 || j === 17 ? '####wwwwwwwwww####' : r.replace(/w/g, '#')) : look === '<' ? r.replace(/#(w.*w)/, '$1#') : r.replace(/(w.*w)#/, '#$1')) : j < 13 || j > 18 ? r : look === 'z' ? (j < 17 ? r.replace(/w##/g, 'www') : r) : look === '<' ? r.replace(/w(##ww##)/, '$1w') : r.replace(/(##ww##)w/, 'w$1'));
+    const rows = gaze(kind, look);
     const c = document.createElement('canvas'), q = c.getContext('2d'), h = rows.length; c.width = 20; c.height = h + 2;
     if (line) { q.fillStyle = line; rows.forEach((r, j) => [...r].forEach((v, i) => v !== '.' && q.fillRect(i, j, 3, 3))); if (kind === II) rows.forEach((r, j) => { if (r.slice(8, 10) === '..') q.clearRect(9, j ? j + 1 : 0, 2, j === h - 1 ? 2 : j ? 1 : 2); }); }
     rows.forEach((r, j) => [...r].forEach((v, i) => { if (v !== '.') { q.fillStyle = v === '#' ? '#000' : '#fff'; q.fillRect(i + 1, j + 1, 1, 1); } })); return c;
