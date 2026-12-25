@@ -427,3 +427,6 @@ a.ic{color:inherit}
 .pals{grid-template-columns:repeat(3,minmax(0,1fr))}.pals button{aspect-ratio:auto;height:132px;align-content:center;gap:8px;font-size:20px;line-height:1}.pals img{width:78px;height:78px}
 #vwiib h1{white-space:normal;line-height:.84}.moral h1{font-size:min(14.6vw,68px)}.moral .wsay{max-width:none;margin:0 auto}.moral .wsay+p{margin-top:12px}
 .fly>button{width:36px;height:36px}.fly.hub>button{width:84px;height:84px;cursor:default}.mk.flym svg{display:block;width:18px;height:18px;fill:currentColor}.wmaybe{display:grid;gap:8px;width:100%}.wmaybe .btn{margin-bottom:12px}
+/* II, ? and O are letters like the rest. The question mark is filled with the rainbow */
+#nav .riddle{background:linear-gradient(195deg,#ff2d2d 24%,#ff9d00 33%,#ffe600 41%,#19d86b 50%,#00b3ff 59%,#5a3dff 67%,#ff2dd0 76%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke-color:transparent;padding:4px 3px;line-height:1}
+#nav{grid-template-columns:repeat(9,auto)}#nav button{width:100%}#nav [data-go=wiib],#nav [data-go=ideas],#nav [data-go=explore]{width:100%}
