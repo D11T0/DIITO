@@ -16,7 +16,15 @@ const DIITOS = (() => {
     if (line) { q.fillStyle = line; rows.forEach((r, j) => [...r].forEach((v, i) => v !== '.' && q.fillRect(i, j, 3, 3))); if (kind === II) rows.forEach((r, j) => { if (r.slice(8, 10) === '..') q.clearRect(9, j ? j + 1 : 0, 2, j === h - 1 ? 2 : j ? 1 : 2); }); }
     rows.forEach((r, j) => [...r].forEach((v, i) => { if (v !== '.') { q.fillStyle = v === '#' ? '#000' : '#fff'; q.fillRect(i + 1, j + 1, 1, 1); } })); return c;
   })();
-  return { II, O, mascot };
+  // one letter of the title: 0 is D, 1 and 2 are I, 3 is T, 4 is O. v: how thick it is across, k: how thick up and down, fat: how much bigger on every side
+  const glyph = (q, i, l, u, w, h, v, k, fat = 0, s = a => a) => {
+    const box = (a, b, c, d, r) => { const L = s(a), T = s(b), W = Math.max(0, s(a + c) - L), H = Math.max(0, s(b + d) - T); r ? q.roundRect(L, T, W, H, r.map(n => s(Math.max(0, n)))) : q.rect(L, T, W, H); }; q.beginPath();
+    if (i === 1 || i === 2) box(l - fat, u - fat, w + 2 * fat, h + 2 * fat);
+    else if (i === 3) { box(l - fat, u - fat, w + 2 * fat, k + 2 * fat); q.fill(); q.beginPath(); box(l + w / 2 - v / 2 - fat, u - fat, v + 2 * fat, h + 2 * fat); }
+    else { const r = Math.min(h / 2, i ? w / 2 : w * .3, i ? 6.5 : 8.5), n = r - Math.min(v, k), round = (a, g) => i ? [a + g, a + g, a + g, a + g] : [g > 0 ? g : 0, a + g, a + g, 0]; box(l - fat, u - fat, w + 2 * fat, h + 2 * fat, round(r, fat)); box(l + v + fat, u + k + fat, w - 2 * v - 2 * fat, h - 2 * k - 2 * fat, round(Math.max(0, n), -fat)); }
+    q.fill('evenodd');
+  };
+  return { II, O, mascot, glyph };
 })();
 // on an iPhone's home screen, the system says the page is one status bar shorter than the screen, which leaves a strip at the bottom. This takes the whole screen
 const whole = () => { const s = document.documentElement.style, gap = screen.height - innerHeight; if (!navigator.standalone) return; if (innerWidth < innerHeight && gap >= 0 && gap <= 70) { s.setProperty('--full', screen.height + 'px'); s.setProperty('--gap', gap + 'px'); } else if (innerWidth > innerHeight) { s.removeProperty('--full'); s.removeProperty('--gap'); } };
@@ -31,10 +39,10 @@ const Intro = (() => {
   const boing = (from, ms, size) => t < from || t > from + ms ? 0 : size * cos((t - from) / ms * PI * 5) * (1 - (t - from) / ms) ** 2; // a wobble that dies out
   const HUES = ['#ff1f3d', '#ff7a00', '#ffd60a', '#19d86b', '#00c2ff', '#3a4dff', '#b52bff'], INKS = ['#ff1f3d', '#ffd60a', '#19d86b', '#00c2ff', '#ff3dbb'];
   // the stage counts in the title's own small squares, with 0,0 in the middle of the screen, so the last frame is exactly the title of the app
-  const REST = { at: v => 88 + (v - 75) * 1.42, geo: [[28, 9.4, 30, 12.2, 33, 12.4, 18.5, 6.2], [61, 9.4, 5, 12.2], [68, 9.4, 5, 12.2], [76, 9.4, 26, 12.2, 3.6, 4], [104, 9.4, 9, 12.2, 107, 12.4, 3, 6.2]] }, MID = 15.5;
+  const REST = { at: v => 88 + (v - 75) * 1.42, geo: [[28, 6, 33, 19, 31, 9.4, 27, 12.2], [65, 6, 3, 19], [71.3, 6, 3, 19], [78.3, 6, 28.8, 19, 3.4, 3], [110.4, 6, 11.6, 19, 113.4, 9.4, 5.6, 12.2]], mid: 88 }, MID = 15.5;
   let U = 2, W = 0, H = 0, L = 0, R = 0, T = 0, B = 0, t = 0, last = 0, done = false; // U: one stage unit on screen. L, R, T and B: the edges of the picture
   function size() {
-    W = innerWidth; H = box.clientHeight - 140; const r = document.querySelector('#head')?.getBoundingClientRect(); U = (r && r.width > 100 ? r.width : min(W, 560) * .91) / 176;
+    W = innerWidth; H = box.clientHeight - 140; const r = document.querySelector('#head')?.getBoundingClientRect(); U = (r && r.width > 100 ? r.width : min(W, 560)) / 232;
     R = Math.ceil(W / U / 2) + 1; L = -R; T = -Math.ceil(H / U / 2) - 1; B = -T + Math.ceil(140 / U); cv.width = (R - L) * K; cv.height = (B - T) * K;
     cv.style.cssText = `width:${(R - L) * U}px;height:${(B - T) * U}px;left:${W / 2 + L * U}px;top:${H / 2 + T * U}px`; line.style.top = H / 2 + 17 * U + 'px'; line.style.fontSize = 13 * U + 'px';
   }
@@ -47,11 +55,7 @@ const Intro = (() => {
   const doll = (kind, edge, cx, foot, z, w = 1, h = 1, look = '') => { const c = DIITOS.mascot(kind, edge, look), a = c.width * z * w, b = c.height * z * h; x.drawImage(c, q(cx - a / 2), q(foot - b), q(a), q(b)); };
   // one letter of the title, in its own proportions, tall times as high. fat: how much bigger it is on every side
   function letter(i, g, X, foot, wide, tall, c, fat = 0) {
-    const h = g[3] * tall, u = foot - h, w = g[2] * 1.42 * wide, thick = v => v * 1.42 * wide, box = (l, u, w, h) => slab(l - fat, u - fat, w + 2 * fat, h + 2 * fat), grow = min(tall, 1 + (tall - 1) * .25); x.fillStyle = c; X -= w / 2;
-    if (i === 0) { const v = thick(g[4] - g[0]), k = (g[5] - g[1]) * grow, r = w - v - thick(g[6]); box(X, u, v, h); box(X, u, w - thick(1), k); box(X, foot - k, w - thick(1), k); box(X + w - r, u + 1, r, h - 2); }
-    else if (i < 3) box(X, u, w, h);
-    else if (i === 3) { const v = thick(g[5]); box(X, u, w, g[4] * grow); box(X + w / 2 - v / 2, u, v, h); }
-    else { const v = thick(g[4] - g[0]), k = (g[5] - g[1]) * grow, n = thick(1); box(X, u + 1, v, h - 2); box(X + w - v, u + 1, v, h - 2); box(X + n, u, w - 2 * n, k); box(X + n, foot - k, w - 2 * n, k); }
+    const h = g[3] * tall, w = g[2] * 1.42 * wide, thick = v => v * 1.42 * wide, grow = min(tall, 1 + (tall - 1) * .25), [v, k] = i === 3 ? [g[5], g[4]] : i % 4 ? [0, 0] : [g[4] - g[0], g[5] - g[1]]; x.fillStyle = c; DIITOS.glyph(x, i, X - w / 2, foot - h, w, h, thick(v), k * grow, fat, q);
   }
   // bits that fly away from a hit
   const burst = (from, cx, cy, n, far, colors, ms = 420) => { const u = at(from, from + ms); if (u <= 0 || u >= 1) return; for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + .3, d = far * glide(u) * (i % 2 ? 1 : .7), s = 9 * (1 - u) * (i % 3 ? 1 : 1.5); x.fillStyle = colors[i % colors.length]; slab(cx + cos(a) * d - s / 2, cy + sin(a) * d * .8 + 40 * u * u - s / 2, s, s); } };
@@ -80,7 +84,7 @@ const Intro = (() => {
   const heard = () => au && au.state === 'running';
 
   function draw() {
-    const live = typeof Head !== 'undefined' && Head.pose ? Head.pose() : {}, { geo, at: X } = live.ready ? live : REST, dark = live.ready ? live.dark : matchMedia('(prefers-color-scheme:dark)').matches, ground = dark ? '#000' : '#fff', ink = dark ? '#fff' : '#000', { II, O } = DIITOS, low = 62; // low: where the floor is
+    const live = typeof Head !== 'undefined' && Head.pose ? Head.pose() : {}, { geo, at: X, mid: C } = live.ready ? live : REST, dark = live.ready ? live.dark : matchMedia('(prefers-color-scheme:dark)').matches, ground = dark ? '#000' : '#fff', ink = dark ? '#fff' : '#000', { II, O } = DIITOS, low = 62; // low: where the floor is
     x.setTransform(K, 0, 0, K, -L * K, -T * K); x.imageSmoothingEnabled = false; x.clearRect(L, T, R - L, B - T);
     const fill = c => { x.fillStyle = c; x.fillRect(L, T, R - L, B - T); }, go = calm ? at(SLAM + 900, SLAM + 1300) : at(OUT + 210, OUT + 420); x.globalAlpha = 1 - go;
     root.classList.toggle('opening', go === 0); root.style.background = t < BACK ? '#fff' : t < SLAM ? '#000' : ground;
@@ -107,15 +111,15 @@ const Intro = (() => {
     const S = calm ? 1 : at(SLAM - 200, SLAM) ** 2, rise = i => calm ? 1 : over(at(LAND + 90 + i * 85, LAND + 330 + i * 85)), up = at(OUT, OUT + 470), r = document.querySelector('#head')?.getBoundingClientRect(), home = r && r.width > 100 ? (r.top - H / 2) / U + MID : T + 22, fly = calm ? 0 : up <= 0 ? 0 : (u => u < .22 ? -.02 * sin(u / .22 * PI) : soft((u - .22) / .78))(up);
     const mid = mix(0, home, fly), foot = mix(low, mid, S), wob = boing(SLAM, 460, .34) + boing(OUT + 470, 90, 0), dip = up > 0 && up < .22 ? 1 - .3 * sin(up / .22 * PI) : up < 1 && up > 0 ? 1 + .5 * sin((up - .22) / .78 * PI) : 1, tall = i => mix(max(.02, rise(i)) * min((low - T) * .74, 200) / geo[i][3] * (1 - .05 * sin(t / 70 + i * 1.3)) * [1, .82, .92, .8, .96][i], (1 - wob) * dip, S), color = t < SLAM + 60 && !calm;
     if (!calm && t >= SLAM && t < SLAM + 420) { const u = at(SLAM, SLAM + 420), far = hypot(R, B) * 1.75; HUES.forEach((c, i) => disc(0, 0, far * soft(u) * (1 - i * .055), c, 4)); disc(0, 0, far * soft(u) * .6, ground, 4); }
-    geo.forEach((g, i) => { const c = X(g[0] + g[2] / 2) - 88, f = mix(foot, mid + (g[1] + g[3] - MID), S), n = tall(i), wide = mix(over(cl(rise(i))), 1 + wob * .12, S); if (!calm && !rise(i)) return; if (color) { if (i % 4 === 0) { x.fillStyle = '#000'; slab(c - g[2] * .71 * wide, f - g[3] * n, g[2] * 1.42 * wide, g[3] * n); } letter(i, g, c, f, wide, n, '#000', 2.4); letter(i, g, c, f, wide, n, INKS[i]); } else letter(i, g, c, f, wide, n, ink); });
+    geo.forEach((g, i) => { const c = X(g[0] + g[2] / 2) - C, f = mix(foot, mid + (g[1] + g[3] - MID), S), n = tall(i), wide = mix(over(cl(rise(i))), 1 + wob * .12, S); if (!calm && !rise(i)) return; if (color) { if (i % 4 === 0) { x.fillStyle = '#000'; slab(c - g[2] * .71 * wide, f - g[3] * n, g[2] * 1.42 * wide, g[3] * n); } letter(i, g, c, f, wide, n, '#000', 2.4); letter(i, g, c, f, wide, n, INKS[i]); } else letter(i, g, c, f, wide, n, ink); });
     const apart = calm ? 1 : over(at(LAND + 60, LAND + 420)), z = calm ? .75 : mix(mix(4, 1.35, min(1, apart)), .75, S), jump = calm ? 0 : -5 * Math.abs(sin((t - SLAM - 60) / 130)) * (t > SLAM + 60 && t < SLAM + 60 + 130 * PI * 2 ? 1 : 0), bump = t < SLAM ? boing(LAND, 300, .28) : boing(SLAM, 460, .3);
-    const ends = v => X(v) - 88, dance = t < SLAM ? -14 * Math.abs(sin((t - LAND) / 105)) * cl(apart) * (1 - S) : 0, ground0 = mix(low, mid + 28 - MID, S) + jump + dance;
+    const ends = v => X(v) - C, dance = t < SLAM ? -14 * Math.abs(sin((t - LAND) / 105)) * cl(apart) * (1 - S) : 0, ground0 = mix(low, mid + 28 - MID, S) + jump + dance;
     doll(II, dark && S === 1 ? '' : '#000', mix(-38, ends(19), min(apart, 1.05)), ground0, z, 1 + bump * .8, (1 - bump) * mix(1, dip, .5), t > LAND + 80 && t < SLAM ? '>' : ''); doll(O, S === 1 && !dark && t > SLAM + 200 ? '' : '#fff', mix(38, ends(131), min(apart, 1.05)), ground0, z, 1 + bump * .8, (1 - bump) * mix(1, dip, .5), t > LAND + 80 && t < SLAM ? '<' : '');
     burst(LAND, 38, low, 12, 110, ['#ff1f3d', '#ffd60a', '#00c2ff', '#19d86b']);
     say.forEach((e, i) => { const w = calm ? 1 : over(at(SLAM + 330 + i * 110, SLAM + 560 + i * 110)); e.style.color = ink; e.style.opacity = (w > 0 ? 1 : 0) * (1 - (calm ? go : at(OUT, OUT + 120))); e.style.transform = `translateY(${(1 - w) * 90}%) scaleY(${mix(.3, 1, w)})`; });
     if (calm) { cv.style.opacity = 1 - go; }
   }
-  function finish() { if (done) return; done = true; if (au) setTimeout(() => au.close().catch(() => {}), 1200); root.style.background = ''; root.classList.remove('opening', 'landing'); removeEventListener('resize', size); box.remove(); }
+  function finish() { if (done) return; done = true; if (typeof Head !== 'undefined') Head.bye(); if (au) setTimeout(() => au.close().catch(() => {}), 1200); root.style.background = ''; root.classList.remove('opening', 'landing'); removeEventListener('resize', size); box.remove(); }
   function tick(ms) {
     if (done) return; requestAnimationFrame(tick); t += last ? min(ms - last, 50) : 0; last = ms;
     for (; cue < cues.length && t >= cues[cue][0]; cue++) if (heard() && t - cues[cue][0] < 120) cues[cue][1](au, mouth, au.currentTime + .01);

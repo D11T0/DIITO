@@ -281,7 +281,7 @@ a.ic{color:inherit}
 @media(max-width:350px){#nav button{font-size:29px}}
 
 /* the title fills the top from edge to edge; posting and your profile sit in the bottom corners */
-#bar{padding:4px 0 2px}#logo{width:100%;min-height:0}#head{width:91%;margin:2px auto 0}
+#bar{padding:4px 0 2px}#logo{width:100%;min-height:0}#head{width:100%;margin:2px auto 0}
 #nav{grid-template-columns:40px 1fr 1fr 36px 54px 36px 1fr 1fr 44px;padding-left:4px;padding-right:4px}#nav button{position:relative}
 #nav [data-go=wiib],#nav [data-go=ideas]{width:auto;opacity:.45}#nav [data-go=wiib][aria-current],#nav [data-go=ideas][aria-current]{opacity:1}#nav [data-go=wiib] svg,#nav [data-go=ideas] svg{width:28px;height:28px;padding:0;background:none}#nav [data-go=wiib][aria-current] svg,#nav [data-go=ideas][aria-current] svg{outline:0}
 #nav [data-go=explore]{width:auto}#nav [data-act=compose],#nav [data-go=you]{opacity:1}#nav [data-act=compose] svg{width:30px;height:30px}#nav [aria-current] #me{transform:translateY(-3px)}
@@ -295,7 +295,7 @@ a.ic{color:inherit}
 .full{min-height:44px;text-decoration:underline;text-underline-offset:5px}.foot{display:flex;justify-content:space-between;align-items:center;margin-right:-8px}.foot small{font-size:18px;opacity:.75}.foot .acts button{font-size:17px}
 
 /* the title floats over the page, so once it is only the little logo the art runs all the way up behind it */
-:root{--sa:env(safe-area-inset-top,0px);--bar:calc(min(100vw,560px)*.1862 + 8px + var(--sa));--navh:calc(62px + env(safe-area-inset-bottom,0px))}
+:root{--sa:env(safe-area-inset-top,0px);--bar:calc(min(100vw,560px)*.1552 + 8px + var(--sa));--navh:calc(62px + env(safe-area-inset-bottom,0px))}
 #app{padding-top:0}#bar{position:absolute;left:0;right:0;top:0;padding:calc(4px + var(--sa)) 0 2px;pointer-events:none}#bar:before{content:"";position:absolute;inset:0;background:var(--g);transition:opacity .3s}.mini #bar:before{opacity:0}
 #logo{pointer-events:auto;position:relative}.mini #logo{pointer-events:none}.mini #logo:after{content:"";position:absolute;left:50%;top:0;width:56px;height:52px;margin-left:-28px;pointer-events:auto}
 .view{padding-top:var(--bar)}.view.feed{padding-top:0}.wall{padding-top:var(--bar)}.wall>.fit{top:var(--bar)}#vart .wall>.fit{top:calc(var(--bar) + 54px)}#vart .wall{padding-top:calc(var(--bar) + 54px)}
@@ -370,7 +370,7 @@ a.ic{color:inherit}
 .chart{position:relative;width:min(100%,400px);margin:0 auto}.chart svg{display:block;width:100%}.chart circle{fill:var(--i)}.chart circle.in{fill:var(--g)}.tie{fill:none;stroke:var(--i);stroke-width:20}.tie.in{stroke:var(--g);stroke-width:13}
 .chart text{fill:var(--i);font:400 41px var(--t);text-anchor:middle;dominant-baseline:central}.chart button{position:absolute;width:44px;height:44px;margin:-22px;display:grid;place-items:center}.chart button i{width:18px;height:18px;border-radius:50%;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--i) 45%,var(--g));transition:transform .2s var(--ease)}
 .chart [data-pnum="0"] i,.chart [data-pnum="2"] i{width:28px;height:28px}.chart [aria-pressed=true]{z-index:1}.chart [aria-pressed=true] i{box-shadow:0 0 0 3px var(--g),0 0 0 7px var(--i);transform:scale(1.15)}.chart [disabled]{opacity:.25}
-.mine{position:sticky;top:0;z-index:3;background:var(--g);display:flex;gap:14px;align-items:center;min-height:104px;padding:8px 0;border-bottom:2px solid color-mix(in srgb,var(--i) 30%,var(--g))}.mine p{font-size:20px;line-height:1.12}.mine>i{flex:none;width:52px;height:52px;border-radius:50%;box-shadow:0 0 0 2px var(--i)}.mine b,.mine strong{display:inline;font-weight:400;font-size:30px;line-height:1;margin-right:10px}.mine strong{font-family:var(--t);font-size:26px}.mine small{display:block;font-size:18px;line-height:1.1}
+.mine:not(.card){position:sticky;top:0;z-index:3;background:var(--g);display:flex;gap:14px;align-items:center;min-height:104px;padding:8px 0;border-bottom:2px solid color-mix(in srgb,var(--i) 30%,var(--g))}.mine:not(.card) p{font-size:20px;line-height:1.12}.mine:not(.card)>i{flex:none;width:52px;height:52px;border-radius:50%;box-shadow:0 0 0 2px var(--i)}.mine:not(.card) b,.mine:not(.card) strong{display:inline;font-weight:400;font-size:30px;line-height:1;margin-right:10px}.mine:not(.card) strong{font-family:var(--t);font-size:26px}.mine:not(.card) small{display:block;font-size:18px;line-height:1.1}
 .spell{display:flex;align-items:center;gap:16px;margin-bottom:10px}.spell i{width:64px;height:64px;border-radius:50%;box-shadow:0 0 0 3px var(--i)}.spell b{font-size:76px;line-height:.9}.lore{margin:0 0 14px}.lore div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:2px solid color-mix(in srgb,var(--i) 20%,var(--g));font-size:20px;line-height:1.1}.lore dd{margin:0;text-align:right}
 
 /* ENTROPIIA: the door on Explore, choosing who goes in, and the sphere */
@@ -395,3 +395,7 @@ a.ic{color:inherit}
 .hues{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));max-width:480px}.hues button,.hues label{width:auto;height:40px}
 /* what is inside a square never makes it taller, so rows on a profile always touch */
 #vyou .grid{gap:0;padding-top:0;align-content:start;grid-auto-rows:25cqw}#vyou .grid button{display:block;min-height:0;min-width:0;aspect-ratio:auto;height:100%;padding:0}#vyou .grid button>:first-child{position:absolute;inset:0;width:100%;height:100%}
+/* the drawing box: the name sits in the corner, and the paints and tools fit two rows */
+.card.mine{overflow:hidden}.card b{font-size:18px;line-height:20px;padding:0 7px 0 5px}.card:not(.words) span{pointer-events:none}.card.mine canvas{z-index:0}.card.mine span{z-index:1}
+.dyes{gap:5px}.dyes button{height:30px;flex:1;background:var(--c)}.dyes .rain,.dyes .rain[aria-pressed=true]{background:linear-gradient(90deg,#f33,#fb0,#3c3,#39f,#c3f)}.dyes [aria-pressed=true]{background:var(--c);box-shadow:0 0 0 2px var(--g),0 0 0 5px var(--i)}
+.kit [data-kit=size]{display:grid;place-items:center;flex:0 0 36px}.kit [data-size] i{background:var(--i);width:4px;height:4px}.kit [data-size="1"] i{width:10px;height:10px}.kit [data-size="2"] i{width:18px;height:18px}
