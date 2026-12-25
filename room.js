@@ -98,13 +98,41 @@ const Room = (() => {
     shown = o.rooms.map((C, i) => { const open = { l: joined(i, 'x', 1), r: joined(i, 'x', 0), d: joined(i, 'y', 1), u: joined(i, 'y', 0) }, G = set(i + JSON.stringify([C.hex, C.room, C.art, !!photo(C.art), open]), () => build(C, open)); G.visible = true; const to = [C.at[0] * DX, C.at[1] * DY], [x, y] = G.now = spots[i] = spots[i] && !o.still ? spots[i].map((v, k) => Math.abs(to[k] - v) < .02 ? to[k] : v + (to[k] - v) * .22) : to; G.position.set(x, y, 0); G.items.fridge.lid.rotation.y = C.fridge ? -1.9 : 0; G.items.bed.cover.visible = !!C.abed; G.items.bed.made.visible = !C.abed; return G; });
     const moved = JSON.stringify([shown.map(G => [G.id, G.now, G.items.fridge.lid.rotation.y, G.items.bed.cover.visible]), eye.map(q => q.toFixed(1))]); if (moved !== last) { last = moved; gl.shadowMap.needsUpdate = true; } // the shadows are only worked out again when something moved
     sun.target.position.set(eye[0], eye[1], 0); sun.position.set(eye[0] - 7, eye[1] + 13, 16); sun.target.updateMatrixWorld(); look(cv); cast.forEach(a => { a.m.visible = a.sh.visible = false; });
-    o.folk.forEach((p, i) => { const a = actor(i), g = shown[p.cell].position, up = p.lie ? 0 : 21 / UNIT, k0 = p.scale || 1; a.x.putImageData(Sprite.data(p.look, p.anim, p.t, p.dir || 0, false, p.lid || 'on', p.rag), 0, 0); a.tex.needsUpdate = true; a.m.visible = true; a.m.rotation.z = p.roll || 0;
+    o.folk.forEach((p, i) => { const a = actor(i), g = shown[p.cell].position, up = p.lie ? 0 : 21 / UNIT, k0 = p.scale || 1; const im = Sprite.data(p.look, p.anim, p.t, p.dir || 0, false, p.lid || 'on', p.rag); a.fine = tag(im, p, i); a.x.putImageData(im, 0, 0); a.tex.needsUpdate = true; a.m.visible = true; a.m.rotation.z = p.roll || 0;
       const x = g.x + p.x, y = g.y + p.y, deep = FAR - ((y - eye[1]) * ST + p.z * CT), k = k0 * deep / FAR; /* a DIITO keeps its size to the pixel, however near it stands */ a.m.scale.setScalar(k); a.m.position.set(x, y + up * k * CT, p.z + up * k * -ST); a.sh.visible = !p.lie && p.y < 1.6; a.sh.position.set(x, g.y + .03 + (p.on || 0), p.z); });
-    gl.setSize(cv.width, cv.height, false); gl.render(scene, cam); const c = cv.getContext('2d'), w = cv.width, h = cv.height; c.clearRect(0, 0, w, h); c.imageSmoothingEnabled = false;
+    gl.setSize(cv.width, cv.height, false); gl.render(scene, cam); const c = cv.getContext('2d'), w = cv.width, h = cv.height, small = o.folk.map((p, i) => cast[i].fine && found(cast[i], p, i, w, h)); c.clearRect(0, 0, w, h); c.imageSmoothingEnabled = false;
     // the same black line around the rooms that the DIITOs have
     if (flat.width !== w || flat.height !== h) { flat.width = w; flat.height = h; } fx.globalCompositeOperation = 'source-over'; fx.clearRect(0, 0, w, h); fx.drawImage(gl.domElement, 0, 0); fx.globalCompositeOperation = 'source-in'; fx.fillStyle = o.dark ? '#ffffff' : '#000000'; fx.fillRect(0, 0, w, h);
-    for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) c.drawImage(flat, x, y); c.drawImage(gl.domElement, 0, 0);
+    for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) c.drawImage(flat, x, y); c.drawImage(gl.domElement, 0, 0); swap(cv, c, small);
     for (const p of o.folk) { const [X, Y] = screen(cv, p); if (p.lie) for (let i = 0; i < 2; i++) { const u = (o.t * .35 + i / 2) % 1; c.fillStyle = '#000'; ['####', '..#.', '.#..', '####'].forEach((r, j) => [...r].forEach((q, k) => { if (q === '#') c.fillRect(Math.round(X - 8 + u * 8 + i * 2) + k, Math.round(Y - 14 - u * 20) + j, 1, 1); })); } if (p.mark) { c.fillStyle = '#000'; const y = Math.round(Y - 38 - (p.scale || 1) * 2 + Math.abs(Math.sin(o.t * 3)) * 2); for (let j = 0; j < 4; j++) c.fillRect(Math.round(X) - 3 + j, y + j, 7 - j * 2, 1); } }
+  }
+  /* The two mascots have squares half as big as the ones a room is drawn with. So a room is drawn with a stand-in, whose colors say which square of the
+     mascot belongs there. Whatever is still in sight of it is then painted over, and the mascot itself goes on a finer sheet on top */
+  const M = Sprite.N, code = q => q * 5 + 4;
+  function tag(im, p, i) {
+    const f = Sprite.mini(p.look, p.anim, p.t, false); if (!f) return null; const o = new Uint32Array(im.data.buffer), W = M * 2, m = (p.dir || 0) > 4 ? f.map((_, k) => f[k - k % W + W - 1 - k % W]) : f;
+    for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const k = y * M + x, a = y * 2 * W + x * 2; if (!o[k] && (m[a] || m[a + 1] || m[a + W] || m[a + W + 1])) o[k] = (0xff000000 | code(i) << 16 | code(y) << 8 | code(x)) >>> 0; } return m;
+  }
+  function found(a, p, i, w, h) {
+    v.copy(a.m.position).project(cam); const X = (v.x + 1) / 2 * w, Y = (1 - v.y) / 2 * h, k = p.scale || 1, R = Math.ceil(M * .72 * k), l = Math.max(0, Math.floor(X - R)), u = Math.max(0, Math.floor(Y - R)), W = Math.min(w, Math.ceil(X + R)) - l, H1 = Math.min(h, Math.ceil(Y + R)) - u; if (W < 1 || H1 < 1) return null;
+    const px = new Uint8Array(W * H1 * 4), c = Math.cos(p.roll || 0), s = Math.sin(p.roll || 0), G = gl.getContext(), hit = new Map(); G.readPixels(l, h - u - H1, W, H1, G.RGBA, G.UNSIGNED_BYTE, px);
+    for (let y = 0; y < H1; y++) for (let x = 0; x < W; x++) {
+      const q = ((H1 - 1 - y) * W + x) * 4; if (px[q + 3] < 255 || Math.abs(px[q + 2] - code(i)) > 1) continue; const tx = Math.round((px[q] - 4) / 5), ty = Math.round((px[q + 1] - 4) / 5), dx = (l + x + .5 - X) / k, dy = (u + y + .5 - Y) / k;
+      if (Math.abs(dx * c - dy * s + M / 2 - .5 - tx) < 2.5 && Math.abs(dx * s + dy * c + M / 2 - .5 - ty) < 2.5) hit.set(y * W + x, [tx, ty]);
+    }
+    return { l, u, W, H1, hit, c, s, k, m: a.fine };
+  }
+  function swap(cv, c, L) {
+    let e = cv.nextElementSibling; if (!e || !e.matches('[data-fine]')) { if (!L.some(Boolean)) return; e = document.createElement('canvas'); e.dataset.fine = ''; e.setAttribute('aria-hidden', 'true'); cv.after(e); }
+    if (e.width !== cv.width * 2 || e.height !== cv.height * 2) { e.width = cv.width * 2; e.height = cv.height * 2; } const x2 = e.getContext('2d'); x2.clearRect(0, 0, e.width, e.height);
+    for (const g of L) {
+      if (!g || !g.hit.size) continue; const { l, u, W, H1, hit, c: co, s, k, m } = g, im = c.getImageData(l, u, W, H1), o = new Uint32Array(im.data.buffer), F2 = M * 2, was = o.slice();
+      for (const [q, [tx, ty]] of hit) {
+        const x = q % W, y = q / W | 0; let to = 0; for (let d = 1; d < 40 && !to; d++) for (const [a, b] of [[-d, 0], [d, 0], [0, -d], [0, d]]) { const i = x + a, j = y + b; if (i >= 0 && j >= 0 && i < W && j < H1 && !hit.has(j * W + i) && was[j * W + i]) { to = was[j * W + i]; break; } } o[q] = to;
+        for (const a of [-.5, .5]) for (const b of [-.5, .5]) { const i = Math.floor(2 * tx + 1 + (a * co - b * s) / k), j = Math.floor(2 * ty + 1 + (a * s + b * co) / k), v1 = m[j * F2 + i]; if (v1) { x2.fillStyle = '#' + [v1 & 255, v1 >> 8 & 255, v1 >> 16 & 255].map(n => n.toString(16).padStart(2, '0')).join(''); x2.fillRect((l + x) * 2 + (a > 0), (u + y) * 2 + (b > 0), 1, 1); } }
+      }
+      c.putImageData(im, l, u);
+    }
   }
   const v = new T.Vector3(), base1 = c => shown[c] ? shown[c].position : { x: 0, y: 0 }; function screen(cv, p) { const g = base1(p.cell); v.set(g.x + p.x, g.y + p.y, p.z).project(cam); return [(v.x + 1) / 2 * cv.width, (1 - v.y) / 2 * cv.height]; }
   const ray = new T.Raycaster(), glass = new T.Plane(new T.Vector3(0, 0, 1), -D), aim = (cv, e) => { const r = cv.getBoundingClientRect(); look(cv); ray.setFromCamera(new T.Vector2((e.clientX - r.x) / r.width * 2 - 1, 1 - (e.clientY - r.y) / r.height * 2), cam); };

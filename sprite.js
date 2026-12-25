@@ -159,8 +159,6 @@ const Sprite = (() => {
      c is the color, a darker, b a shade, e lighter. w white, k an eye, K black, p pink, r red, y gold, o orange, n antler, v a see-through wing that flaps, q ink black, 1 to 6 a rainbow.
      move: how it holds itself. fly hangs in the air, swim sways, hop jumps now and then. The rest stand and breathe */
   const ZOO = {
-    'DIITO O': ['hop', '.qqq...qqq.', '.qqq...qqq.', '.qqq...qqq.', '.qqq...qqq.', '.qqqqqqqqq.', 'qqqqqqqqqqq', 'qqqqwwwqqqq', 'qqqwqqqwqqq', 'qqqwqqqwqqq', 'qqqwqqqwqqq', 'qqqqwwwqqqq', '.qqqqqqqqq.', '..qqqqqqq..', '.qqqqqqqqq.', '..qqqqqqq..', '..qqq.qqq..', '..qqq.qqq..'],
-    'DIITO II': ['hop', '.www...www.', '.www...www.', '.www...www.', '.www...www.', '.wwwwwwwww.', 'wwwwwwwwwww', 'wwwKKwKKwww', 'wwwKKwKKwww', 'wwwKKwKKwww', 'wwwKKwKKwww', 'wwwwwwwwwww', '.wwwwwwwww.', '..wwwwwww..', '.wwwwwwwww.', '..wwwwwww..', '..www.www..', '..www.www..'],
     Spider: ['hop', '..c.........c..', '.c.c..ccc..c.c.', 'c..c.ccccc.c..c', 'c.c.ccccccc.c.c', '..ccckkckkccc..', '.c.cckkckkcc.c.', 'c..cccccccccc.c', 'c.c..ccccc..c.c', 'c.c.c.....c.c.c', '..c.........c..'],
     Vulture: ['', '..........ppp...', '.........ppkpy..', '.........ppppyy.', '..........p..y..', '........www.....', '......ccwwww....', '....ccccccww....', '...cccccccc.....', '..ccbccbccc.....', '.cccccccccc.....', 'ccbccbcccc......', 'cc..ccccc.......', '.....y.y........', '.....y.y........', '....yy.yy.......'],
     Bull: ['', '..........w....w', '..........ww..ww', '...........cccc.', '.........ccccccc', '.cccccccccckcckc', 'c.cccccccccccccc', 'c.cccccccccppppp', 'c.cccccccccpKpKp', '..ccccccccccppp.', '..cccccccccc....', '..cc.cc..cc.cc..', '..cc.cc..cc.cc..', '..aa.aa..aa.aa..'],
@@ -200,7 +198,7 @@ const Sprite = (() => {
       const C1 = { a: T[0], b: T[1], e: T[4], w: WHITE, K: INK, p: PINK, r: RED, y: GOLD, o: ORANGE, n: ANTLER, v: WING, q: COAL }, full = (i, j) => R[j] && R[j][i] && !'. '.includes(R[j][i]);
       R.forEach((r, j) => [...r].forEach((c, i) => {
         if (c === '.' || c === ' ') return; let y = y0 + j, x = x0 + i; if (!how && !go && j < n * .6) y += S(t * 2.4) > .35 ? 1 : 0; if (how === 'swim') { if (n - j < 6) x += S(t * 4 + j * .9) * .8; } if (how === 'fly' && name === 'Moth' && !beat && abs(i - 7) > 1) x = x0 + 7 + (i - 7) * .7; if (c === 'v' && !beat) y = y0 + mid + (j - mid) * .75;
-        put(x, y, c === 'k' ? (shut ? T[1] : pale ? WHITE : INK) : c === 'c' ? (!full(i, j - 1) && !full(i - 1, j) ? T[4] : !full(i + 1, j) || !full(i, j + 1) ? T[1] : T[2]) : c >= '1' && c <= '6' ? HUED[c - 1] : c === 'w' && name === 'DIITO II' && !full(i + 1, j) ? SILVER : C1[c]);
+        put(x, y, c === 'k' ? (shut ? T[1] : pale ? WHITE : INK) : c === 'c' ? (!full(i, j - 1) && !full(i - 1, j) ? T[4] : !full(i + 1, j) || !full(i, j + 1) ? T[1] : T[2]) : c >= '1' && c <= '6' ? HUED[c - 1] : C1[c]);
       })); return;
     }
     if (name === 'Frog') { const h = go ? abs(S(t * 7)) * 5 : max(0, S(t * 1.3) - .9) * 40, y = 41 - h; for (const k of [3, 15]) oval(k, y + 3, 3, 1.6, T); oval(9, y, 6.6, 4.4, (u, v) => round(T, u, v)); for (const k of [5, 13]) { oval(k, y - 5, 2.2, 2.2, T); eye(k, y - 6); } box(6, y, 7, 1, T[0]); }
@@ -217,7 +215,7 @@ const Sprite = (() => {
     if (still) { P.see = 0; if (P.eyes === 'open' || (P.eyes === 'shut' && !/sleep|bed|drink/.test(a))) P.eyes = still === 'shut' ? 'shut' : 'open'; if (a === 'idle' && !rag) P.sway = S(t * 2.3) * .8; }
     const sit = P.sit ? 3 : 0, X = 24 + P.x, F = 45 + P.y, B = F - 14 + sit, HX = X + P.lean, HY = B - 6 + P.hy;
     const sk = tone(L.skin), hr = tone(L.hairC), tp = tone(L.topC), lg = tone(L.legsC), cp = tone(L.capeC), side = d === 2, away = d > 2, f = d === 1 || side, cami = L.top === 'Cami', mark = lum(nums(L.topC)) < 140 ? WHITE : LINE, sleeve = cami ? sk : tp; main.fill(0);
-    if (L.pal !== 'None') layer(() => { ox = L.pal === 'Frog' ? 1 : L.pal === 'Fish' ? 0 : 2; friend(L.pal, t, tone(L.palC), a === 'walk'); ox = 0; });
+    if (L.pal !== 'None' && !MINI[L.pal]) layer(() => { ox = L.pal === 'Frog' ? 1 : L.pal === 'Fish' ? 0 : 2; friend(L.pal, t, tone(L.palC), a === 'walk'); ox = 0; });
     const cape = () => layer(() => {
       if (L.cape === 'Wings') { const k = S(t * 3.2) * .16; for (const s of side ? [-1] : [-1, 1]) for (let i = 3; i >= 0; i--) limb(X + s * 2, B + 3, s * (2.1 - i * .34 + k * (1 - i * .15)), 15 - i * 2.4, 3.8, i % 2 ? [cp[1], cp[1], cp[1], cp[1]] : cp, 2); return; }
       const w = S(t * 3.4) * (P.y < -1 ? 2 : 1), sides = side ? [-1] : [-1, 1];
@@ -312,12 +310,27 @@ const Sprite = (() => {
     const flip = dir > 4, im = new ImageData(N, N), out = new Uint32Array(im.data.buffer); render(look, anim, still ? t : Math.floor(t * 24) / 24, flip ? 8 - dir : dir, dark, still, rag);
     if (flip) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) out[y * N + x] = main[y * N + N - 1 - x]; else out.set(main); return im;
   }
+  // MOZOW's own friends are the two mascots from the title, square for square. Their squares are half as big as a DIITO's, so they lie on a finer sheet
+  const F = N * 2, MINI = { 'DIITO O': DIITOS.O, 'DIITO II': DIITOS.II }, cut = new Map();
+  function mini(look, a = 'idle', t = 1, dark, still) {
+    const kind = MINI[look.pal]; if (!kind) return null; const go = a === 'walk', q = t % 9, see = still === 'shut' || /sleep|bed/.test(a) || (!still && t % 4.3 < .13) ? 'z' : still ? '' : go ? '' : q < 2.4 ? '>' : q < 4 ? '<' : '', line = kind === DIITOS.O ? (dark ? '#fff' : '') : dark ? '' : '#000', k = look.pal + line + see;
+    let m = cut.get(k); if (!m) { const c = DIITOS.mascot(kind, line, see); m = { w: c.width, h: c.height, px: new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer) }; cut.set(k, m); }
+    const out = new Uint32Array(F * F), y = F - 5 - m.h - Math.round(go ? abs(S(t * 9)) * 3 : max(0, S(t * 1.5) - .7) * 20); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) out[(y + j) * F + i + 1] = m.px[j * m.w + i]; return out;
+  }
+  // a DIITO with its friend beside it. The picture is twice as fine when the friend is one of the two mascots
+  function full(look, anim, t, dir = 0, dark, still, rag) {
+    const im = data(look, anim, t, dir, dark, still, rag), m = mini(look, anim, t, dark, still); if (!m) return im;
+    const big = new ImageData(F, F), o = new Uint32Array(big.data.buffer), s = new Uint32Array(im.data.buffer); for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) o[y * F + x] = s[(y >> 1) * N + (x >> 1)] || m[y * F + (dir > 4 ? F - 1 - x : x)]; return big;
+  }
+  const show = (cv, ...a) => { const im = full(...a); if (cv.width !== im.width) cv.width = cv.height = im.width; cv.getContext('2d').putImageData(im, 0, 0); };
   // the same on a canvas of its own. Some phones draw late, so a canvas that is used again too soon would show the wrong DIITO
   function draw(...a) { const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').putImageData(data(...a), 0, 0); return c; }
   // one choice in the wardrobe, as a picture of this DIITO wearing it. head: only the head, close up
   const seen = new Map(); function thumb(look, head, dark) { const k = JSON.stringify([look, head, dark]); if (seen.has(k)) return seen.get(k); if (seen.size > 160) seen.clear(); const c = document.createElement('canvas'), n = head ? 30 : 44; c.width = c.height = n; c.getContext('2d').drawImage(draw(look, 'idle', 1.6, 0, dark, 'on'), head ? -9 : -2, head ? -5 : -4); const u = c.toDataURL(); seen.set(k, u); return u; }
   // a friend on its own, for its button
-  const buddy = (name, c, dark) => { const k = 'pal' + name + c + dark; if (seen.has(k)) return seen.get(k); lay.fill(0); ox = 0; friend(name, 1.2, tone(c), false); const o = new Uint32Array(N * N); let l = N, r = 0, u = N, d = 0; const line = dark ? WHITE : LINE; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; o[i] = lay[i] || ((x && lay[i - 1]) || (x < N - 1 && lay[i + 1]) || (y && lay[i - N]) || (y < N - 1 && lay[i + N]) ? line : 0); if (o[i]) { l = min(l, x); r = max(r, x); u = min(u, y); d = max(d, y); } }
+  const buddy = (name, c, dark) => { const k = 'pal' + name + c + dark; if (seen.has(k)) return seen.get(k);
+    if (MINI[name]) { const c = document.createElement('canvas'), O = name === 'DIITO O', p = DIITOS.mascot(MINI[name], O ? (dark ? '#fff' : '') : dark ? '' : '#000'); c.width = c.height = 48; c.getContext('2d').drawImage(p, 14, Math.round((48 - p.height) / 2)); const q = c.toDataURL(); seen.set(k, q); return q; }
+    lay.fill(0); ox = 0; friend(name, 1.2, tone(c), false); const o = new Uint32Array(N * N); let l = N, r = 0, u = N, d = 0; const line = dark ? WHITE : LINE; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; o[i] = lay[i] || ((x && lay[i - 1]) || (x < N - 1 && lay[i + 1]) || (y && lay[i - N]) || (y < N - 1 && lay[i + N]) ? line : 0); if (o[i]) { l = min(l, x); r = max(r, x); u = min(u, y); d = max(d, y); } }
     const a = document.createElement('canvas'), b = document.createElement('canvas'), n = 24; a.width = a.height = N; b.width = b.height = n; a.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(o.buffer), N, N), 0, 0); b.getContext('2d').drawImage(a, Math.round((n - (r - l + 1)) / 2) - l, Math.round((n - (d - u + 1)) / 2) - u); const q = b.toDataURL(); seen.set(k, q); return q; };
   // one snack, as a picture for a button, whole or after some bites
   const bits = {}; const snack = (k, n = 0) => bits[k + n] ??= (() => { const r = FOOD[k][Math.min(n, FOOD[k].length - 1)], c = document.createElement('canvas'), x = c.getContext('2d'), im = x.createImageData(9, 9), o = new Uint32Array(im.data.buffer), a = 1, on = (i, j) => r[j - a] && r[j - a][i - a - 1] && r[j - a][i - a - 1] !== '.'; c.width = c.height = 9; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) if (on(i, j)) o[j * 9 + i] = SNACK[r[j - a][i - a - 1]]; else if (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1)) o[j * 9 + i] = LINE; x.putImageData(im, 0, 0); return c.toDataURL(); })();
@@ -326,5 +339,5 @@ const Sprite = (() => {
     const k = JSON.stringify(look); if (shots[k]) return shots[k]; const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, 200, 200);
     x.drawImage(draw({ ...look, pal: 'None' }, 'idle', 1.6), 9, 9, 30, 30, 0, 0, 200, 200); return shots[k] = c.toDataURL();
   }
-  return { PARTS, LOCKS, PLAIN, FOODS: Object.keys(FOOD), data, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
+  return { PARTS, LOCKS, PLAIN, FOODS: Object.keys(FOOD), data, mini, full, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
 })();

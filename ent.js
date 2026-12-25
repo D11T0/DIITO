@@ -82,13 +82,13 @@ const Ent = (() => {
 
   /* ---------- the picture ---------- */
   const TILT = .72, shotsOf = new Map(); // drawings of a DIITO are kept, eight to a second, so a crowd stays quick
-  const BIG = 5, TALL = 1.36, keys2 = new WeakMap(), sig = l => { let k = keys2.get(l); if (!k) keys2.set(l, k = JSON.stringify(l)); return k; }; // drawn five times as big and then shrunk to fit, so a DIITO that leans or moves by less than a square stays steady
+  const TALL = 1.36, keys2 = new WeakMap(), sig = l => { let k = keys2.get(l); if (!k) keys2.set(l, k = JSON.stringify(l)); return k; }; // drawn five times as big and then shrunk to fit, so a DIITO that leans or moves by less than a square stays steady
   const LOOP = { idle: [2 * PI / 2.3, 8], low: [2 * PI / 2.3, 8], glad: [2 * PI / 1.7, 16], dream: [2 * PI / 2.3, 8], walk: [2 * PI / 9, 8], wave: [2 * PI / 9, 8], claws: [2 * PI / 8, 8], danceA: [2 * PI / 6.5, 12], jump: [PI / 5, 8] }; // how long each move takes to come back around, and in how many drawings
   const dye = (a, c, k) => { const v = /^#/.test(c) ? parseInt(c.slice(1), 16) : 0x9a9aa6, R = v >> 16, G = v >> 8 & 255, B = v & 255; for (let i = 0; i < a.length; i++) if (a[i] >>> 24) { const q = a[i]; a[i] = (0xff000000 | mix(q >> 16 & 255, B, k) << 16 | mix(q >> 8 & 255, G, k) << 8 | mix(q & 255, R, k)) >>> 0; } };
   function body(d, look, anim, dir, t, tint) {
     const l = LOOP[anim], n = l && (list.size > 24 ? l[1] / 2 : l[1]), f = l ? floor(((t / l[0]) % 1 + 1) % 1 * n) : floor(t * 10) % 600, at = l ? f / n * l[0] + (anim === 'glad' ? 2 * l[0] : 0) : f / 10, lid = (performance.now() / 1000 + d.tick) % 4.3 < .14 ? 'shut' : 'on', k = anim + dir + '|' + f + '|' + lid + '|' + sig(look) + (tint ? '|' + tint : ''); let c = shotsOf.get(k);
     if (!c) { // every drawing gets a canvas of its own that is never drawn on again
-      const src = new Uint32Array(Sprite.data(look, anim, at, dir, false, lid).data.buffer), M = N * BIG, im = new ImageData(M, M), out = new Uint32Array(im.data.buffer); if (tint) dye(src, ...tint); for (let y = 0; y < M; y++) for (let q = 0; q < M; q++) out[y * M + q] = src[floor(y / BIG) * N + floor(q / BIG)];
+      const one = Sprite.full(look, anim, at, dir, false, lid), src = new Uint32Array(one.data.buffer), n1 = one.width, BIG = n1 > N ? 3 : 5, M = n1 * BIG, im = new ImageData(M, M), out = new Uint32Array(im.data.buffer); if (tint) dye(src, ...tint); for (let y = 0; y < M; y++) for (let q = 0; q < M; q++) out[y * M + q] = src[floor(y / BIG) * n1 + floor(q / BIG)];
       c = document.createElement('canvas'); c.width = c.height = M; c.getContext('2d').putImageData(im, 0, 0); shotsOf.set(k, c); if (shotsOf.size > 170) shotsOf.delete(shotsOf.keys().next().value);
     } else { shotsOf.delete(k); shotsOf.set(k, c); } return c; }
   let axes; const see = p => { const [r, U, D] = axes; return [dot(p, r), dot(p, U), dot(p, D)]; };
