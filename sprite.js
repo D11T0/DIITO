@@ -215,7 +215,6 @@ const Sprite = (() => {
     if (still) { P.see = 0; if (P.eyes === 'open' || (P.eyes === 'shut' && !/sleep|bed|drink/.test(a))) P.eyes = still === 'shut' ? 'shut' : 'open'; if (a === 'idle' && !rag) P.sway = S(t * 2.3) * .8; }
     const sit = P.sit ? 3 : 0, X = 24 + P.x, F = 45 + P.y, B = F - 14 + sit, HX = X + P.lean, HY = B - 6 + P.hy;
     const sk = tone(L.skin), hr = tone(L.hairC), tp = tone(L.topC), lg = tone(L.legsC), cp = tone(L.capeC), side = d === 2, away = d > 2, f = d === 1 || side, cami = L.top === 'Cami', mark = lum(nums(L.topC)) < 140 ? WHITE : LINE, sleeve = cami ? sk : tp; main.fill(0);
-    if (L.pal !== 'None' && !MINI[L.pal]) layer(() => { ox = L.pal === 'Frog' ? 1 : L.pal === 'Fish' ? 0 : 2; friend(L.pal, t, tone(L.palC), a === 'walk'); ox = 0; });
     const cape = () => layer(() => {
       if (L.cape === 'Wings') { const k = S(t * 3.2) * .16; for (const s of side ? [-1] : [-1, 1]) for (let i = 3; i >= 0; i--) limb(X + s * 2, B + 3, s * (2.1 - i * .34 + k * (1 - i * .15)), 15 - i * 2.4, 3.8, i % 2 ? [cp[1], cp[1], cp[1], cp[1]] : cp, 2); return; }
       const w = S(t * 3.4) * (P.y < -1 ? 2 : 1), sides = side ? [-1] : [-1, 1];
@@ -310,17 +309,33 @@ const Sprite = (() => {
     const flip = dir > 4, im = new ImageData(N, N), out = new Uint32Array(im.data.buffer); render(look, anim, still ? t : Math.floor(t * 24) / 24, flip ? 8 - dir : dir, dark, still, rag);
     if (flip) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) out[y * N + x] = main[y * N + N - 1 - x]; else out.set(main); return im;
   }
-  // MOZOW's own friends are the two mascots from the title, square for square. Their squares are half as big as a DIITO's, so they lie on a finer sheet
-  const F = N * 2, MINI = { 'DIITO O': DIITOS.O, 'DIITO II': DIITOS.II }, cut = new Map();
-  function mini(look, a = 'idle', t = 1, dark, still) {
-    const kind = MINI[look.pal]; if (!kind) return null; const go = a === 'walk', q = t % 9, see = still === 'shut' || /sleep|bed/.test(a) || (!still && t % 4.3 < .13) ? 'z' : still ? '' : go ? '' : q < 2.4 ? '>' : q < 4 ? '<' : '', line = kind === DIITOS.O ? (dark ? '#fff' : '') : dark ? '' : '#000', k = look.pal + line + see;
+  /* A friend lies on a sheet three times as fine as a DIITO, so it can be small and still have all of its squares. The animals use two of the fine squares for
+     one of theirs. MOZOW's own friends are the two mascots from the title, square for square. They float, and now and then a rainbow glitches out from behind them.
+     burst: which drawing of the glitch to show, 0 for none, for whoever keeps the drawings. Without it, the clock decides */
+  const FINE = 3, F = N * FINE, MINI = { 'DIITO O': DIITOS.O, 'DIITO II': DIITOS.II }, cut = new Map(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const glitch = pal => { if (!MINI[pal] || calm) return 0; const q = (performance.now() / 1000 + (pal === 'DIITO O' ? 0 : 3.1)) % 6.2; return q > 1.1 && q < 2.2 || q > 2.7 && q < 3 ? 1 + Math.floor(q * 9) : 0; };
+  const RAIN = [...Array(12)].map((_, i) => { const f = n => { const k = (n + i) % 12; return Math.round(255 * (1 - max(0, min(1, min(k - 3, 9 - k))))); }; return pack([f(0), f(8), f(4)]); });
+  const outlined = dark => { const o = new Uint32Array(N * N), line = dark ? WHITE : LINE; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; o[i] = lay[i] || ((x && lay[i - 1]) || (x < N - 1 && lay[i + 1]) || (y && lay[i - N]) || (y < N - 1 && lay[i + N]) ? line : 0); } return o; };
+  function mini(look, a = 'idle', t = 1, dark, still, burst) {
+    const name = look.pal, kind = MINI[name], go = a === 'walk'; if (!name || name === 'None') return null; const out = new Uint32Array(F * F), put = (x, y, c) => { if (x >= 0 && y >= 0 && x < F && y < F) out[y * F + x] = c; };
+    if (!kind) {
+      lay.fill(0); ox = 0; friend(name, t, tone(look.palC), go); const s = outlined(dark), high = name === 'Bee' || name === 'Butterfly', X = high ? 33 : 15, Y = high ? 12 : F - 3 * FINE - 90;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = s[y * N + x]; if (c) for (const i of [0, 1]) for (const j of [0, 1]) put(X + x * 2 + i, Y + y * 2 + j, c); } return out;
+    }
+    const kept = burst !== undefined, now = kept ? t : performance.now() / 1000 + (kind === DIITOS.O ? 0 : 1.7), q = now % 9, see = still === 'shut' && kept || /sleep|bed/.test(a) || (!kept && now % 4.3 < .13) ? 'z' : kept || go ? '' : q < 2.4 ? '>' : q < 4 ? '<' : '', line = kind === DIITOS.O ? (dark ? '#fff' : '') : dark ? '' : '#000', k = name + line + see;
     let m = cut.get(k); if (!m) { const c = DIITOS.mascot(kind, line, see); m = { w: c.width, h: c.height, px: new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer) }; cut.set(k, m); }
-    const out = new Uint32Array(F * F), y = F - 5 - m.h - Math.round(go ? abs(S(t * 9)) * 3 : max(0, S(t * 1.5) - .7) * 20); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) out[(y + j) * F + i + 1] = m.px[j * m.w + i]; return out;
+    const x0 = 17, y0 = F - 26 - m.h - Math.round(calm ? 0 : S(now * 2.3) * 5), g = burst ?? glitch(name);
+    if (g) { // strips of its own shape, pushed out to both sides
+      const rnd = n => { const v = S(n * 127.1 + g * 311.7) * 43758.5; return v - Math.floor(v); };
+      for (let j = 0; j < m.h; j++) { const b = Math.floor((j + g % 3) / 3), w = Math.round(1 + rnd(b) * 5), c = RAIN[(b + g * 2) % 12], c2 = RAIN[(b + g * 2 + 6) % 12]; if (rnd(b + 40) < .2) continue; for (let i = 0; i < m.w; i++) if (m.px[j * m.w + i]) { put(x0 + i - w, y0 + j, c); put(x0 + i + w, y0 + j, c2); } }
+      for (let n = 0; n < 5; n++) { const x = x0 - 5 + Math.floor(rnd(n + 70) * (m.w + 10)), y = y0 - 5 + Math.floor(rnd(n + 80) * (m.h + 10)), l = 2 + Math.floor(rnd(n + 90) * 5); for (let i = 0; i < l; i++) for (const e of [0, 1]) put(x + i, y + e, RAIN[(n * 3 + g) % 12]); }
+    }
+    for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const c = m.px[j * m.w + i]; if (c) put(x0 + i, y0 + j, c); } return out;
   }
-  // a DIITO with its friend beside it. The picture is twice as fine when the friend is one of the two mascots
-  function full(look, anim, t, dir = 0, dark, still, rag) {
-    const im = data(look, anim, t, dir, dark, still, rag), m = mini(look, anim, t, dark, still); if (!m) return im;
-    const big = new ImageData(F, F), o = new Uint32Array(big.data.buffer), s = new Uint32Array(im.data.buffer); for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) o[y * F + x] = s[(y >> 1) * N + (x >> 1)] || m[y * F + (dir > 4 ? F - 1 - x : x)]; return big;
+  // a DIITO with its friend beside it. The picture is finer when there is a friend
+  function full(look, anim, t, dir = 0, dark, still, rag, burst) {
+    const im = data(look, anim, t, dir, dark, still, rag), m = mini(look, anim, t, dark, still, burst); if (!m) return im;
+    const big = new ImageData(F, F), o = new Uint32Array(big.data.buffer), s = new Uint32Array(im.data.buffer); for (let y = 0; y < F; y++) { const v = Math.floor(y / FINE) * N; for (let x = 0; x < F; x++) o[y * F + x] = s[v + Math.floor(x / FINE)] || m[y * F + (dir > 4 ? F - 1 - x : x)]; } return big;
   }
   const show = (cv, ...a) => { const im = full(...a); if (cv.width !== im.width) cv.width = cv.height = im.width; cv.getContext('2d').putImageData(im, 0, 0); };
   // the same on a canvas of its own. Some phones draw late, so a canvas that is used again too soon would show the wrong DIITO
@@ -339,5 +354,5 @@ const Sprite = (() => {
     const k = JSON.stringify(look); if (shots[k]) return shots[k]; const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, 200, 200);
     x.drawImage(draw({ ...look, pal: 'None' }, 'idle', 1.6), 9, 9, 30, 30, 0, 0, 200, 200); return shots[k] = c.toDataURL();
   }
-  return { PARTS, LOCKS, PLAIN, FOODS: Object.keys(FOOD), data, mini, full, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
+  return { PARTS, LOCKS, PLAIN, FOODS: Object.keys(FOOD), data, mini, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
 })();

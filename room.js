@@ -106,12 +106,12 @@ const Room = (() => {
     for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) c.drawImage(flat, x, y); c.drawImage(gl.domElement, 0, 0); swap(cv, c, small);
     for (const p of o.folk) { const [X, Y] = screen(cv, p); if (p.lie) for (let i = 0; i < 2; i++) { const u = (o.t * .35 + i / 2) % 1; c.fillStyle = '#000'; ['####', '..#.', '.#..', '####'].forEach((r, j) => [...r].forEach((q, k) => { if (q === '#') c.fillRect(Math.round(X - 8 + u * 8 + i * 2) + k, Math.round(Y - 14 - u * 20) + j, 1, 1); })); } if (p.mark) { c.fillStyle = '#000'; const y = Math.round(Y - 38 - (p.scale || 1) * 2 + Math.abs(Math.sin(o.t * 3)) * 2); for (let j = 0; j < 4; j++) c.fillRect(Math.round(X) - 3 + j, y + j, 7 - j * 2, 1); } }
   }
-  /* The two mascots have squares half as big as the ones a room is drawn with. So a room is drawn with a stand-in, whose colors say which square of the
-     mascot belongs there. Whatever is still in sight of it is then painted over, and the mascot itself goes on a finer sheet on top */
-  const M = Sprite.N, code = q => q * 5 + 4;
+  /* Friends have finer squares than the ones a room is drawn with. So a room is drawn with a stand-in, whose colors say which square of the
+     friend belongs there. Whatever is still in sight of it is then painted over, and the friend itself goes on a finer sheet on top */
+  const M = Sprite.N, Q = Sprite.FINE, hues = new Map(), css = v => { let c = hues.get(v); if (!c) hues.set(v, c = '#' + [v & 255, v >> 8 & 255, v >> 16 & 255].map(n => n.toString(16).padStart(2, '0')).join('')); return c; }, code = q => q * 5 + 4;
   function tag(im, p, i) {
-    const f = Sprite.mini(p.look, p.anim, p.t, false); if (!f) return null; const o = new Uint32Array(im.data.buffer), W = M * 2, m = (p.dir || 0) > 4 ? f.map((_, k) => f[k - k % W + W - 1 - k % W]) : f;
-    for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const k = y * M + x, a = y * 2 * W + x * 2; if (!o[k] && (m[a] || m[a + 1] || m[a + W] || m[a + W + 1])) o[k] = (0xff000000 | code(i) << 16 | code(y) << 8 | code(x)) >>> 0; } return m;
+    const f = Sprite.mini(p.look, p.anim, p.t, false); if (!f) return null; const o = new Uint32Array(im.data.buffer), W = M * Q, m = (p.dir || 0) > 4 ? f.map((_, k) => f[k - k % W + W - 1 - k % W]) : f;
+    for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const k = y * M + x; if (o[k]) continue; let on = 0; for (let j = 0; j < Q; j++) for (let e = 0; e < Q; e++) on ||= m[(y * Q + j) * W + x * Q + e]; if (on) o[k] = (0xff000000 | code(i) << 16 | code(y) << 8 | code(x)) >>> 0; } return m;
   }
   function found(a, p, i, w, h) {
     v.copy(a.m.position).project(cam); const X = (v.x + 1) / 2 * w, Y = (1 - v.y) / 2 * h, k = p.scale || 1, R = Math.ceil(M * .72 * k), l = Math.max(0, Math.floor(X - R)), u = Math.max(0, Math.floor(Y - R)), W = Math.min(w, Math.ceil(X + R)) - l, H1 = Math.min(h, Math.ceil(Y + R)) - u; if (W < 1 || H1 < 1) return null;
@@ -124,12 +124,12 @@ const Room = (() => {
   }
   function swap(cv, c, L) {
     let e = cv.nextElementSibling; if (!e || !e.matches('[data-fine]')) { if (!L.some(Boolean)) return; e = document.createElement('canvas'); e.dataset.fine = ''; e.setAttribute('aria-hidden', 'true'); cv.after(e); }
-    if (e.width !== cv.width * 2 || e.height !== cv.height * 2) { e.width = cv.width * 2; e.height = cv.height * 2; } const x2 = e.getContext('2d'); x2.clearRect(0, 0, e.width, e.height);
+    if (e.width !== cv.width * Q || e.height !== cv.height * Q) { e.width = cv.width * Q; e.height = cv.height * Q; } const x2 = e.getContext('2d'); x2.clearRect(0, 0, e.width, e.height);
     for (const g of L) {
-      if (!g || !g.hit.size) continue; const { l, u, W, H1, hit, c: co, s, k, m } = g, im = c.getImageData(l, u, W, H1), o = new Uint32Array(im.data.buffer), F2 = M * 2, was = o.slice();
+      if (!g || !g.hit.size) continue; const { l, u, W, H1, hit, c: co, s, k, m } = g, im = c.getImageData(l, u, W, H1), o = new Uint32Array(im.data.buffer), F2 = M * Q, was = o.slice();
       for (const [q, [tx, ty]] of hit) {
         const x = q % W, y = q / W | 0; let to = 0; for (let d = 1; d < 40 && !to; d++) for (const [a, b] of [[-d, 0], [d, 0], [0, -d], [0, d]]) { const i = x + a, j = y + b; if (i >= 0 && j >= 0 && i < W && j < H1 && !hit.has(j * W + i) && was[j * W + i]) { to = was[j * W + i]; break; } } o[q] = to;
-        for (const a of [-.5, .5]) for (const b of [-.5, .5]) { const i = Math.floor(2 * tx + 1 + (a * co - b * s) / k), j = Math.floor(2 * ty + 1 + (a * s + b * co) / k), v1 = m[j * F2 + i]; if (v1) { x2.fillStyle = '#' + [v1 & 255, v1 >> 8 & 255, v1 >> 16 & 255].map(n => n.toString(16).padStart(2, '0')).join(''); x2.fillRect((l + x) * 2 + (a > 0), (u + y) * 2 + (b > 0), 1, 1); } }
+        for (let a = 0; a < Q; a++) for (let b = 0; b < Q; b++) { const da = a - (Q - 1) / 2, db = b - (Q - 1) / 2, i = Math.floor(Q * tx + Q / 2 + (da * co - db * s) / k), j = Math.floor(Q * ty + Q / 2 + (da * s + db * co) / k), v1 = m[j * F2 + i]; if (v1) { x2.fillStyle = css(v1); x2.fillRect((l + x) * Q + a, (u + y) * Q + b, 1, 1); } }
       }
       c.putImageData(im, l, u);
     }
