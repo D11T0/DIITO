@@ -1,5 +1,8 @@
 // Fresh files first, the saved copy when offline. Accounts and posts are never cached here.
-const C = 'diito-3';
+const C = 'diito-4';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => { if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return; const u = new URL(e.request.url), code = e.request.mode === 'navigate' || /\.(js|css)$/.test(u.pathname); u.search = ''; e.respondWith(fetch(e.request, code ? { cache: 'no-cache' } : {}).then(r => { if (r.ok) { const c = r.clone(); caches.open(C).then(x => x.put(u.href, c)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }))); });
+// a notification always shows something, because phones take the permission away otherwise. Tapping it opens the card or the room
+self.addEventListener('push', e => { let d = {}; try { d = e.data.json(); } catch (x) {} e.waitUntil(Promise.all([self.registration.showNotification(d.title || 'DIITO', { body: d.body || 'SOMETHING HAPPENED. GO LOOK.', tag: d.tag || 'diito', renotify: true, icon: 'icon-192.png', data: { url: /^#(dm-[a-z0-9]{4,40}|care)$/.test(d.url) ? d.url : '' } }), navigator.setAppBadge ? navigator.setAppBadge().catch(() => {}) : 0])); });
+self.addEventListener('notificationclick', e => { e.notification.close(); const to = (e.notification.data || {}).url || ''; e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async L => { const w = L.find(c => c.focused) || L[0]; if (!w) return clients.openWindow('./' + to); w.postMessage({ open: to }); return w.focus(); })); });

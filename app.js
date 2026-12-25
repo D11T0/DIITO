@@ -191,9 +191,10 @@ function turn(e, fn) { // a circle of the new color opens from where you tapped
 
 function chips() { const f = $('#chips'), o = view === 'art' && person(shelf.by); f.innerHTML = o ? `<button data-back aria-label="Back to the profile">${I.back} ${esc(full(o))}</button>` : ''; const r = o || !isFeed(view) ? '' : view, t = $('#rail'); t.hidden = !r; const x = t.dataset.of === r ? t.scrollLeft : 0; t.dataset.of = r; t.innerHTML = r && tabsOf(r.toUpperCase()); t.scrollLeft = x; }
 const kindsIn = k => [...new Set(all().flatMap(tagsOf).filter(t => t[0] === k).map(t => t[1]))];
-const tabsOf = k => { const has = kindsIn(k), L = FORMS[k].filter(f => f !== 'Other' || has.includes(f)); return ['All', ...L.filter(f => has.includes(f)), ...L.filter(f => !has.includes(f))].map(f => `<button data-form="${esc(f)}" aria-pressed="${f === form}">${esc(f)}</button>`).join(''); }; // the ones with posts come first
+const tabsOf = k => { const has = kindsIn(k); return !has.length ? '' : ['All', ...FORMS[k].filter(f => has.includes(f))].map(f => `<button data-form="${esc(f)}" aria-pressed="${f === form}">${esc(f)}</button>`).join(''); }; // only the kinds somebody has made so far, and no row at all on an empty page
 // what you like, save and follow moves similar art up; your own new posts come first
 function ranked(kind) {
+  if (kind && form !== 'All' && !kindsIn(kind).includes(form)) form = 'All'; // the last post of that kind is gone
   const a = acc(), now = Date.now();
   const sc = p => (a.taste[p.form] || 0) * 2 + (a.follows[p.by] ? 3 : 0) + (p.at ? Math.max(0, 40 - (now - p.at) / 36e5) : 0) - (a.likes[p.id] ? 4 : 0);
   return all().filter(p => !kind || isOn(p, kind, form)).map((p, i) => [sc(p) - i * .4, p]).sort((x, y) => y[0] - x[0]).map(x => x[1]);
@@ -552,7 +553,7 @@ function find() {
   const run = () => { const q = $('#q').value.trim().toLowerCase(), t = q.replace(/^#/, ''); $('#htags').innerHTML = busyTags().filter(h => !t || h.includes(t)).slice(0, 10).map(hashy).join(''); const L = everyone().filter(p => !q || [full(p), Magic.of(p).title, Magic.of(p).color, Magic.of(p).magic, ...p.forms].join(' ').toLowerCase().includes(q)); $('#hits').innerHTML = L.map(p => `<button class="who" data-who="${esc(p.id)}"><img ${worn(p)} alt=""><span>${esc(full(p))}</span></button>`).join('') || '<p class="note">No one yet</p>'; };
   $('#q').oninput = run; run();
 }
-function settings() { open('More', `<div class="stack"><button class="btn" data-act="shade">Turn ${black() ? 'white' : 'black'}</button><button class="btn line" data-act="signup">New identity</button>${cloud && boss && Object.values(touched).some(t => t.gone) ? '<button class="btn line" data-act="unsample">Bring back samples</button>' : ''}<button class="btn line" data-act="raw">${raw ? 'Cover' : 'Show'} swearing</button>${cloud ? '<button class="btn line" data-act="invitefriend">Invite a friend</button><button class="btn line" data-act="install">Add to home screen</button><button class="btn line" data-act="code">Recovery code</button><button class="btn line" data-act="signout">Sign out</button><a class="btn line" href="privacy.html" target="_blank" rel="noopener">Privacy</a><button class="btn line" data-act="leave">Delete my account</button>' : ''}<claude-share></claude-share></div>`); }
+function settings() { open('More', `<div class="stack"><button class="btn" data-act="shade">Turn ${black() ? 'white' : 'black'}</button><button class="btn line" data-act="signup">New identity</button>${cloud && cloud.user && cloud.push.live ? `<button class="btn line" data-act="push">Turn notifications ${cloud.push.on ? 'off' : 'on'}</button>` : ''}${cloud && boss && Object.values(touched).some(t => t.gone) ? '<button class="btn line" data-act="unsample">Bring back samples</button>' : ''}<button class="btn line" data-act="raw">${raw ? 'Cover' : 'Show'} swearing</button>${cloud ? '<button class="btn line" data-act="invitefriend">Invite a friend</button><button class="btn line" data-act="install">Add to home screen</button><button class="btn line" data-act="code">Recovery code</button><button class="btn line" data-act="signout">Sign out</button><a class="btn line" href="privacy.html" target="_blank" rel="noopener">Privacy</a><button class="btn line" data-act="leave">Delete my account</button>' : ''}<claude-share></claude-share></div>`); }
 
 const MOST = 4; // identities to a person
 function magicSheet(id) { const a = person(id), m = a && Magic.of(a); if (!m) return; open(esc(m.title), `<div class="spell"><i style="background:${Magic.fill(m)}"></i><b class="wide">${m.num}</b></div><dl class="lore">${[['Color', m.color], ['Magic', m.magic], ['Animal', m.animal], ['Stone', m.stone], ['Flower', m.flower]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p>In ENTROPIIA: ${esc(m.says.charAt(0).toLowerCase() + m.says.slice(1))}.</p><button class="btn" data-go="ent" style="margin-top:14px">Go to ENTROPIIA</button>`); }
@@ -569,10 +570,11 @@ function photoUI() {
 }
 function profile(a) {
   if (cloud && !cloud.user) return join(); const isNew = !a; photo = null; if (isNew && S.accounts.length >= MOST) return toast('Four identities is the most for now.'); const first = S.accounts[0]; a = a || { name: first ? first.name : '', tag: '', num: null, bio: '', forms: [] };
-  open(isNew ? (first ? 'New identity' : 'Your hero') : 'Edit', `<form data-form-profile="${isNew ? '' : esc(a.id)}" novalidate>
+  const named = isNew && first ? `<div class="f"><span>Your superhero name</span><strong class="wide hero">${esc(a.name)}</strong><input type="hidden" id="pname" value="${esc(a.name)}"><small>All your identities share it. The Roman numeral tells them apart.</small></div>`
+    : `<label class="f"><span>Your superhero name</span><input id="pname" value="${esc(a.name)}" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false"><small>${S.accounts.length > 1 ? 'Changing it changes the name of all your identities.' : 'Letters only. Every identity you make shares it.'}</small></label>`;
+  open(isNew ? (first ? 'New identity' : 'Create your hero') : 'Edit', `<form data-form-profile="${isNew ? '' : esc(a.id)}" novalidate>${named}
   <div class="f"><span>Your picture</span><label class="pick" id="facepick"><span>${a.face ? `<img ${worn(a)} alt="Your picture">` : 'Choose a picture'}</span><input type="file" id="pface" accept="image/png,image/jpeg,image/webp" aria-label="Choose a picture"></label><div id="facebox"></div>${cloud ? '<small>Everyone can see it.</small>' : ''}</div>
-  <label class="f"><span>Name</span><input id="pname" value="${esc(a.name)}" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false"><small>Letters only</small></label>
-  <div class="f"><span>Your magic</span><input type="hidden" id="pnum" value="${Magic.ok(a.num) ? a.num : ''}"><div class="mine" id="spell" aria-live="polite">${spellLine(Magic.ok(a.num) && Magic.ALL[a.num])}</div>${Magic.chart(a.num, S.accounts.filter(q => q.id !== a.id && Magic.ok(q.num)).map(q => q.num))}</div>
+    <div class="f"><span>Your magic</span><input type="hidden" id="pnum" value="${Magic.ok(a.num) ? a.num : ''}"><div class="mine" id="spell" aria-live="polite">${spellLine(Magic.ok(a.num) && Magic.ALL[a.num])}</div>${Magic.chart(a.num, S.accounts.filter(q => q.id !== a.id && Magic.ok(q.num)).map(q => q.num))}</div>
   ${cloud || S.phone ? '' : `<label class="f"><span>Phone</span><input id="pphone" type="tel" autocomplete="tel" placeholder="With country code"><small>Only you can see it.</small></label>`}
   <label class="f"><span>About</span><textarea id="pbio" maxlength="120" rows="2">${esc(a.bio)}</textarea></label>
   <fieldset><legend>Makes</legend><div class="opts many">${[...new Set(KINDS.flatMap(k => FORMS[k]))].filter(f => f !== 'Other').map(f => `<button type="button" data-pf="${f}" aria-pressed="${a.forms.includes(f)}">${f}</button>`).join('')}</div></fieldset>
@@ -595,7 +597,8 @@ async function saveProfile(id) {
   const mineToo = p => S.accounts.some(a => a.id === p.id);
   if (/^D[I1L]{2}T[O0]$/.test(name.replace(/[^A-Z0-9]/gi, '').toUpperCase())) return err('That name is kept for the app. Pick another.');
   if (real().some(p => p.name === name && !mineToo(p))) return err(`${name} is somebody else's hero name. Pick another.`);
-  if (S.accounts.some(p => p.id !== id && p.name === name && p.num === num)) return err('You already have that identity. Choose another magic.');
+  if (S.accounts.some(p => p.id !== id && p.num === num)) return err('You already have that identity. Choose another magic.');
+  const unite = L => { if (old && old.name !== name) L.forEach(q => { q.name = name; }); }; // one person, one name
   if (pi && (n < 8 || n > 15)) return err('Enter a full phone number with its country code.');
   const b = $('form > .btn', sheet); b.disabled = true; b.textContent = 'Saving'; err(''); let face = old && old.face;
   try {
@@ -603,10 +606,10 @@ async function saveProfile(id) {
   } catch (e) { b.disabled = false; b.textContent = 'Try again'; return err(e.message === 'closed' ? 'Uploads are open only to the designer in this version.' : 'The picture did not upload. Try again.'); }
   const nid = id || 'u' + uid(), F = { name, num, tag, hex, face, bio: $('#pbio').value.trim(), forms: $$('[data-pf][aria-pressed=true]', sheet).map(x => x.dataset.pf) };
   if (cloud) { // the server has the last word on names, so ask it before showing the hero
-    const next = clone(S), h = next.accounts.find(q => q.id === nid); if (h) Object.assign(h, F); else next.accounts.push(acct(nid, name, hex, firstLook(hex), F)); next.active = nid;
+    const next = clone(S), h = next.accounts.find(q => q.id === nid); if (h) Object.assign(h, F); else next.accounts.push(acct(nid, name, hex, firstLook(hex), F)); unite(next.accounts); next.active = nid;
     try { await db.doc('people/' + me).set(next); } catch (e) { b.disabled = false; b.textContent = 'Try again'; return err(/too_many/.test(e.message) ? 'Four identities is the most for now.' : /taken/.test(e.message) ? `${name} is somebody else's hero name. Pick another.` : /reserved/.test(e.message) ? 'That name is kept for the designer.' : rude(e) ? 'That name or bio has words DIITO does not allow. Try something else.' : 'That did not save. Try again.'); } S = next;
   } else { if (pi) { phones = { me: ph }; if (db) db.doc('data/users/' + me + '/phones').set(clone(phones)).catch(() => toast('Your phone number did not save.')); }
-    mutate(s => { if (pi) s.phone = 1; const a = s.accounts.find(q => q.id === nid); if (a) Object.assign(a, F); else s.accounts.push(acct(nid, name, hex, firstLook(hex), F)); s.active = nid; }); }
+    mutate(s => { if (pi) s.phone = 1; const a = s.accounts.find(q => q.id === nid); if (a) Object.assign(a, F); else s.accounts.push(acct(nid, name, hex, firstLook(hex), F)); unite(s.accounts); s.active = nid; }); }
   photo = null; drafts = {}; sheet.close(); clearFeeds(); go('you'); if (cloud) badge(); if (!id) { homeTab = 'dress'; go('home'); toast((cloud && S.accounts.length === 1 ? 'DIITO sent you a message.' : 'This is your DIITO.')); } else toast('Saved.');
 }
 
@@ -702,6 +705,16 @@ function setFrat(id, br = '') { const a = S.active; mutate(s => { const h = s.ac
 let inviteId = '';
 function invited(first) { const m = /^#join-([a-z0-9]{2,30})$/.exec(location.hash); let kept = ''; try { kept = sessionStorage.getItem('invite') || ''; } catch (e) {} if (!m && !(first === true && kept)) return; inviteId = m ? m[1] : kept; try { sessionStorage.setItem('invite', inviteId); } catch (e) {} let n = 0; const t = setInterval(() => { if (fratOf(inviteId)) { clearInterval(t); go('frats', inviteId); toast('You have been invited.'); } else if (++n > 20) { clearInterval(t); toast('That invite link did not work.'); } }, 400); }
 addEventListener('hashchange', invited);
+/* notifications: ask from a tap only, and say what to do on an iPhone, where they work once DIITO is on the home screen */
+async function ring(b) {
+  const P = cloud.push, was = P.on; if (!P.can) { if (/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)) open('One step first', '<p>On an iPhone, notifications only work when DIITO is on your home screen.</p><p style="margin-top:10px">Open this page in Safari, tap Share, then Add to Home Screen. Open DIITO from there and turn them on.</p>'); else toast('This browser cannot show notifications.'); return; }
+  b.disabled = true; let r; try { r = was ? await P.stop() : await P.start(); } catch (e) { r = 'failed'; } b.disabled = false;
+  if (r === 'no') return open('Notifications are off', '<p>Your phone is blocking them. Open its settings, find DIITO, and allow notifications. Then try again.</p>'); if (r === 'later') return; if (r === 'failed') return toast('That did not work. Try again.');
+  sheet.close(); if (view === 'chat' && !pal) drawChat(); toast(was ? 'Notifications are off.' : 'Notifications are on.');
+}
+// a tapped notification lands on the chat or the cube it was about, once the people have loaded
+let landing = 0; function land(h) { const m = /^#(?:dm-([a-z0-9]{4,40})|(care))$/.exec(h || ''); if (!m || !cloud || !cloud.user) return; clearInterval(landing); let n = 0; const go1 = () => { if (!S.accounts.length || m[1] && !person(m[1])) { if (++n > 40) clearInterval(landing); return; } clearInterval(landing); if (Intro.finish) Intro.finish(); if (sheet.open) sheet.close(); history.replaceState(null, '', location.pathname + location.search); if (m[2]) { guest = null; homeTab = 'care'; go('home'); } else { pal = m[1]; go('chat'); } }; landing = setInterval(go1, 250); go1(); }
+addEventListener('hashchange', () => land(location.hash)); if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => land(e.data && e.data.open));
 function invite() { const u = (cloud ? location.origin + location.pathname : 'https://claude.ai/artifact/6hi3zkKsM4tdhHqVJDjHfz') + '#join-' + club; open('Invite a friend', `<p>Anyone who opens this link can join your frat.</p><input class="in" id="ilink" readonly value="${esc(u)}" aria-label="Invite link" style="margin:12px 0"><button class="btn" data-act="copy">Copy link</button>`); }
 
 /* ---------- suggestion board ---------- */
@@ -808,7 +821,8 @@ function clubTap(b, d, e) {
   if (d.auth) { join(d.auth); return 1; } if (d.act === 'leave') { open('Delete your account?', '<p>This removes your heroes, posts, pictures, videos, messages, comments, frats you started and ideas for good. It cannot be undone.</p><div class="stack" style="margin-top:14px"><button class="btn" data-act="leavenow">Delete everything</button><button class="btn line" data-close>Keep my account</button></div>'); return 1; } if (d.act === 'leavenow') { cloud.removeMe().then(() => location.reload(), () => toast('That did not work. Try again.')); return 1; }
   if (d.act === 'raw') { raw = !raw; try { localStorage.setItem('diito-raw', raw ? '1' : '0'); } catch (e) {} sheet.close(); clearFeeds(); refresh(); toast(raw ? 'Swearing is shown on this device.' : 'Swearing is covered.'); return 1; }
   if (d.act === 'invitefriend') { const u = location.origin + location.pathname; if (navigator.share) navigator.share({ title: 'DIITO', text: 'Join me on DIITO, a home for original art.', url: u }).catch(() => {}); else open('Invite a friend', `<input class="in" id="ilink" readonly value="${esc(u)}" aria-label="DIITO link" style="margin-bottom:12px"><button class="btn" data-act="copy">Copy link</button>`); return 1; }
-  if (d.act === 'signout') { cloud.logout(); location.reload(); return 1; }
+  if (d.act === 'signout') { cloud.push.stop().catch(() => {}).then(() => { cloud.logout(); location.reload(); }); return 1; }
+  if (d.act === 'push') { ring(b); return 1; } if (d.act === 'pushno') { cloud.push.quiet(); b.closest('.nudge').remove(); return 1; }
   if (d.act === 'install') { if (cloud.prompt) cloud.prompt.prompt(); else open('Put DIITO on your phone', '<p><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.</p><p style="margin-top:10px"><b>Android:</b> open it in Chrome, tap the three dots, then Add to Home screen.</p>'); return 1; }
 }
 function clubSubmit(d) {
@@ -894,7 +908,7 @@ function drawChat() {
   if (!pal || (!person(pal) && !hall)) {
     pal = null; cloud.room = ''; const newest = id => Math.max(0, ...inbox().filter(m => m.from === id || m.to === id).map(m => m.at)), seen = new Set(), last = id => Math.max(0, ...talkOf(id).map(m => m.at));
     const ids = [...new Set([...inbox().map(m => isMe(m.from) ? m.to : m.from), ...real().filter(p => !isMe(p.id) && pair(p.id)?.[1] === p.id).map(p => p.id)])].filter(id => person(id) && !isMe(id) && !obj(S.blocked)[id]).sort((a, b) => newest(b) - newest(a)).filter(id => { const n = person(id).name; return !seen.has(n) && seen.add(n); }); // one row for each person
-    V.chat.innerHTML = `<div class="top"><h1 class="wide">Messages</h1></div>${halls().map(mineF => `<button class="fcard pal" data-pal="@${esc(mineF.id)}"><b class="wide">${greekH(mineF)}</b><span><strong>Frat chat</strong><small>${fresh('@' + mineF.id) ? 'New' : `${members(mineF.id).length} ${members(mineF.id).length === 1 ? 'hero' : 'heroes'}`}</small></span></button>`).join('')}${ids.sort((a, b) => last(b) - last(a)).map(id => { const p = person(id); return `<button class="fcard pal" data-pal="${esc(id)}"><img ${worn(p)} alt=""><span><strong>${esc(twins(id).length > 1 ? p.name : full(p))}</strong><small>${fresh(id) ? 'New' : last(id) ? 'Open' : 'Say hi'}</small></span></button>`; }).join('') || '<div class="empty"><p>You can message anyone you follow who follows you back.</p><button class="btn" data-act="finder">Find people</button></div>'}`; return;
+    V.chat.innerHTML = `<div class="top"><h1 class="wide">Messages</h1></div>${cloud.push.ask ? '<div class="nudge"><p>Want a nudge when someone sends you a card, or when your DIITO gets hungry?</p><button class="btn" data-act="push">Yes</button><button class="btn line" data-act="pushno">No thanks</button></div>' : ''}${halls().map(mineF => `<button class="fcard pal" data-pal="@${esc(mineF.id)}"><b class="wide">${greekH(mineF)}</b><span><strong>Frat chat</strong><small>${fresh('@' + mineF.id) ? 'New' : `${members(mineF.id).length} ${members(mineF.id).length === 1 ? 'hero' : 'heroes'}`}</small></span></button>`).join('')}${ids.sort((a, b) => last(b) - last(a)).map(id => { const p = person(id); return `<button class="fcard pal" data-pal="${esc(id)}"><img ${worn(p)} alt=""><span><strong>${esc(twins(id).length > 1 ? p.name : full(p))}</strong><small>${fresh(id) ? 'New' : last(id) ? 'Open' : 'Say hi'}</small></span></button>`; }).join('') || '<div class="empty"><p>You can message anyone you follow who follows you back.</p><button class="btn" data-act="finder">Find people</button></div>'}`; return;
   }
   const p = hall || person(pal), ok = hall || mutual(pal), meNow = speaker();
   V.chat.innerHTML = `<div class="chat" style="--h:${hexOk(p.hex)};--hi:${ink(rgb(p.hex))}"><div class="swap">${back}${hall ? `<button class="who" data-club="${esc(hall.id)}"><b class="wide">${greekH(hall)}</b><small>${members(hall.id).length} ${members(hall.id).length === 1 ? 'hero' : 'heroes'}</small></button><button class="ic" data-act="paltools" aria-label="More">${I.more}</button>` : pal === 'diito' ? `<span class="who"><img ${worn(p)} alt="">DIITO</span>` : `<button class="who" data-who="${esc(p.id)}"><img ${worn(p)} alt="">${esc(twins(pal).length > 1 ? p.name : full(p))}</button><button class="ic" data-act="paltools" aria-label="More">${I.more}</button>`}</div><div class="log" aria-live="polite"></div>
@@ -1004,7 +1018,7 @@ const stars = $('#stars'); function twinkle(p) { // each one lives a few seconds
 }
 for (let i = 0; i < 6; i++) twinkle(stars.appendChild(document.createElement('i')));
 
-const start = d => { if (V[d.view] && Intro.finish) Intro.finish(); drafts = d.drafts || {}; $('#me').style = tinted(acc()); invited(true); go(V[d.view] ? d.view  : 'explore'); requestAnimationFrame(tick); connect(); };
+const start = d => { if (V[d.view] && Intro.finish) Intro.finish(); drafts = d.drafts || {}; $('#me').style = tinted(acc()); invited(true); land(location.hash); go(V[d.view] ? d.view  : 'explore'); requestAnimationFrame(tick); connect(); };
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ drafts, view }));
 if (hot && hot.ready) hot.ready(x => start(x || {})); else start((hot && hot.data) || {});
 }

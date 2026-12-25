@@ -318,11 +318,9 @@ a.ic{color:inherit}
 /* the kind of art, beside each title */
 .ttl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.ttl button{text-align:left}.tag{position:relative;flex:none;font-size:18px;line-height:1;padding:4px 7px 5px;box-shadow:inset 0 0 0 2px currentColor}.tag:after{content:"";position:absolute;inset:-9px -4px}.post.vid .tag{background:rgb(0 0 0/.45)}
 .onlytop{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 14px 16px}.onlytop h1{font-size:min(12.4vw,58px);overflow-wrap:anywhere}
-[data-view="3d"] #nav button:not([aria-current]):not([data-act]):not([data-go=explore]):not([data-go=you]){opacity:.78}[data-view="3d"] #nav{filter:drop-shadow(0 2px 0 rgb(0 0 0/.45))}
 /* the kinds of art on 2D and 3D, over the art */
 #rail{position:absolute;left:0;right:0;top:calc(var(--bar) - 2px);z-index:2;padding:0 16px;color:var(--i);transition:transform .3s var(--ease)}.tabs button{white-space:nowrap}#rail button{font-size:23px}
 #v2d .wall{padding-top:calc(var(--bar) + 46px)}#v2d .wall>.fit{top:calc(var(--bar) + 46px)}.dive #rail{transform:translateY(calc(-101% - var(--bar)))}
-[data-view="3d"] #rail{filter:drop-shadow(0 2px 0 rgb(0 0 0/.45))}[data-view="3d"] #rail button{opacity:.85}[data-view="3d"] #rail button[aria-pressed=true]{opacity:1}
 .post.vid .flat{width:100%;height:100%;object-fit:contain}.post.vid .poem{padding:0 70px 0 0}.pinned{margin:6px 0}.pinned img,.pinned video{display:block;width:100%;max-height:70vh;object-fit:contain;background:#000}
 .play img{display:block;width:100%;max-height:58vh;object-fit:contain}.play .poem{color:#fff;padding:22px 16px;text-wrap:balance}.still .lines{font-size:24px}
 .many{max-height:236px;overflow-y:auto}.kindsof summary{min-height:44px;display:flex;align-items:center;gap:10px;font-size:22px;cursor:pointer;list-style:none}.kindsof summary::-webkit-details-marker{display:none}.kindsof summary:before{content:"+";width:14px}.kindsof [open]>summary:before{content:"-"}.kindsof .opts{padding-bottom:10px}
@@ -402,3 +400,8 @@ a.ic{color:inherit}
 .wday p{font-size:20px}.wday~.empty{justify-items:center;text-align:center}
 .pick span img{display:block;width:120px;height:120px;border-radius:50%}
 .card.words{background:none;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}.card.words p{padding-top:1px;min-height:22px}
+/* 3D: the icons and the list look like on every other page. A soft shade on the video itself keeps them readable, and an empty page has none */
+.post.vid:before,.post.vid:after{content:"";position:absolute;left:0;right:0;pointer-events:none}.post.vid:before{top:0;height:190px;background:linear-gradient(rgb(0 0 0/.6),transparent)}.post.vid:after{bottom:0;height:260px;background:linear-gradient(transparent,rgb(0 0 0/.7))}.post.vid .cap{z-index:1}
+.tools:has(.tabs:empty){display:none}
+.f .hero{font-size:34px;line-height:1.1;overflow-wrap:anywhere}
+.nudge{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 16px 18px}.nudge p{grid-column:1/-1}

@@ -62,6 +62,24 @@ window.cloud = (() => {
       for (let n = 0; n < 50; n++) { const L = await call('/storage/v1/object/list/m', { method: 'POST', json: { prefix: ses.id, limit: 100, offset: 0 } }); if (!L.length) break; await call('/storage/v1/object/m', { method: 'DELETE', json: { prefixes: L.map(f => ses.id + '/' + f.name) } }); }
       await call('/rest/v1/rpc/delete_me', { method: 'POST', json: {} }); keepS(null); },
   };
+  /* notifications: this phone's own address for them, kept under the account that is signed in. The flag here only remembers who said yes on this phone */
+  api.push = (() => {
+    const F = 'diito-push', can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, rpc = (n, json, o) => call('/rest/v1/rpc/' + n, { method: 'POST', json, ...o }), get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+    const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); let end = '', told = 0, live = false; // live: the server is ready to send them. Until then the app does not offer them
+    async function link() {
+      const reg = await navigator.serviceWorker.ready, k = await rpc('push_key', {}); if (!k) throw new Error('no key'); live = true; let s = await reg.pushManager.getSubscription(); const had = s && s.options && s.options.applicationServerKey;
+      if (had && String(new Uint8Array(had)) !== String(bytes(k))) { await s.unsubscribe(); s = null; } s = s || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(k) });
+      const j = s.toJSON(); await rpc('push_on', { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, tz: new Date().getTimezoneOffset() }); end = j.endpoint; told = Date.now();
+    }
+    const here = looking => { if (!end || !ses) return; if (looking && Date.now() - told < 45000) return; told = looking ? Date.now() : 0; rpc('push_here', { endpoint: end, looking }, { keepalive: true }).catch(() => {}); }, clean = () => { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); };
+    const P = {
+      can, get live() { return live; }, get on() { return can && !!ses && Notification.permission === 'granted' && get(F) === ses.id; }, get ask() { return live && can && !!ses && !P.on && Notification.permission !== 'denied' && get(F + '-no') !== ses.id; }, quiet() { put(F + '-no', ses.id); },
+      async start() { const p = await Notification.requestPermission(); if (p !== 'granted') return p === 'denied' ? 'no' : 'later'; await link(); put(F, ses.id); put(F + '-no', ''); return 'yes'; },
+      async stop() { if (!P.on) return; const reg = await navigator.serviceWorker.ready, s = await reg.pushManager.getSubscription(); if (s) { await rpc('push_off', { endpoint: s.endpoint }); await s.unsubscribe(); } put(F, ''); P.quiet(); end = ''; },
+    };
+    if (P.on) link().catch(() => {}); else if (ses) rpc('push_key', {}).then(k => { live = !!k; }, () => {}); clean(); setInterval(() => { if (!document.hidden) here(true); }, 15000);
+    document.addEventListener('visibilitychange', () => { here(!document.hidden); if (!document.hidden) clean(); }); return P;
+  })();
   /* who is in ENTROPIIA right now: one private channel for people who are signed in. Whatever is sent goes straight to the others and is never kept */
   api.live = (() => {
     let ws = null, want = null, up = false, busy = false, n = 0, tick, again, tries = 0; const T = 'realtime:entropiia', put = (event, payload, topic = T) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic, event, payload, ref: String(++n), join_ref: '1' })); };
