@@ -181,17 +181,17 @@ const Sprite = (() => {
     // the edge leans toward what is behind it, so white shows on white and black on black without a line around it
     lay.set(main); for (let i = N; i < N * N - N; i++) if (lay[i] && (!lay[i - 1] || !lay[i + 1] || !lay[i - N] || !lay[i + N])) { const c = un(lay[i]), l = lum(c); main[i] = pack(dark ? l < 80 ? mix(c, [168, 164, 206], .2) : c : l > 165 ? mix(c, [84, 62, 118], .4) : mix(c, [34, 18, 58], .2)); }
   }
-  const small = document.createElement('canvas'); small.width = small.height = N; const sx = small.getContext('2d'), im = sx.createImageData(N, N), im32 = new Uint32Array(im.data.buffer);
-  const cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false;
-  // returns a shared N by N canvas: copy it before drawing the next one. dark says the ground behind it is black
-  function draw(look, anim = 'idle', t = 1, dir = 0, dark, still) {
-    const flip = dir > 4; render(look, anim, still ? t : Math.floor(t * 24) / 24, flip ? 8 - dir : dir, dark, still); im32.set(main); sx.putImageData(im, 0, 0);
-    cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, N, N); if (flip) cx.setTransform(-1, 0, 0, 1, N, 0); cx.drawImage(small, 0, 0); return cv;
+  // the picture of a DIITO as plain numbers. Every call hands back its own, so one DIITO can never show up in another one's place
+  function data(look, anim = 'idle', t = 1, dir = 0, dark, still) {
+    const flip = dir > 4, im = new ImageData(N, N), out = new Uint32Array(im.data.buffer); render(look, anim, still ? t : Math.floor(t * 24) / 24, flip ? 8 - dir : dir, dark, still);
+    if (flip) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) out[y * N + x] = main[y * N + N - 1 - x]; else out.set(main); return im;
   }
+  // the same on a canvas of its own. Some phones draw late, so a canvas that is used again too soon would show the wrong DIITO
+  function draw(...a) { const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').putImageData(data(...a), 0, 0); return c; }
   const shots = {};
   function portrait(look) {
     const k = JSON.stringify(look); if (shots[k]) return shots[k]; const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, 200, 200);
     x.drawImage(draw({ ...look, pal: 'None' }, 'idle', 1.6), 12, 10, 40, 40, 0, 0, 200, 200); return shots[k] = c.toDataURL();
   }
-  return { PARTS, LOCKS, PLAIN, draw, portrait, N, look(v) { gaze = v; } };
+  return { PARTS, LOCKS, PLAIN, data, draw, portrait, N, look(v) { gaze = v; } };
 })();

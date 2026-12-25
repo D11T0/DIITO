@@ -57,7 +57,7 @@ const Room = (() => {
   function draw(cv, o, t) { // o: { look, anim, dir, x, z, y, air, scale, roll, hex, room, sel }
     if (!cv.width || !cv.height) return; const Z = set(o.hex + JSON.stringify(o.room), () => build(o.room, o.hex));
     sets.forEach(s => s.visible = s === Z); last = Z; Z.items.forEach((g, i) => g && (g.position.y = o.sel === i ? .08 + Math.abs(Math.sin(t * 4)) * .1 : 0));
-    tx.clearRect(0, 0, Sprite.N, Sprite.N); tx.drawImage(Sprite.draw(o.look, o.anim, t, o.dir), 0, 0); tex.needsUpdate = true;
+    tx.putImageData(Sprite.data(o.look, o.anim, t, o.dir), 0, 0); tex.needsUpdate = true;
     look(cv); const k = o.scale || 1; hero.scale.setScalar(k); hero.rotation.z = o.roll || 0; hero.position.set(o.x || 0, Sprite.N / UNIT / C30 * .46 * k + (o.y || 0), o.z || 0); sh.position.set(o.x || 0, .05, o.z || 0); sh.visible = !o.y || !!o.air;
     gl.setSize(cv.width, cv.height, false); gl.render(scene, cam); const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(gl.domElement, 0, 0);
   }
