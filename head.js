@@ -1,16 +1,10 @@
 /* The top of the page: MOZOW's two mascots and the wordmark on one canvas. The mascots sit on a coarse grid, K fine squares to a pixel,
    while each letter slowly breathes in size and thickness on its own. Now and then it all glitches for a moment, in black and white only. */
 const Head = (() => { // everything is worked out on a line 150 long, then stretched so the word fills the top from edge to edge
-  const { II, O, gaze } = DIITOS;
+  const { II, O, mascot } = DIITOS;
   const cv = document.querySelector('#head'), x = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, K = 4, W = 94, X0 = 28, WIDE = 176, far = 1.42, at = v => WIDE / 2 + (v - 75) * far;
   let big = null, dark = null, burst = 0, next = 9000, last = 0;
-  // the mascots never change, so each is drawn once for a light and once for a dark ground
-  const made = {}, mascot = (kind, line, look = '') => made[(kind === O) + line + look] ??= (() => {
-    const rows = gaze(kind, look);
-    const c = document.createElement('canvas'), q = c.getContext('2d'), h = rows.length; c.width = 20; c.height = h + 2;
-    if (line) { q.fillStyle = line; rows.forEach((r, j) => [...r].forEach((v, i) => v !== '.' && q.fillRect(i, j, 3, 3))); if (kind === II) rows.forEach((r, j) => { if (r.slice(8, 10) === '..') q.clearRect(9, j ? j + 1 : 0, 2, j === h - 1 ? 2 : j ? 1 : 2); }); }
-    rows.forEach((r, j) => [...r].forEach((v, i) => { if (v !== '.') { q.fillStyle = v === '#' ? '#000' : '#fff'; q.fillRect(i + 1, j + 1, 1, 1); } })); return c;
-  })();
+  const made = {};
   // the space a mascot keeps around itself when it walks over the letters, so its own outline still shows there
   const halo = (kind, wide) => made[(kind === O) + 'halo' + wide] ??= (() => { const c = document.createElement('canvas'), q = c.getContext('2d'), z = wide ? 5 : 3, o = wide ? 0 : 1; c.width = 22; c.height = kind.length + 4; kind.forEach((r, j) => [...r].forEach((v, i) => v !== '.' && q.fillRect(i + o, j + o, z, z))); return c; })();
   const rect = (a, b, w, h) => { const l = Math.round(at(a) * K), t = Math.round(b * K); x.fillRect(l, t, Math.max(1, Math.round(at(a + w) * K) - l), Math.max(1, Math.round((b + h) * K) - t)); };
@@ -105,5 +99,5 @@ const Head = (() => { // everything is worked out on a line 150 long, then stret
   if (!calm) requestAnimationFrame(tick);
   // true turns the title into the little logo, false brings the long title and the mascots back
   function fit(on) { if (small === on) return; small = on; skit = null; document.body.classList.toggle('mini', on); if (calm) { m = +on; if (big !== null) paint(0, false); } }
-  return { set, play, act, fit, tone: c => { if (shade !== c) { shade = c; if (calm && small) paint(0, false); } }, get small() { return small; }, cheer: () => { if (big && !skit) act(5); } };
+  return { set, play, act, fit, pose: () => ({ geo, at, dark, ready: big === true && !m && geo.length === 5 }), tone: c => { if (shade !== c) { shade = c; if (calm && small) paint(0, false); } }, get small() { return small; }, cheer: () => { if (big && !skit) act(5); } };
 })();
