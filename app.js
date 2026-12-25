@@ -125,8 +125,8 @@ async function connect() {
   if (!d || !u) { try { const l = localStorage.getItem('diito'); adopt(l && JSON.parse(l)); } catch (e) { ready = true; } refresh(); return; }
   db = d; me = await u.id(); if (cloud && !me) { ready = true; } if (cloud && me) try { if (sessionStorage.getItem('newcode')) codeSheet(); } catch (e) {}
   db.collection('people').onSnapshot(s => {
-    others = s.docs.filter(x => x.id !== me).map(x => x.data()).filter(Boolean).map(o => ({ ent: str(o.ent, 60), votes: obj(o.votes), comments: obj(o.comments), accounts: (Array.isArray(o.accounts) ? o.accounts : []).map(a => norm(a)) }));
-    if (Ent.on) { Ent.crowd(); const q = $('#entn'); if (q) q.dispatchEvent(new Event('count')); } const door = $('.door small', V.explore); if (door) door.textContent = entLine();
+    others = s.docs.filter(x => x.id !== me).map(x => x.data()).filter(Boolean).map(o => ({ votes: obj(o.votes), comments: obj(o.comments), accounts: (Array.isArray(o.accounts) ? o.accounts : []).map(a => norm(a)) }));
+    entTell();
     if (cloud && cloud.user && ready) return syncMine(s.docs.find(x => x.id === me));
     if (!ready && !s.metadata.fromCache) { const mine = s.docs.find(x => x.id === me); adopt(mine && mine.data()); save(); refresh(); }
   }, () => toast('Your account could not be loaded. Reload to try again.'));
@@ -166,7 +166,7 @@ const V = { '1d': $('#v1d'), '2d': $('#v2d'), '3d': $('#v3d'), '4d': $('#v4d'), 
 function go(v, id = null) {
   if (cloud && !cloud.user && !id && (v === 'home' || v === 'you' || v === 'ent')) return join();
   if (!S.accounts.length && ready && cloud && cloud.user && !id && (v === 'home' || v === 'you' || v === 'ent')) return profile();
-  if (v !== 'ent') Ent.leave(); else if (view !== 'ent') entAs = S.accounts.length === 1 ? acc().id : ''; if (v === 'frats') club = id; if (v !== 'chat') { pal = null; if (cloud) cloud.room = ''; } if (v === 'wiib' && view !== v) Wiib.home(); if (v === 'home') enter(id); if (view !== v && view !== 'art' && v !== 'art') from = view; view = v; document.body.dataset.view = v; frame(); if (v === 'you') { if (who !== id) tab = 'All'; who = id; }
+  if (v !== 'ent') Ent.leave(); setTimeout(entPeek); if (v === 'ent' && view !== 'ent') entAs = S.accounts.length === 1 ? acc().id : ''; if (v === 'frats') club = id; if (v !== 'chat') { pal = null; if (cloud) cloud.room = ''; } if (v === 'wiib' && view !== v) Wiib.home(); if (v === 'home') enter(id); if (view !== v && view !== 'art' && v !== 'art') from = view; view = v; document.body.dataset.view = v; frame(); if (v === 'you') { if (who !== id) tab = 'All'; who = id; }
   for (const k in V) V[k].hidden = k !== v; Head.fit(false); document.body.classList.remove('dive'); if (v !== '4d') tube.id = '';
   $$('#nav [data-go]').forEach(b => b.dataset.go === (v === 'art' && !who ? 'you' : v) && !((v === 'you' || v === 'frats') && id) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const feed = isFeed(v); $('#chips').style.visibility = feed ? '' : 'hidden';
@@ -827,25 +827,32 @@ function clubSubmit(d) {
 
 /* ---------- ENTROPIIA: the sphere everybody shares. You go in as one identity at a time ---------- */
 let entAs = '';
-const okay = p => !obj(S.blocked)[p.id] && !p.banned, inside = o => (o.accounts || []).find(a => a.id === o.ent);
-// each person has one identity in there: the last one they took in
-const entPeople = () => [S, ...others].map(inside).filter(p => p && okay(p)), entAll = () => real().filter(okay).length;
-const entLine = () => { const n = entPeople().length, m = entAll(); return `${n} of ${m} ${m === 1 ? 'identity' : 'identities'} inside`; };
-let swapped = {}; // somebody walked in as another of their identities a moment ago, before the saved data says so
-const entSwap = id => { const o = others.find(q => q.accounts.some(a => a.id === id && okay(a))), k = o && o.accounts[0].id; if (!o) return false; if (o.ent === id) return true; if (Date.now() - (swapped[k] || 0) < 3000) return false; swapped[k] = Date.now(); o.ent = id; return true; };
+const okay = p => !obj(S.blocked)[p.id] && !p.banned, entAll = () => real().filter(okay).length;
+// who is in there this moment, one identity for each person: { id, at, since }. Phones say so every 20 seconds, and say goodbye when they leave
+const inNow = new Map(), HERE = 45000, ownerOf = id => others.find(o => o.accounts.some(a => a.id === id)), entKey = o => o.accounts[0].id;
+const entPeople = () => { const L = S.accounts.filter(a => view === 'ent' && a.id === entAs); for (const { id, at } of inNow.values()) { const p = Date.now() - at < HERE && ownerOf(id) && person(id); if (p && okay(p)) L.push(p); } return L; };
+function entHeard(m) { // true when whoever sent this is in there
+  const o = m && typeof m.id === 'string' && ownerOf(m.id); if (!o) return false; const k = entKey(o), was = inNow.get(k), now = Date.now(); if (m.t === 'bye') { if (was && was.id === m.id) { inNow.delete(k); entTell(); } return false; }
+  if (was && was.id !== m.id && now - was.since < 3000 && now - was.at < HERE) return false; const fresh = !was || was.id !== m.id || now - was.at >= HERE; inNow.set(k, { id: m.id, at: now, since: fresh ? now : was.since }); if (fresh) entTell(); return true;
+}
+const entLine = () => { const m = entAll(), w = m === 1 ? 'identity' : 'identities'; return cloud && !cloud.user ? `${m} ${w} in DIITO` : `${entPeople().length} of ${m} ${w} inside`; };
+function entTell() { Ent.crowd(); const q = $('#entn'), d = $('.door small', V.explore); if (q) { q.textContent = entLine(); const t = $('#entsay'); if (t && t.dataset.hint) t.textContent = entHint(); } if (d) d.textContent = entLine(); }
+const entHint = () => entPeople().length > 1 ? 'Tap to walk. Tap someone to aim.' : 'Nobody else is in here right now.';
+setInterval(() => { let n = 0; for (const [k, v] of inNow) if (Date.now() - v.at >= HERE) { inNow.delete(k); n = 1; } if (n) entTell(); }, 3000);
+// while Explore is open it listens too, so the count under the sphere is true
+let peeking = false; function entPeek() { const want = view === 'explore' && !document.hidden && !!(cloud && cloud.user); if (want === peeking) return; peeking = want; if (want) cloud.live.open(entHeard, () => cloud.live.send({ t: 'who', id: '' })); else if (!Ent.on) cloud.live.close(); }
+document.addEventListener('visibilitychange', entPeek);
 const entDoor = () => `<button class="door" data-go="ent" aria-label="Go to ENTROPIIA. ${entLine()}"><canvas data-peek></canvas><b class="wide" data-text="ENTROPIIA">ENTROPIIA</b><small>${entLine()}</small></button>`;
 const peek = () => { const c = $('[data-peek]', V.explore); if (c) Ent.peek(c); };
 function drawEnt() {
   if (Ent.on && entAs === Ent.me) return Ent.crowd();
   const L = S.accounts, a = L.find(q => q.id === entAs);
-  if (!a) { V.ent.innerHTML = `<div class="gate"><button class="ic back" data-go="explore" aria-label="Back to Explore">${I.x}</button><h1 class="wide">ENTROPIIA</h1><p>Who is going in? One at a time.</p><div class="pickone">${L.map(p => { const m = Magic.of(p); return `<button data-ent="${esc(p.id)}"><canvas data-hero="${esc(p.id)}"></canvas><b class="wide">${esc(full(p))}</b><span><i style="background:${Magic.fill(m)}"></i>${esc(m.word)}</span>${S.ent === p.id && L.length > 1 ? '<small>In there now</small>' : ''}</button>`; }).join('')}</div></div>`; return; }
-  if (S.ent !== a.id) mutate(s => { s.ent = a.id; });
+  if (!a) { V.ent.innerHTML = `<div class="gate"><button class="ic back" data-go="explore" aria-label="Back to Explore">${I.x}</button><h1 class="wide">ENTROPIIA</h1><p>Who is going in? One at a time.</p><div class="pickone">${L.map(p => { const m = Magic.of(p); return `<button data-ent="${esc(p.id)}"><canvas data-hero="${esc(p.id)}"></canvas><b class="wide">${esc(full(p))}</b><span><i style="background:${Magic.fill(m)}"></i>${esc(m.word)}</span></button>`; }).join('')}</div></div>`; return; }
   const m = Magic.of(a); V.ent.innerHTML = `<div class="roomwrap world"><canvas id="world" role="img" aria-label="A white sphere with everybody's DIITO on it. Tap the ground to walk, tap somebody to choose them."></canvas><p class="say"><b class="wide">ENTROPIIA</b><span id="entn"></span></p><button class="ic back" data-go="explore" aria-label="Leave ENTROPIIA">${I.x}</button></div><div class="panel spells"><p id="entsay" aria-live="polite"></p><div class="row"><button class="btn magic" data-spell="cast"><i style="background:${Magic.fill(m)}"></i>${esc(m.word)}</button><button class="btn line" data-spell="hug">Hug</button></div><div class="row"><button class="btn line" data-spell="wave">Wave</button><button class="btn line" data-spell="danceA">Dance</button><button class="btn line" data-spell="say">Say</button></div></div>`;
-  const tip = $('#entsay'), hint = 'Tap to walk. Tap someone to aim.'; tip.textContent = hint; let back = 0; const say = t => { clearTimeout(back); tip.textContent = t; back = setTimeout(() => { tip.textContent = hint; }, 3500); };
-  const n = () => { const q = $('#entn'); if (q) q.textContent = `${entPeople().length} of ${entAll()} identities • ${Ent.count()} here now`; }; $('#entn').addEventListener('count', n);
-  Ent.enter($('#world'), a.id, { people: entPeople, total: entAll, swap: entSwap, own: id => S.accounts.some(q => q.id === id), name: full, say, count: n, net: cloud && cloud.user ? cloud.live : null,
-    aim: p => { clearTimeout(back); if (!p) { tip.textContent = hint; return; } tip.innerHTML = `<button class="who" data-who="${esc(p.id)}">${esc(full(p))}</button> ${esc(Magic.of(p).title)}`; },
-    cool: ms => { const b = $('.magic', V.ent); if (!b) return; b.disabled = true; setTimeout(() => { b.disabled = false; }, ms); } }); n();
+  const tip = $('#entsay'), rest = () => { tip.dataset.hint = 1; tip.textContent = entHint(); }; rest(); let back = 0; const say = t => { clearTimeout(back); delete tip.dataset.hint; tip.textContent = t; back = setTimeout(rest, 3500); };
+  Ent.enter($('#world'), a.id, { people: entPeople, total: entAll, heard: entHeard, own: id => S.accounts.some(q => q.id === id), name: full, say, net: cloud && cloud.user ? cloud.live : null,
+    aim: p => { clearTimeout(back); if (!p) return rest(); delete tip.dataset.hint; tip.innerHTML = `<button class="who" data-who="${esc(p.id)}">${esc(full(p))}</button> ${esc(Magic.of(p).title)}`; },
+    cool: ms => { const b = $('.magic', V.ent); if (!b) return; b.disabled = true; setTimeout(() => { b.disabled = false; }, ms); } }); entTell();
 }
 
 /* ---------- messages: a small ruled card you draw and type on, public app only ---------- */

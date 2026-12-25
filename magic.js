@@ -3,7 +3,7 @@
 const Magic = (() => {
   const roman = n => n === 0 ? 'O' : 'X'.repeat(n / 10 | 0) + ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][n % 10];
   // title | color | hex | second hex | magic | animal | stone | flower | button | what it does to somebody | how it looks | how it gets there | what the picker says
-  const ALL = `The Void|Black|#000000|#ffffff|Webs, connection|Spider|Tourmaline|Dahlia|Webs|web|thread|Wraps someone up in a web
+  const ALL = `The Void|Black|#000000|#ffffff|Webs, connection|Spider|Tourmaline|Dahlia|Webs|web|web|Covers someone's face in a little web
 Death|Dark grey|#404040||Smoke, trust|Vulture, bull|Obsidian|Petunia|Smoke|smoke|puff|Hides someone in smoke
 The World|White|#ffffff|#000000|Ink, waves, independence|Octopus|Opal|Tulip|Ink|ink|drop|Covers someone in ink
 Birth|Light grey|#bfbfbf||Clouds, faith|Seagull, deer|Pearl|Lotus|Clouds|cloud|puff|Lifts someone up on a cloud
