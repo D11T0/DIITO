@@ -61,8 +61,8 @@ const Room = (() => {
   function build(C, open) {
     const G = new T.Group(), L = C.room, dk = lum(C.hex) < .12, own = k => ({ ...L[k], c: L[k].c || auto(k, C.hex) });
     const shell = mat(dk ? '#2b2b33' : C.hex), edge = mat('#0a0a0c'), W0 = DX, F = D + .1;
-    const wall = own('wall'), floor = own('floor'); mesh(clad(W0, H + B, .16), cloth('wall', wall), 0, H / 2 + B / 2, -D - .08, G).userData.k = 'wall';
-    if (floor.p === 'Boards') for (let i = 0; i < 6; i++) mesh(box(W0 / 6, .1, D * 2 + .1), mat(new T.Color(floor.c).multiplyScalar(i % 2 ? 1 : .9)), -W0 / 2 + W0 / 6 * (i + .5), -.05, 0, G).userData.k = 'floor'; else mesh(clad(W0, .1, D * 2 + .1), cloth('floor', floor), 0, -.05, 0, G).userData.k = 'floor';
+    const wall = own('wall'), floor = own('floor'); mesh(clad(W0, H + .1, .16), cloth('wall', wall), 0, H / 2 + .05, -D - .08, G).userData.k = 'wall';
+    if (floor.p === 'Boards') for (let i = 0; i < 6; i++) mesh(box(W0 / 6, .1, D * 2 + .1), mat(new T.Color(floor.c).multiplyScalar(i % 2 ? 1 : .9)), -W0 / 2 + W0 / 6 * (i + .5), -.035, 0, G).userData.k = 'floor'; else mesh(clad(W0, .1, D * 2 + .1), cloth('floor', floor), 0, -.035, 0, G).userData.k = 'floor';
     mesh(box(S * 2, .12, .05), mat('#ffffff'), 0, .06, -D + .03, G);
     mesh(box(W0, B, D * 2 + .5), shell, 0, H + B / 2, .15, G); mesh(box(W0, LOW, D * 2 + .5), shell, 0, -LOW / 2, .15, G);
     for (const s of [-1, 1]) { const hole = open[s < 0 ? 'l' : 'r'], y = hole ? 1.95 : 0; mesh(box(B, H - y, .5), shell, s * (S + B / 2), y + (H - y) / 2, F, G); mesh(box(.1, H - y, .52), edge, s * (S - .02), y + (H - y) / 2, F + .02, G); if (hole) { mesh(box(B + .08, .1, .53), edge, s * (S + B / 2 - .02), y, F + .02, G); } else mesh(box(B, H, D * 2), shell, s * (S + B / 2), H / 2, 0, G); }
