@@ -24,6 +24,9 @@ const I = {
   rest: icon('....###.....|..##.#......|.#..#.......|.#..#.......|#...#.......|#...#.......|#....#......|#.....##...#|.#......###.|.#........#.|..##....##..|....####....'),
 };
 $('[data-act=compose]').innerHTML = I.plus;
+// the question mark hops and spills a few pixels when you tap it
+$('#nav [data-go=explore]').addEventListener('click', e => { const q = $('.riddle', e.currentTarget); q.classList.remove('hop'); void q.offsetWidth; q.classList.add('hop'); });
+$('.riddle').addEventListener('animationend', e => { if (e.animationName === 'riddlehop') e.currentTarget.classList.remove('hop'); });
 
 const RULES = 'Art for good. No threats, hate, nudity or harassment, and nobody else\'s face without their say.';
 // 1D is words, 2D is pictures, 3D is a video of up to 6 seconds, 4D of up to 3 minutes
@@ -818,7 +821,7 @@ let ideaTab = 'All', finds = [], asks = [], canAsk = !cloud;
 const isWorking = i => i.status === 'Doing', shelfOf = i => i.status === 'Done' ? 'Fulfilled' : isWorking(i) ? 'In progress' : 'Waiting'; // caterpillar, cocoon, butterfly
 function drawIdeas() {
   const sorted = [...ideas].sort((x, y) => votes(y.id) - votes(x.id) || y.at - x.at), L = sorted.filter(i => ideaTab === 'All' || shelfOf(i) === ideaTab), mineToo = i => S.accounts.some(a => a.id === i.by), n = k => ideas.filter(i => shelfOf(i) === k).length;
-  V.ideas.innerHTML = `<div class="top moral"><h1 class="wide">O: Optimization</h1><p class="wsay">Moral Metamorphosiis</p><p>Every suggestion hatches as a caterpillar. When MOZOW starts on it, it goes in a cocoon. Fulfilled, it flies.</p></div><canvas id="garden" role="img" aria-label="${n('Waiting')} waiting as caterpillars, ${n('In progress')} in cocoons, ${n('Fulfilled')} flying as butterflies"></canvas>
+  V.ideas.innerHTML = `<div class="top moral"><h1 class="wide">O: Optimization</h1><p class="wsay">Moral Metamorphosiis</p><p>Less waste, fewer mistakes, less harm.</p><p>Every suggestion hatches as a caterpillar. When MOZOW starts on it, it goes in a cocoon. Fulfilled, it flies.</p></div><canvas id="garden" role="img" aria-label="${n('Waiting')} waiting as caterpillars, ${n('In progress')} in cocoons, ${n('Fulfilled')} flying as butterflies"></canvas>
   <form class="ideaf" data-form-idea><label class="f"><span>What would make DIITO better?</span><textarea id="idea" data-d rows="2" maxlength="280">${esc(drafts.idea || '')}</textarea></label><div class="row"><button class="btn">Suggest it</button><button type="button" class="btn line" data-act="note">${boss ? `Notes${mailbag.length ? ' (' + mailbag.length + ')' : ''}` : 'Privately'}</button></div></form>
   ${boss && reports.length ? `<div class="idea"><div><p><b>${reports.length} reported ${reports.length === 1 ? 'thing' : 'things'}</b></p><button class="btn line" data-act="reports">Review</button></div></div>` : ''}
   <div class="tabs">${['All', 'Waiting', 'In progress', 'Fulfilled'].map(t => `<button data-itab="${t}" aria-pressed="${ideaTab === t}">${t}</button>`).join('')}</div>
