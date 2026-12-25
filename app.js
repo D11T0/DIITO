@@ -343,12 +343,12 @@ function vitals(a, mine) {
   return `<button class="vitals" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${esc(full(a))}'s DIITO: ${w}. ${Object.keys(CARE).map(k => `${VITAL[k]} ${Math.round(n[k])} percent`).join(', ')}"><b class="wide">${w}</b><span>${Object.keys(CARE).map(k => `<i class="${n[k] < 25 ? 'bad' : ''}">${I[k]}<u>${[0, 1, 2, 3].map(q => `<s class="${n[k] > q * 25 + 5 ? 'on' : ''}"></s>`).join('')}</u></i>`).join('')}</span></button>`;
 }
 // the silly things a DIITO says on a profile. A bar that is nearly empty does all the talking, otherwise the half-empty and the full ones take turns
-const BABBLE = {
-  food: [['My tummy says 404.', 'Is paint a soup?', 'I licked the letter O.', 'Feed me or frame me.', 'I ate a pixel. So dry.'], ['I could eat a small sun.', 'Snack? Asking for me.', 'That cloud looks chewy.'], ['I am mostly noodle now.', 'Burp. Pardon my art.']],
-  clean: [['I am crunchy now.', 'A fly proposed to me.', 'My socks can stand up.', 'I smell in 4D.'], ['One sniff. No more.', 'Dusty, but make it art.'], ['Squeaky. Literally.', 'I smell like a cloud.']],
-  rest: [['My eyes are loading.', 'I napped standing up.', 'Zzz. Huh? Art!', 'Is it yesterday yet?'], ['A long blink is a nap.', 'I yawned in 3D.'], ['I dreamt I was a spoon.', 'So awake I can hear blue.']],
-  joy: [['I told a wall a joke.', 'Bored. I counted to O.', 'Dance? Anyone? Chair?', 'Play with me. Or a spoon.'], ['Boop me. Carefully.', 'I am fun on Tuesdays.'], ['I invented a dance. Oops.', 'My knees are giggling.']],
-  any: ['I am art. Do not touch.', 'Less is more. More me.', 'Bleep. That is all.', 'Do I have a back?'] };
+const BABBLE = { // one word at a time, eight letters at most
+  food: [['Snack?', 'Crumbs?', 'Rumble.', 'Soup!', 'Hangry.', 'Noodle?'], ['Nibble?', 'Peckish.', 'Toast?'], ['Burp.', 'Stuffed.', 'Yum.']],
+  clean: [['Stinky.', 'Crusty.', 'Flies!', 'Pee-yew!', 'Swampy.'], ['Dusty.', 'Sniff.', 'Musty?'], ['Squeaky.', 'Shiny!', 'Bubbles!']],
+  rest: [['Zzz.', 'Yawn.', 'Wobbly.', 'Buffer.', 'Snore.'], ['Sleepy.', 'Blink.', 'Pillow?'], ['Zoom!', 'Awake!', 'Boing!']],
+  joy: [['Bored.', 'Play?', 'Sigh.', 'Hello?', 'Bleh.'], ['Boop?', 'Dance?', 'Hmm.'], ['Weee!', 'Giggle.', 'Wahoo!']],
+  any: ['Bleep.', 'Art!', 'Meep.', 'Beans.', 'Pixels!', 'Wobble.', 'Hi.'] };
 let told = [];
 function babble(p) {
   const n = now4(p), k = Object.keys(VITAL), low = k.filter(q => n[q] < 25), all = low.length ? low.flatMap(q => BABBLE[q][0]) : [...k.flatMap(q => n[q] < 60 ? BABBLE[q][1] : n[q] > 80 ? BABBLE[q][2] : []), ...BABBLE.any];
