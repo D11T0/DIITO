@@ -8,7 +8,7 @@ Death|Dark grey|#404040||Smoke, trust|Vulture, bull|Obsidian|Petunia|puff
 The World|White|#ffffff|#000000|Ink, waves, independence|Octopus|Opal|Tulip|drop
 Birth|Light grey|#bfbfbf||Clouds, faith|Seagull, deer|Pearl|Lotus|puff
 War, the Devil|Red|#ff0000||Blood, regeneration, karma|Fox|Ruby|Rose|heart
-Conquest, the Star|Yellow|#ffff00||Fungus, vibrations|Bee|Citrine|Mushroom|bee
+Conquest, the Star|Yellow|#ffff00||Sparks|Bee|Citrine|Mushroom|zing
 Death, the Moon|Blue|#0000ff||Water|Fish, heron|Lapis lazuli|Hydrangea|drop
 The Sun|Orange|#ff7100||Fire|Lion, falcon|Sunstone|Sunflower|spark
 The Emperor|Green|#00ff00||Plants|Frog|Emerald|Monstera|seed

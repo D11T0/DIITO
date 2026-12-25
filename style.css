@@ -467,3 +467,6 @@ a.ic{color:inherit}
 /* the power button shows how much is left, and rests once it is empty */
 .magic{--fuel:1;position:relative;isolation:isolate;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.magic::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--i) 72%,var(--g));clip-path:inset(0 0 0 calc(var(--fuel)*100%))}.magic[data-hot]{opacity:.55}.magic>*{pointer-events:none}.magic span{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:360px){.spells .row:first-of-type .btn{font-size:19px;gap:6px}}
+
+/* a special name, right under the name */
+.honor{padding:8px 16px 0;font-size:30px;line-height:1}

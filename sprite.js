@@ -4,7 +4,7 @@
 const Sprite = (() => {
   const PARTS = {
     hair: ['None', 'Buzz', 'Fade', 'High top', 'Bowl', 'Short', 'Short locs', 'Locs', 'Braids', 'Afro', 'Curls', 'Bob', 'Long', 'Fringe', 'Curl', 'Bun', 'Space buns', 'Ponytail', 'Pigtails', 'Mohawk', 'Spikes'],
-    hat: ['None', 'Beanie', 'Cap', 'Bucket', 'Beret', 'Top hat', 'Cat ears', 'Bunny ears', 'Headphones', 'Flower', 'Crown', 'Halo'],
+    hat: ['None', 'Beanie', 'Cap', 'Bucket', 'Beret', 'Top hat', 'Cat ears', 'Bunny ears', 'Headphones', 'Flower', 'Crown'],
     face: ['Calm', 'Happy', 'Wink', 'Sleepy', 'Sparkle', 'Big', 'Blush', 'Freckles', 'Angry', 'Worried', 'Tear', 'Hearts'],
     mask: ['None', 'Glasses', 'Round', 'Shades', 'Heart shades', 'Star shades', 'Goggles', '3D', 'Monocle', 'Eyepatch', 'Domino', 'Visor'],
     top: ['Plain', 'O', 'II', 'Stripe', 'Heart', 'Star', 'Sweater', 'Hoodie', 'Jacket', 'Suit', 'Overalls', 'Cami'],
@@ -12,7 +12,7 @@ const Sprite = (() => {
     cape: ['None', 'Cape', 'Cloak', 'Scarf', 'Bow', 'Backpack', 'Shell', 'Tail', 'Jetpack', 'Bat wings', 'Butterfly wings', 'Wings'],
     pal: ['None', 'DIITO O', 'DIITO II', 'Spider', 'Vulture', 'Bull', 'Octopus', 'Seagull', 'Deer', 'Fox', 'Bee', 'Fish', 'Heron', 'Lion', 'Falcon', 'Frog', 'Dragonfly', 'Monkey', 'Cricket', 'Salamander', 'Tortoise', 'Eel', 'Butterfly', 'Mouse', 'Bear', 'Rabbit', 'Armadillo', 'Jellyfish', 'Moth', 'Weasel', 'Snake', 'Tiger', 'Shark', 'Pony', 'Unicorn', 'Iguana', 'Dragon'] };
   // necks cannot be picked. The turtleneck comes with the O and II tops of MOZOW's own, and the pendant with one cami
-  const LOCKS = { 'mask:Visor': 15, 'cape:Scarf': 25, 'hair:Spikes': 40, 'hat:Crown': 80, 'cape:Wings': 100, 'hat:Halo': 150 };
+  const LOCKS = { 'mask:Visor': 15, 'cape:Scarf': 25, 'hair:Spikes': 40, 'hat:Crown': 80, 'cape:Wings': 100 };
   const PLAIN = { v: 8, skin: '#ffffff', face: 'Calm', hair: 'None', hairC: '#1c1a22', top: 'Plain', topC: '#ffffff', neck: 'None', legs: 'Pants', legsC: '#ffffff', neckC: '#e2475f', cape: 'None', capeC: '#1c1a22', mask: 'None', maskC: '#1c1a22', eyeC: '', hat: 'None', hatC: '#e8542f', pal: 'None', palC: '#f0a040' }; // no eye color means one that shows up against the face or mask
   const N = 48, main = new Uint32Array(N * N), lay = new Uint32Array(N * N), S = Math.sin, C = Math.cos, hyp = Math.hypot, abs = Math.abs, max = Math.max, min = Math.min;
   const nums = h => { const n = parseInt(/^#[0-9a-f]{6}$/i.test(h) ? h.slice(1) : '888888', 16); return [n >> 16, n >> 8 & 255, n & 255]; };
@@ -158,7 +158,6 @@ const Sprite = (() => {
     if (name === 'Headphones') { const w = 10 + (H ? min(H.w || 0, 2.4) * .8 : 0), h = 9.6 + (H ? min(H.v || 0, 8) : 0); for (let a = side ? -.5 : -1.5; a <= (side ? .5 : 1.5); a += .03) for (const k of [0, 1]) put(X + (side ? S(a) * 3 : S(a) * (w - k * .6)), Y - C(a) * (h - k), T[1 + k]); if (side) { box(X - 1, Y - h + 1, 2, h, T[1]); oval(X, Y + 1, 2.8, 3.4, T); } else for (const s of [-1, 1]) oval(X + s * w, Y + 1, 1.8, 3.4, T); }
     if (name === 'Flower') { const x = X + (side ? -2 : 6 + min(out, 3)), y = Y - 7 - min(up, 3) * .6; for (let k = 0; k < 5; k++) oval(x + S(k * 1.257) * 2.2, y - C(k * 1.257) * 2.2, 1.5, 1.5, T, 2); oval(x, y, 1.1, 1.1, GOLD, 2); }
     if (name === 'Crown') { const y = Y - 8 - min(up, 7); for (let x = -5; x <= 5; x++) { const h = [5, 3, 2, 3, 5][abs(x + 5) % 5] || 3; box(X + x, y - h, 1, h, T[x > 3 ? 1 : x < -3 ? 3 : 2]); } row(y - Y, 5, T[0]); for (const x of [-3, 0, 3]) put(X + x, y - 1, WHITE); }
-    if (name === 'Halo') { const y = Y - 14 - min(up, 7) + S(P.t * 2) * .7; for (let a = 0; a < 6.3; a += .05) put(X + S(a) * 6.4, y + C(a) * 1.9, C(a) > 0 ? GOLD : hex('#ffe49a')); }
   }
   /* The little friends. Each animal belongs to one or two colors of the magic, and always wears that color.
      c is the color, a darker, b a shade, e lighter. w white, k an eye, K black, p pink, r red, y gold, o orange, n antler, v a see-through wing that flaps, q ink black, 1 to 6 a rainbow.
@@ -304,6 +303,7 @@ const Sprite = (() => {
       const m = HX + [0, 3, 7][d]; if (P.mouth === 'open' && (P.food || a === 'eat')) { box(m - 1, HY + 3, 3, 3, LINE); put(m, HY + 5, RED); } else if (P.mouth === 'chew') box(m - (t * 8 & 1), HY + 5, 2, 1, line);
     }, true);
     const low = COVER.test(L.hat) || !!(G && G.helmet); layer(() => hair(L.hair, HX, HY, d, hr, P, low), false, true); if (L.hat !== 'None') layer(() => hat(L.hat, HX, HY, d, tone(L.hatC), P, L.hair)); if (G && G.helmet) layer(() => helm(G, HX, HY, d, GT));
+    if (L.halo) { let y = 0; const q = R(HX); while (y < 44 && !main.subarray(y * N + q - 6, y * N + q + 7).some(Boolean)) y++; crown = [q, y]; }
     if (G && G.weapon && W0.held === 'face' && !away) layer(() => { relic(G.n, G.weapon, G.hue, HX + [0, 3, 7][d], HY + (G.n ? 2 : 3), 0, t); if (side) for (let y = 0; y < N; y++) for (let x = HX + 11; x < N; x++) lay[y * N + x] = 0; });
     if (L.cape === 'Scarf') layer(() => { limb(X - 3, B + 1, -.12 - P.sway * .06, 7, 2.4, q => q > .85 ? cp[1] : cp[2], 3); oval(X, B + .4, side ? 4 : 5.4, 1.3, cp[2]); });
     if (P.shoot) arm(-1, [1.05, 1.3, 1.55, 2.1, 2.5][d], P.eL); else if (up(P.aL) && !side) arm(-1, P.aL, P.eL); if (up(P.aR)) arm(1, P.aR, P.eR);
@@ -319,7 +319,7 @@ const Sprite = (() => {
     const drift = (n, c, rows, sp = .35) => layer(() => { for (let i = 0; i < n; i++) { const u = (t * sp + i / n) % 1; art(X - 2 + (i % 2 ? 14 : -15) + S(i * 3 + t * 2) * 2, 24 - u * 22, rows, Array.isArray(c) ? c[i % c.length] : c); } }, true);
     if (P.heart) drift(4, [RED, PINK], ['.#.#.', '#####', '#####', '.###.', '..#..'], .45); if (P.note) drift(3, [hex('#5b7fd1'), hex('#d98a2b')], ['..##', '..##', '..#.', '###.', '###.']); if (P.dab) drift(4, ['#dc3a30', '#f0b429', '#2f8f5b', '#2266d6'].map(hex), ['.#.', '###', '.#.']); if (P.steam) drift(3, SILVER, ['..#', '.#.', '.#.', '#..', '.#.']); if (P.star) drift(3, GOLD, ['..#..', '..#..', '#####', '..#..', '..#..'], .2);
     if (P.drip) layer(() => { limb(x, z, 1.3, 3, 3, tone('#6f8fc8')); for (let i = 0; i < 4; i++) { const u = (t * .9 + i / 4) % 1; put(x + 5 + (i % 3), z + 1 + u * 10, hex('#78c4f0')); } });
-    bendIt(P, 45);
+    bendIt(P, 45); if (L.halo) { const q = abs(P.sq || 0) < .02 ? 0 : P.sq, b = abs(P.bend || 0) < .5 ? 0 : P.bend, up = 45 - crown[1]; crown = [24 + (crown[0] - 24) * (1 + q * .7) + b * (P.held ? 0 : max(0, up / 32) ** 1.5), 45 - up * (1 - q)]; } // the halo goes where the head went
     // one line around the whole of it: black, or white when the ground behind is black
     lay.set(main); const rim = dark ? WHITE : LINE; for (let i = 0; i < N * N; i++) if (!lay[i]) { const q = i % N; if ((q && lay[i - 1]) || (q < N - 1 && lay[i + 1]) || lay[i - N] || lay[i + N]) main[i] = rim; }
     if (P.z && a !== 'bed') for (let i = 0; i < 2; i++) { const u = (t * .28 + i / 2) % 1; ['####', '..#.', '.#..', '####'].forEach((r, j) => [...r].forEach((q, k) => { const x = R(X + 11 + i * 3 + k), y = R(16 - u * 12 + j); if (q === '#' && y >= 0 && x < N) main[y * N + x] = rim; })); }
@@ -332,11 +332,12 @@ const Sprite = (() => {
   /* A friend lies on a sheet three times as fine as a DIITO, so it can be small and still have all of its squares. The animals use two of the fine squares for
      one of theirs. MOZOW's own friends are the two mascots from the title, square for square. They float, and now and then a few glitchy pixels in rainbow colors slip out from behind them.
      burst: which drawing of the glitch to show, 0 for none, for whoever keeps the drawings. Without it, the clock decides */
+  let crown = [24, 14]; // where the top of the head was in the last drawing
   const FINE = 3, F = N * FINE, MINI = { 'DIITO O': DIITOS.O, 'DIITO II': DIITOS.II }, cut = new Map(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const glitch = pal => { if (!MINI[pal] || calm) return 0; const c = performance.now() / 6800 + (pal === 'DIITO O' ? 0 : .5), q = c % 1 * 6.8; return q < 1.3 ? (Math.floor(c) % 8) * 16 + 1 + Math.floor(q * 9) : 0; }; // which burst, and how far along it is, from 1 to 12
   const RAIN = [...Array(12)].map((_, i) => { const f = n => { const k = (n + i) % 12; return Math.round(255 * (1 - max(0, min(1, min(k - 3, 9 - k))))); }; return pack([f(0), f(8), f(4)]); });
   const outlined = dark => { const o = new Uint32Array(N * N), line = dark ? WHITE : LINE; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; o[i] = lay[i] || ((x && lay[i - 1]) || (x < N - 1 && lay[i + 1]) || (y && lay[i - N]) || (y < N - 1 && lay[i + N]) ? line : 0); } return o; };
-  function mini(look, a = 'idle', t = 1, dark, still, burst) {
+  function pet(look, a, t, dark, still, burst) {
     const name = look.pal, kind = MINI[name], go = a === 'walk'; if (!name || name === 'None') return null; const out = new Uint32Array(F * F), put = (x, y, c) => { if (x >= 0 && y >= 0 && x < F && y < F) out[y * F + x] = c; };
     if (!kind) {
       lay.fill(0); ox = 0; friend(name, t, tone(look.palC), go); ox = 0; const s = outlined(dark), high = name === 'Bee' || name === 'Butterfly', X = high ? 33 : 7, Y = high ? 12 : F - 3 * FINE - 90;
@@ -350,6 +351,14 @@ const Sprite = (() => {
       for (let n = 0; n < 7; n++) { const age = step - 1 - Math.floor(rnd(n) * 6); if (age < 0 || age > 5 || (age === 3 && rnd(n + 9) < .5)) continue; const s = n % 2 ? 1 : -1, x = (s > 0 ? x0 + m.w - 3 : x0 + 1) + s * Math.round(age * (.8 + rnd(n + 20) * .6)), y = y0 + 3 + Math.round(rnd(n + 30) * (m.h - 9)) - (age >> 1), w = age < 4 ? 2 : 1; for (let i = 0; i < w; i++) for (let e = 0; e < w; e++) put(x + i, y + e, RAIN[(n * 5 + run) % 12]); }
     }
     for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const c = m.px[j * m.w + i]; if (c) put(x0 + i, y0 + j, c); } return out;
+  }
+  /* everything on the fine sheet: the friend, and the halo of somebody MOZOW picked. MOZOW's own have two rings */
+  function mini(look, a = 'idle', t = 1, dark, still, burst) {
+    let o = pet(look, a, t, dark, still, burst); if (!/^#[0-9a-f]{6}$/.test(look.halo)) return o; o ??= new Uint32Array(F * F);
+    const c = nums(look.halo), T = [pack(c), pack(mix(c, [255, 255, 255], .55)), lum(c) < 60 ? WHITE : LINE], n = look.halos === 2 ? 2 : 1, cx = Math.round(crown[0] * FINE + 1), low = max(n * 10 - 2, Math.round(crown[1] * FINE - 8 + (calm ? 0 : S(t * 2.3) * 1.4))), ring = (x, y) => (x / 17.5) ** 2 + (y / 5.6) ** 2 <= 1 && (x / 13.5) ** 2 + (y / 2.9) ** 2 > 1;
+    for (let k = 0; k < n; k++) for (let y = -7; y <= 7; y++) for (let x = -19; x <= 19; x++) { // a thin line around it, white around a black one, so it shows up on anything
+      const on = ring(x, y), X = cx + x, Y = low - k * 10 + y; if (X < 0 || Y < 0 || X >= F || Y >= F || !(on || ring(x - 1, y) || ring(x + 1, y) || ring(x, y - 1) || ring(x, y + 1))) continue; o[Y * F + X] = !on ? T[2] : y > 0 && abs(x + 8) < 3 && lum(c) > 60 ? T[1] : T[0];
+    } return o;
   }
   // a DIITO with its friend beside it, always in front, so nothing covers it. The picture is finer when there is a friend
   function full(look, anim, t, dir = 0, dark, still, rag, burst) {

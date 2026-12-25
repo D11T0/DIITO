@@ -2,7 +2,7 @@
    Every canvas with data-stuff is painted, 16 by 16 pixels. Each kind says how bright one pixel is, from -3 (dark) to 3 (light). */
 const Stuff = (() => {
   const N = 16, { sin, cos, floor, abs, min, max, hypot, atan2, PI } = Math;
-  const NAMES = ['Webs', 'Smoke', 'Ink', 'Clouds', 'Blood', 'Fungus', 'Water', 'Fire', 'Plants', 'Radio waves', 'Clay', 'Slime', 'Mucus', 'Sand', 'Electricity', 'Brains', 'Gold', 'Snow', 'Gum', 'Magma', 'Toxin', 'X-rays', 'Wood', 'Thread', 'Heat', 'Cold', 'Makeup', 'Poison'];
+  const NAMES = ['Webs', 'Smoke', 'Ink', 'Clouds', 'Blood', 'Sparks', 'Water', 'Fire', 'Plants', 'Radio waves', 'Clay', 'Slime', 'Mucus', 'Sand', 'Electricity', 'Brains', 'Gold', 'Snow', 'Gum', 'Magma', 'Toxin', 'X-rays', 'Wood', 'Thread', 'Heat', 'Cold', 'Makeup', 'Poison'];
   const hash = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - floor(v); }, blob = (x, y, t, s = .5) => sin(x * s + t) + sin(y * s * 1.2 - t * .8) + sin((x + y) * s * .7 + t * 1.3);
   // thick liquid running down the glass, slow or fast, with drops at the ends and a shine along the left
   const drip = (speed, long, thick) => (x, y, t) => { const c = floor(x / thick), r = hash(c, 3), head = (t * speed * (.5 + r) + r * 40) % 34 - 6, d = head - y, mid = x % thick; if (d >= -1 && d < 2 && thick > 1 && mid < thick - 1) return mid === 0 ? 2 : 1; if (d >= 2 && d < long) return mid === 0 ? 1 : 0; return y < 3 + sin(x * .9 + t) ? 0 : hash(x, y) > .93 ? -2 : -1; };
@@ -13,7 +13,7 @@ const Stuff = (() => {
   const KINDS = [
     (x, y, t) => { const a = atan2(y - 7.5, x - 7.5), r = hypot(x - 7.5, y - 7.5) + sin(t * 2) * .4, k = (a / PI * 4 + 8) % 1; if (min(k, 1 - k) * r < .38) return 9; if (abs(r + abs(sin(a * 4)) * 1.1 - 3.4) < .45 || abs(r + abs(sin(a * 4)) * 1.4 - 6.8) < .45) return 9; const s = (t * 3) % 16; return x === 8 && y < s && s < 9 ? 9 : 0; },
     puffs(1.2), (x, y, t) => { const v = blob(x, y + t * 1.2, t * .5, .42); return v > .9 ? 8 : v > .6 ? -2 : 0; }, puffs(2.4), drip(5, 14, 3),
-    (x, y, t) => { for (let i = 0; i < 3; i++) { const cx = [4, 11, 8][i], top = [7, 4, 10][i] + sin(t * 3 + i * 2) * .7, w = [3.4, 4, 3][i], dx = abs(x - cx); if (y >= top - 2 && y < top + 1.5 && dx < w - max(0, top - y) * .9) return (x + y * 2 + i) % 4 === 0 ? 3 : 0; if (y >= top + 1 && dx < 1) return 2; } return y > 14 ? -2 : hash(floor(x), floor(y + t * 2)) > .95 ? 2 : -1; },
+    (x, y, t) => { for (let i = 0; i < 9; i++) { const q = t * (1 + hash(i, 2) * .7) + i / 9, p = q % 1, a = hash(i, floor(q)) * PI * 2, sx = 7.5 + cos(a) * p * 9, sy = 7.5 + sin(a) * p * 9 + p * p * 4; if (abs(x - sx) + abs(y - sy) < (p < .5 ? 1.3 : .8)) return p < .35 ? 9 : p < .7 ? 3 : 0; } return hypot(x - 7.5, y - 7.5) < 1.7 + sin(t * 23) * .7 ? 9 : -1; },
     (x, y, t) => { const s = 4 + sin(x * .55 + t * 2.4) * 1.6; if (y < s - 1) return 2; if (y < s + .3) return 3; const v = sin(x * .7 - t * 2 + y * .9); return v > .82 ? 2 : v > .2 ? 1 : y > 11 ? -1 : 0; }, flame,
     (x, y, t) => { for (let i = 0; i < 4; i++) { const cx = 2 + i * 4 + sin(t * 1.5 + y * .3 + i) * 1.1, h = 3 + hash(i, 7) * 5; if (y > h && abs(x - cx) < .8) return -2; const k = floor((y - h) / 3), side = k % 2 ? 1 : -1, d = (x - cx) * side; if (y > h && d > 0 && d < 3 && (y - h) % 3 < 2) return d < 2 ? 2 : 1; } return -3; },
     (x, y, t) => { const r = hypot(x - 7.5, y - 13), k = (r - t * 5) % 5; return r < 1.6 ? 3 : (k + 5) % 5 < 1.6 ? 2 : -1; },
