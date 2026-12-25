@@ -39,22 +39,24 @@ const Stuff = (() => {
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let last = 0;
   function run(ms) { requestAnimationFrame(run); if (document.hidden || ms - last < (calm ? 900 : 90)) return; last = ms; for (const cv of document.querySelectorAll('canvas[data-stuff]')) if (cv.offsetParent) paint(cv, calm ? 2 : ms / 1000 + +cv.dataset.stuff); }
   requestAnimationFrame(run);
-  return { NAMES, paint, of: a => NAMES[Magic.of(a).n], dot: n => `<canvas class="stuff" data-stuff="${n}" aria-hidden="true"></canvas>` };
+  // four shades of a substance, for the squares that ENTROPIIA shoots
+  const shades = n => pal['s' + n] ??= (n === 0 ? ['#ffffff', '#ffffff', '#ffffff', '#dcdce4'] : n === 2 ? ['#101014', '#101014', '#101014', '#3a3a46'] : [0, 0, 2, -1].map(k => '#' + colors(n)[k].map(v => Math.round(v).toString(16).padStart(2, '0')).join('')));
+  return { NAMES, shades, paint, of: a => NAMES[Magic.of(a).n], dot: n => `<canvas class="stuff" data-stuff="${n}" aria-hidden="true"></canvas>` };
 })();
 
 /* Looks that OMIINS buy: something that floats around a DIITO. Drawn over it in its own pixels, with its feet at 0, 0. Only for show. */
 const Aura = (() => {
-  const ALL = { sparkles: ['Sparkles', 150], hearts: ['Hearts', 200], snow: ['Snow', 250], storm: ['Storm', 300], fire: ['Fire', 400], glitch: ['Glitch', 800] }, { sin, cos, floor, PI } = Math, hash = (a, b) => { const v = sin(a * 91.7 + b * 47.3) * 9631.7; return v - floor(v); };
-  const HEART = ['.#.#.', '#####', '#####', '.###.', '..#..'], RAIN = ['#ff2d3d', '#ff9d00', '#ffe600', '#19e06b', '#00c2ff', '#8a4dff', '#ff3dbb'];
+  const ALL = { sparkles: ['Sparkles', 150], glitch: ['Glitch', 800] }, { sin, cos, floor, PI } = Math, hash = (a, b) => { const v = sin(a * 91.7 + b * 47.3) * 9631.7; return v - floor(v); };
+  const RAIN = ['#ff2d3d', '#ff9d00', '#ffe600', '#19e06b', '#00c2ff', '#8a4dff', '#ff3dbb'], GREY = ['#ffffff', '#c9c9cf', '#8b8b94', '#55555d'], F = 1 / 3; // F: the finest square there is, a third of a DIITO's own
   const DO = {
-    sparkles(b, t) { for (let i = 0; i < 8; i++) { const p = (t * .7 + i / 8) % 1, k = floor(t * .7 + i / 8), a = hash(i, k) * PI * 2, x = cos(a) * (15 + hash(k, i) * 5), y = -21 + sin(a) * 22; const z = p < .2 || p > .7 ? 1 : 2; if (p > .85) continue; b('#000', x - z - 1, y - 1, z * 2 + 3, 3); b('#000', x - 1, y - z - 1, 3, z * 2 + 3); b(i % 2 ? '#ffe45c' : '#fff', x - z, y, z * 2 + 1, 1); b(i % 2 ? '#ffe45c' : '#fff', x, y - z, 1, z * 2 + 1); } },
-    hearts(b, t) { for (let i = 0; i < 6; i++) { const p = (t * .32 + i / 6) % 1, s = i % 2 ? 1 : -1, x = s * (15 + (i % 3) * 2) + sin(p * 9 + i) * 2, y = -4 - p * 44; if (p > .92) continue; HEART.forEach((r, j) => [...r].forEach((c, k) => { if (c === '#') b('#000', x + k - 3, y + j - 1, 3, 3); })); HEART.forEach((r, j) => [...r].forEach((c, k) => { if (c === '#') b(j === 1 && k === 1 ? '#fff' : '#ff3d8b', x + k - 2, y + j, 1, 1); })); } },
-    snow(b, t) { for (let i = 0; i < 12; i++) { const p = (t * (.18 + hash(i, 2) * .16) + hash(i, 1)) % 1, x = -20 + (i * 40 / 11) + sin(t + i) * 2, y = -47 + p * 46; if (Math.abs(x) < 11 && y > -44) continue; b('#3f78b5', x - 1, y - 1, 4, 4); b('#d6ecff', x, y, 2, 2); } },
-    storm(b, t) { const y = -49 + Math.round(sin(t * 2)); b('#000', -16, y + 2, 32, 7); b('#000', -12, y - 1, 22, 5); b('#5b6474', -15, y + 3, 30, 5); b('#8b95a6', -11, y, 20, 4); for (let i = 0; i < 4; i++) { const p = (t * 1.6 + i / 4) % 1, x = [-17, 16, -14, 19][i]; b('#3aa0ff', x, y + 9 + p * 38, 1, 4); } if (floor(t * 2.3) % 3 === 0 && (t * 2.3) % 1 < .55) for (const [c, g] of [['#000', 1], ['#ffe600', 0]]) for (const [x0, y0, w, h] of [[16, 7, 3, 5], [14, 12, 3, 5], [16, 16, 4, 2], [17, 18, 2, 6]]) b(c, x0 - g, y + y0 - g, w + g * 2, h + g * 2); },
-    fire(b, t) { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = s * (11 + i * 5), h = 15 - i * 3 + Math.round(sin(t * 9 + i * 2 + s) * 3), lean = Math.round(sin(t * 7 + i) * 1.4); for (const [c, g, k] of [['#000', 1, 1], ['#ff2d00', 0, 1], ['#ff9d00', -1, .7], ['#ffe45c', -2, .4]]) for (let y = 0; y < h * k + g; y++) { const w = Math.max(1, Math.round((1 - y / (h * k + 1)) * 6)) + g * 2; if (w > 0) b(c, x - w / 2 + (y > h * .5 ? lean : 0), -y - 1, w, 1); } } for (let i = 0; i < 6; i++) { const p = (t * .8 + i / 6) % 1; b(i % 2 ? '#ff9d00' : '#ff2d00', (i % 2 ? 1 : -1) * (13 + i) + sin(t * 4 + i) * 2, -16 - p * 28, p < .6 ? 2 : 1, p < .6 ? 2 : 1); } },
-    glitch(b, t) { const f = floor(t * 9); for (let i = 0; i < 14; i++) { if (hash(f, i) < .35) continue; const s = i % 2 ? 1 : -1, x = s * (12 + hash(i, f) * 9), y = -44 + hash(f + i, 3) * 44, w = 2 + floor(hash(i, f + 1) * 6); b(RAIN[(i + f) % 7], x - w / 2, y, w, 1 + floor(hash(f, i + 5) * 2.4)); } },
+    sparkles(b, t) { // tiny plus signs in greys, that open and close where they are
+      for (let i = 0; i < 12; i++) { const p = (t * .55 + i / 12) % 1, k = floor(t * .55 + i / 12), a = hash(i, k) * PI * 2, x = cos(a) * (13 + hash(k, i) * 5), y = -21 + sin(a) * 22, z = p < .18 || p > .62 ? 1 : 2, c = GREY[(i + k) % 4]; if (p > .8) continue; b('#000', x - z * F - F, y - F, (z * 2 + 3) * F, 1); b('#000', x - F, y - z * F - F, 1, (z * 2 + 3) * F); b(c, x - z * F, y, (z * 2 + 1) * F, F); b(c, x, y - z * F, F, (z * 2 + 1) * F); }
+    },
+    glitch(b, t) { // short dashes and single squares that jump about, close to the body
+      const f = floor(t * 9); for (let i = 0; i < 26; i++) { const g = floor((t * 9 + i) / 2); if (hash(g, i) < .4) continue; const s = i % 2 ? 1 : -1, x = s * (11 + hash(i, g) * 8), y = -44 + hash(g + i, 3) * 44, w = 1 + floor(hash(i, g + 1) ** 2 * 6); b(RAIN[(i + g) % 7], x - w * F / 2, y, w * F, F * (hash(g, i + 5) > .5 ? 2 : 1)); if (hash(f, i) > .85) b(RAIN[(i + g + 3) % 7], x + s * F * 3, y + F, F, F); }
+    },
   };
-  const draw = (x, k, t) => { if (DO[k]) DO[k]((c, l, u, w, h) => { x.fillStyle = c; x.fillRect(Math.round(l), Math.round(u), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }, t); };
+  const draw = (x, k, t) => { if (DO[k]) DO[k]((c, l, u, w, h) => { x.fillStyle = c; const q = v => Math.round(v * 3) / 3; x.fillRect(q(l), q(u), Math.max(F, q(w)), Math.max(F, q(h))); }, t); };
   // the look an identity has on, if it is really its own
   const of = (a, own) => a && ALL[a.aura] && own && own.looks && typeof own.looks === 'object' && own.looks[a.aura] ? a.aura : '';
   const on = (cv, k, t) => { if (!k) return; const x = cv.getContext('2d'), F = cv.width / Sprite.N; x.setTransform(F, 0, 0, F, cv.width / 2, cv.height / 2 + 21 * F); draw(x, k, t); x.setTransform(1, 0, 0, 1, 0, 0); };

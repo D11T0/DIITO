@@ -2,35 +2,35 @@
    its color fills their posts, and its magic is what their DIITO can do in ENTROPIIA. */
 const Magic = (() => {
   const roman = n => n === 0 ? 'O' : 'X'.repeat(n / 10 | 0) + ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][n % 10];
-  // title | color | hex | second hex | magic | animal | stone | flower | button | what it does to somebody | how it looks | how it gets there | what the picker says
-  const ALL = `The Void|Black|#000000|#ffffff|Webs, connection|Spider|Tourmaline|Dahlia|Webs|web|web|Covers someone's face in a little web
-Death|Dark grey|#404040||Smoke, trust|Vulture, bull|Obsidian|Petunia|Smoke|smoke|puff|Hides someone in smoke
-The World|White|#ffffff|#000000|Ink, waves, independence|Octopus|Opal|Tulip|Ink|ink|drop|Covers someone in ink
-Birth|Light grey|#bfbfbf||Clouds, faith|Seagull, deer|Pearl|Lotus|Clouds|cloud|puff|Lifts someone up on a cloud
-War, the Devil|Red|#ff0000||Blood, regeneration, karma|Fox|Ruby|Rose|Karma|heal|heart|Gives someone new life
-Conquest, the Star|Yellow|#ffff00||Fungus, vibrations|Bee|Citrine|Mushroom|Buzz|shake|bee|Shakes someone up
-Death, the Moon|Blue|#0000ff||Water|Fish, heron|Lapis lazuli|Hydrangea|Water|push|drop|Washes someone away
-The Sun|Orange|#ff7100||Fire|Lion, falcon|Sunstone|Sunflower|Fire|run|spark|Hot feet. They run in circles
-The Emperor|Green|#00ff00||Plants|Frog|Emerald|Monstera|Plants|bloom|seed|Makes flowers grow all over someone
-Famine, Queen of Wands|Violet|#6200ff||Radio waves|Dragonfly|Amethyst|Lavender|Radio|radio|wave|Someone picks up your signal and has to dance
-The Hermit|Vermillion|#ff2d00||Clay|Monkey|Cinnabar|Cuphea|Clay|stone|lump|Turns someone into clay
-The Vagrant|Chartreuse|#aaff00||Slime|Cricket|Peridot|Euphorbia|Slime|melt|lump|Melts someone into a puddle
-Queen of Cups|Indigo|#2a00ff||Mucus, duplicate|Salamander|Sugilite|Indigo|Double|double|drop|Makes three of someone
-The Nomad|Amber|#ffc400||Sand|Tortoise|Amber|Cactus|Sand|sleep|puff|Puts someone to sleep
-The Pirate|Cyan|#00ffff||Electricity|Eel|Aquamarine|Delphinium|Zap|zap|bolt|A shock that makes their hair stand up
-Queen of Hearts|Magenta|#ff00ff||Brains, gamma|Butterfly|Fluorite|Cherry blossom|Gamma|grow|bolt|Makes someone gigantic
-The Knight|Ochre|#ffa600||Gold|Mouse|Goldstone|Marigold|Gold|stone|coin|Turns someone into gold
-The Chariot|Azure|#00aaff||Snow|Bear|Sapphire|Cornflower|Snow|freeze|flake|Freezes someone in a block of ice
-The Empress|Amaranth|#ff0095||Gum|Rabbit|Spinel|Amaranth|Gum|bubble|lump|Floats someone off in a gum bubble
-The Tower|Persimmon|#ff4c00||Magma|Armadillo|Jasper|Coneflower|Magma|launch|spark|Shoots someone into the sky
-The Odyssey|Teal|#00ffc8||Toxin|Jellyfish|Turquoise|Coral|Toxin|woozy|drop|Makes someone wobbly
-Queen of Pentacles|Periwinkle|#bb00ff||X-rays|Moth|Morganite|Pansy|X-ray|xray|bolt|Shows someone's bones
-The Hanged Man|Khaki|#ddc4a2||Wood|Weasel|Charcoal|Tree|Hang|flip|seed|Hangs someone upside down
-The High Priestess|Purple|#8865e8||Thread|Snake|Purpurite|Lavender|Thread|pull|thread|Reels someone in
-The Champion|Brown|#462810||Heat|Tiger|Zircon|Columbine|Heat|melt|spark|Melts someone in the heat
-The Inventor|Navy|#122159||Cold|Shark|Iolite|Bluebell|Cold|freeze|flake|Freezes someone solid
-Queen of Clubs|Pink|#ff80fe||Makeup|Pony, unicorn|Spinel|Peony|Makeup|makeover|puff|A new look, for a moment
-King of Spades|Sage|#275b0a||Poisons|Iguana, dragon|Jade|Sage|Potion|shrink|drop|Shrinks someone down`.split('\n').map((r, n) => { const [title, color, hex, two, magic, animal, stone, flower, word, fx, shot, says] = r.split('|'); return { n, num: roman(n), title, color, hex: hex.toUpperCase(), two, magic, animal, stone, flower, word, fx, shot, says }; });
+  // title | color | hex | second hex | magic | animal | stone | flower | how it flies in ENTROPIIA
+  const ALL = `The Void|Black|#000000|#ffffff|Webs, connection|Spider|Tourmaline|Dahlia|web
+Death|Dark grey|#404040||Smoke, trust|Vulture, bull|Obsidian|Petunia|puff
+The World|White|#ffffff|#000000|Ink, waves, independence|Octopus|Opal|Tulip|drop
+Birth|Light grey|#bfbfbf||Clouds, faith|Seagull, deer|Pearl|Lotus|puff
+War, the Devil|Red|#ff0000||Blood, regeneration, karma|Fox|Ruby|Rose|heart
+Conquest, the Star|Yellow|#ffff00||Fungus, vibrations|Bee|Citrine|Mushroom|bee
+Death, the Moon|Blue|#0000ff||Water|Fish, heron|Lapis lazuli|Hydrangea|drop
+The Sun|Orange|#ff7100||Fire|Lion, falcon|Sunstone|Sunflower|spark
+The Emperor|Green|#00ff00||Plants|Frog|Emerald|Monstera|seed
+Famine, Queen of Wands|Violet|#6200ff||Radio waves|Dragonfly|Amethyst|Lavender|wave
+The Hermit|Vermillion|#ff2d00||Clay|Monkey|Cinnabar|Cuphea|lump
+The Vagrant|Chartreuse|#aaff00||Slime|Cricket|Peridot|Euphorbia|lump
+Queen of Cups|Indigo|#2a00ff||Mucus, duplicate|Salamander|Sugilite|Indigo|drop
+The Nomad|Amber|#ffc400||Sand|Tortoise|Amber|Cactus|puff
+The Pirate|Cyan|#00ffff||Electricity|Eel|Aquamarine|Delphinium|bolt
+Queen of Hearts|Magenta|#ff00ff||Brains, gamma|Butterfly|Fluorite|Cherry blossom|bolt
+The Knight|Ochre|#ffa600||Gold|Mouse|Goldstone|Marigold|coin
+The Chariot|Azure|#00aaff||Snow|Bear|Sapphire|Cornflower|flake
+The Empress|Amaranth|#ff0095||Gum|Rabbit|Spinel|Amaranth|lump
+The Tower|Persimmon|#ff4c00||Magma|Armadillo|Jasper|Coneflower|spark
+The Odyssey|Teal|#00ffc8||Toxin|Jellyfish|Turquoise|Coral|drop
+Queen of Pentacles|Periwinkle|#bb00ff||X-rays|Moth|Morganite|Pansy|bolt
+The Hanged Man|Khaki|#ddc4a2||Wood|Weasel|Charcoal|Tree|seed
+The High Priestess|Purple|#8865e8||Thread|Snake|Purpurite|Lavender|thread
+The Champion|Brown|#462810||Heat|Tiger|Zircon|Columbine|spark
+The Inventor|Navy|#122159||Cold|Shark|Iolite|Bluebell|flake
+Queen of Clubs|Pink|#ff80fe||Makeup|Pony, unicorn|Spinel|Peony|puff
+King of Spades|Sage|#275b0a||Poisons|Iguana, dragon|Jade|Sage|drop`.split('\n').map((r, n) => { const [title, color, hex, two, magic, animal, stone, flower, shot] = r.split('|'); return { n, num: roman(n), title, color, hex: hex.toUpperCase(), two, magic, animal, stone, flower, shot }; });
   const ok = n => Number.isInteger(n) && n >= 0 && n < ALL.length;
   // the closest color for somebody who joined back when it was any hex. Hue counts most
   const hsl = h => { const v = parseInt(h.slice(1), 16), [r, g, b] = [v >> 16, v >> 8 & 255, v & 255].map(q => q / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2; return [d ? (M === r ? (g - b) / d + 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6 * 60 : 0, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l]; }, known = {};

@@ -110,8 +110,8 @@ const Room = (() => {
      friend belongs there. Whatever is still in sight of it is then painted over, and the friend itself goes on a finer sheet on top */
   const M = Sprite.N, Q = Sprite.FINE, hues = new Map(), css = v => { let c = hues.get(v); if (!c) hues.set(v, c = '#' + [v & 255, v >> 8 & 255, v >> 16 & 255].map(n => n.toString(16).padStart(2, '0')).join('')); return c; }, code = q => q * 5 + 4;
   function tag(im, p, i) {
-    const f = Sprite.mini(p.look, p.anim, p.t, false); if (!f) return null; const o = new Uint32Array(im.data.buffer), W = M * Q, m = (p.dir || 0) > 4 ? f.map((_, k) => f[k - k % W + W - 1 - k % W]) : f;
-    for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const k = y * M + x; if (o[k]) continue; let on = 0; for (let j = 0; j < Q; j++) for (let e = 0; e < Q; e++) on ||= m[(y * Q + j) * W + x * Q + e]; if (on) o[k] = (0xff000000 | code(i) << 16 | code(y) << 8 | code(x)) >>> 0; } return m;
+    const f = Sprite.mini(p.look, p.anim, p.t, false); if (!f) return null; const o = new Uint32Array(im.data.buffer), W = M * Q, m = (p.x < 1.15 - S || (p.x <= S - 1.15 && (p.dir || 0) > 4)) /* near a wall it moves to the other side, so the wall never cuts it off */ ? f.map((_, k) => f[k - k % W + W - 1 - k % W]) : f;
+    for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const k = y * M + x; let on = 0; for (let j = 0; j < Q; j++) for (let e = 0; e < Q; e++) on ||= m[(y * Q + j) * W + x * Q + e]; if (on) o[k] = (0xff000000 | code(i) << 16 | code(y) << 8 | code(x)) >>> 0; } return m;
   }
   function found(a, p, i, w, h) {
     v.copy(a.m.position).project(cam); const X = (v.x + 1) / 2 * w, Y = (1 - v.y) / 2 * h, k = p.scale || 1, R = Math.ceil(M * .72 * k), l = Math.max(0, Math.floor(X - R)), u = Math.max(0, Math.floor(Y - R)), W = Math.min(w, Math.ceil(X + R)) - l, H1 = Math.min(h, Math.ceil(Y + R)) - u; if (W < 1 || H1 < 1) return null;
