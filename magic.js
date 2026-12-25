@@ -7,12 +7,12 @@ const Magic = (() => {
 Death|Dark grey|#404040||Smoke, trust|Vulture, bull|Obsidian|Petunia|Smoke|smoke|puff|Hides someone in smoke
 The World|White|#ffffff|#000000|Ink, waves, independence|Octopus|Opal|Tulip|Ink|ink|drop|Covers someone in ink
 Birth|Light grey|#bfbfbf||Clouds, faith|Seagull, deer|Pearl|Lotus|Clouds|cloud|puff|Lifts someone up on a cloud
-War, the Devil|Red|#ff0000||Blood, regeneration, karma|Fox|Ruby|Rose|Karma|heal|ring|Gives everyone close by new life
-Conquest, the Star|Yellow|#ffff00||Fungus, vibrations|Bee|Citrine|Mushroom|Buzz|shake|ring|Shakes everyone close by
-Death, the Moon|Blue|#0000ff||Water|Fish, heron|Lapis lazuli|Hydrangea|Water|push|ring|A wave that washes everyone back
+War, the Devil|Red|#ff0000||Blood, regeneration, karma|Fox|Ruby|Rose|Karma|heal|heart|Gives someone new life
+Conquest, the Star|Yellow|#ffff00||Fungus, vibrations|Bee|Citrine|Mushroom|Buzz|shake|bee|Shakes someone up
+Death, the Moon|Blue|#0000ff||Water|Fish, heron|Lapis lazuli|Hydrangea|Water|push|drop|Washes someone away
 The Sun|Orange|#ff7100||Fire|Lion, falcon|Sunstone|Sunflower|Fire|run|spark|Hot feet. They run in circles
 The Emperor|Green|#00ff00||Plants|Frog|Emerald|Monstera|Plants|bloom|seed|Makes flowers grow all over someone
-Famine, Queen of Wands|Violet|#6200ff||Hair, radio waves|Dragonfly|Amethyst|Lavender|Hair|hair|curl|Grows someone enormous hair
+Famine, Queen of Wands|Violet|#6200ff||Radio waves|Dragonfly|Amethyst|Lavender|Radio|radio|wave|Someone picks up your signal and has to dance
 The Hermit|Vermillion|#ff2d00||Clay|Monkey|Cinnabar|Cuphea|Clay|stone|lump|Turns someone into clay
 The Vagrant|Chartreuse|#aaff00||Slime|Cricket|Peridot|Euphorbia|Slime|melt|lump|Melts someone into a puddle
 Queen of Cups|Indigo|#2a00ff||Mucus, duplicate|Salamander|Sugilite|Indigo|Double|double|drop|Makes three of someone
@@ -22,7 +22,7 @@ Queen of Hearts|Magenta|#ff00ff||Brains, gamma|Butterfly|Fluorite|Cherry blossom
 The Knight|Ochre|#ffa600||Gold|Mouse|Goldstone|Marigold|Gold|stone|coin|Turns someone into gold
 The Chariot|Azure|#00aaff||Snow|Bear|Sapphire|Cornflower|Snow|freeze|flake|Freezes someone in a block of ice
 The Empress|Amaranth|#ff0095||Gum|Rabbit|Spinel|Amaranth|Gum|bubble|lump|Floats someone off in a gum bubble
-The Tower|Persimmon|#ff4c00||Magma|Armadillo|Jasper|Coneflower|Magma|launch|below|Shoots someone into the sky
+The Tower|Persimmon|#ff4c00||Magma|Armadillo|Jasper|Coneflower|Magma|launch|spark|Shoots someone into the sky
 The Odyssey|Teal|#00ffc8||Toxin|Jellyfish|Turquoise|Coral|Toxin|woozy|drop|Makes someone wobbly
 Queen of Pentacles|Periwinkle|#bb00ff||X-rays|Moth|Morganite|Pansy|X-ray|xray|bolt|Shows someone's bones
 The Hanged Man|Khaki|#ddc4a2||Wood|Weasel|Charcoal|Tree|Hang|flip|seed|Hangs someone upside down
@@ -36,8 +36,7 @@ King of Spades|Sage|#275b0a||Poisons|Iguana, dragon|Jade|Sage|Potion|shrink|drop
   const hsl = h => { const v = parseInt(h.slice(1), 16), [r, g, b] = [v >> 16, v >> 8 & 255, v & 255].map(q => q / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2; return [d ? (M === r ? (g - b) / d + 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6 * 60 : 0, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l]; }, known = {};
   const near = hex => known[hex] ??= (() => { const [h, s, l] = hsl(hex); let best = 0, low = 9; for (let i = 0; i < 28; i++) { const [a, b, c] = hsl(ALL[i].hex), dh = Math.min(Math.abs(h - a), 360 - Math.abs(h - a)) / 180, d = dh * 3 * Math.min(s, b) + Math.abs(s - b) + Math.abs(l - c) * (Math.min(s, b) > .3 ? 1.3 : 2); if (d < low) { low = d; best = i; } } return best; })();
   const of = a => ALL[ok(a.num) ? a.num : near(/^#[0-9a-f]{6}$/i.test(a.hex) ? a.hex : '#777777')];
-  const RAIN = '#ff1f3d,#ff7a00,#ffd60a,#19d86b,#00c2ff,#3a4dff,#b52bff', SHINE = '#5d5d5d,#f2f2f2 45%,#8a8a8a 60%,#e8e8e8 80%,#6d6d6d';
-  const fill = m => m.two === 'rainbow' ? `conic-gradient(${RAIN},#ff1f3d)` : m.two === 'chrome' ? `linear-gradient(100deg,${SHINE})` : m.n === 0 ? 'radial-gradient(circle,#fff 0 14%,#000 15% 30%,#fff 31% 46%,#000 47%)' : m.n === 2 ? 'linear-gradient(90deg,#fff 34%,#000 34% 45%,#fff 45% 55%,#000 55% 66%,#fff 66%)' : m.two ? `radial-gradient(circle,${m.two} 0 34%,${m.hex} 35%)` : m.hex;
+  const fill = m => m.hex;
 
   /* the chart, laid out like MOZOW's drawing: x, y and size of every circle, and where its numeral goes */
   const MAP = { 0: [615, 490, 47], 8: [616, 584, 31, 616, 636], 11: [540, 630, 31, 538, 580], 20: [691, 633, 31, 692, 581], 5: [455, 642, 31, 454, 592], 14: [771, 643, 31, 771, 591], 16: [417, 710, 31, 350, 692], 17: [806, 714, 31, 733, 717], 13: [352, 753, 31, 352, 804], 6: [869, 757, 31, 870, 810], 1: [948, 711, 31, 947, 657], 19: [356, 875, 31, 289, 877], 12: [865, 875, 31, 924, 877], 27: [616, 793, 31, 615, 744], 24: [528, 846, 31, 454, 846], 25: [703, 849, 31, 774, 851], 22: [519, 924, 31, 446, 926], 23: [711, 923, 31, 788, 924], 26: [615, 976, 31, 615, 1028], 7: [361, 1009, 31, 361, 957], 3: [288, 1062, 31, 288, 1115], 10: [435, 1055, 31, 437, 1003], 9: [864, 1000, 31, 865, 948], 21: [795, 1048, 31, 794, 996], 4: [480, 1123, 31, 481, 1175], 15: [750, 1119, 31, 750, 1172], 18: [616, 1126, 31, 615, 1076], 2: [617, 1224, 47] };

@@ -12,7 +12,7 @@ const Ent = (() => {
   const WORDS = ['Hi.', 'Boop!', 'Art!', 'Dance?', 'Wahoo!', 'Bleep.', 'Beans.', 'Hmm.', 'Boing!', 'Weee!', 'Snack?', 'Meep.'];
   const FATE = ['Good soup.', 'New shoes.', 'Big art.', 'A frog.', 'Soon.', 'Yes.', 'Ask again.', 'Pizza.', 'You win.', 'Two naps.'];
 
-  let cv, x, api = null, list = new Map(), me = '', aim = '', cam = { u: [0, 1, 0], f: [0, 0, -1] }, R = 4, shots = [], rings = [], last = 0, on = false, ready = 0, W = 0, H = 0, Z = 3, cx = 0, cy = 0, drag = null, loose = 0, keys = {}, spoke = 0, seenAt = {}, dots = [], ball = null;
+  let cv, x, api = null, list = new Map(), me = '', aim = '', cam = { u: [0, 1, 0], f: [0, 0, -1] }, R = 4, shots = [], last = 0, on = false, ready = 0, W = 0, H = 0, Z = 3, cx = 0, cy = 0, drag = null, loose = 0, keys = {}, spoke = 0, seenAt = {}, dots = [], ball = null;
   const size = n => 2.5 + .55 * sqrt(max(1, n));
 
   /* ---------- who lives here ---------- */
@@ -35,7 +35,7 @@ const Ent = (() => {
     grow: [5, u => ({ sx: 1 + 1.1 * back(u), sy: 1 + 1.1 * back(u), anim: 'claws' })], shrink: [5, u => ({ sx: 1 - .62 * back(u), sy: 1 - .62 * back(u) })], bubble: [5, (u, t) => ({ y: 44 * back(u) + sin(t * 2) * 3, x: sin(t * 1.3) * 5 })],
     launch: [2.4, u => ({ y: 190 * sin(PI * cl(u * 1.1)), rot: u * 1.1 < 1 ? u * 14 : 0, anim: 'jump' })], woozy: [4.5, (u, t) => ({ rot: sin(t * 5) * .32 * back(u), x: sin(t * 3) * 6 * back(u), tint: ['', .22], anim: 'low' })], xray: [3.6, () => ({ bones: 1, freeze: 1 })],
     flip: [4.5, (u, t) => ({ rot: PI * back(u), y: 58 * back(u), sway: sin(t * 2) * .16 })], pull: [1.4, () => ({ anim: 'jump' })], makeover: [6, () => ({ look: 'new' })], glass: [4.5, () => ({ alpha: .4, freeze: 1 })],
-    warp: [2, u => { const k = u < .4 ? u / .4 : u < .6 ? 1 : (1 - u) / .4; return { sy: 1 - k, sx: 1 - k * .5, y: -4 * k }; }], swap: [1.4, u => ({ sx: abs(cos(u * PI * 3)), tint: ['', .5] })], dance: [5, () => ({ anim: 'danceA' })], fate: [3.4, () => ({ anim: 'dream' })], box: [5, () => ({ anim: 'claws' })] };
+    warp: [2, u => { const k = u < .4 ? u / .4 : u < .6 ? 1 : (1 - u) / .4; return { sy: 1 - k, sx: 1 - k * .5, y: -4 * k }; }], swap: [1.4, u => ({ sx: abs(cos(u * PI * 3)), tint: ['', .5] })], dance: [5, () => ({ anim: 'danceA' })], radio: [5, (u, t) => ({ anim: 'danceA', x: floor(t * 12) % 5 ? 0 : sin(t * 90) * 2 })], fate: [3.4, () => ({ anim: 'dream' })], box: [5, () => ({ anim: 'claws' })] };
   const ANY = Object.keys(FX);
   // looks somebody has only while the magic lasts
   const dressed = (d, how, c) => { const L = { ...Sprite.PLAIN, ...d.a.look }, k = seedOf(d.id + (d.fx.at | 0)); if (how === 'hair') return { ...L, hair: 'Afro', hairC: c, hat: 'None' }; if (how === 'spikes') return { ...L, hair: 'Spikes', hat: 'None' }; const P = Sprite.PARTS, one = (q, i) => P[q][(k >>> i) % P[q].length], C = ['#ff80fe', '#ff1f3d', '#00c2ff', '#ffd60a', '#19d86b', '#b52bff']; return { ...L, hair: one('hair', 1), hairC: C[(k >>> 4) % 6], hat: one('hat', 7), top: one('top', 9), topC: C[(k >>> 12) % 6], legs: one('legs', 14), legsC: C[(k >>> 16) % 6], face: 'Sparkle' }; };
@@ -48,10 +48,8 @@ const Ent = (() => {
   }
   // casting draws the magic on its way there, and it lands when it arrives
   function fly(from, to, m, dice) {
-    does(from, 'claws', 700); const ms = performance.now();
-    if (m.shot === 'ring') { rings.push({ p: from.p, m, at: ms, hit: new Set([from.id]), from, reach: 5.2 / R, dice }); return; }
-    if (!to) { rings.push({ p: from.p, m, at: ms, hit: null, from, reach: 1.6 / R }); return; }
-    shots.push({ from, to, a: from.p, m, at: ms, for: m.shot === 'below' ? 380 : m.shot === 'bolt' ? 180 : 260 + apart(from.p, to.p) * R * 70, dice });
+    does(from, 'claws', 800); const ms = performance.now(), r = cross(cam.f, cam.u), w = from.dir * PI / 4, past = to ? null : step(from.p, side(from.p, add(from.p, add(by(r, sin(w)), cam.f, -cos(w)))), 3.4 / R); // with nobody there it flies off ahead and fades
+    shots.push({ from, to, past, a: from.p, m, at: ms, for: (m.shot === 'bolt' ? 200 : 300) + (to ? apart(from.p, to.p) * R : 3.4) * (m.shot === 'bolt' ? 20 : 75), dice });
   }
 
   /* ---------- talking to everybody else who is here ---------- */
@@ -74,7 +72,7 @@ const Ent = (() => {
   const mine = () => list.get(me), stuck = d => d.fx && HOLD.test(d.fx.k);
   function nearest() { const d = mine(); let best = null, low = 9; for (const o of list.values()) if (o !== d) { const a = apart(o.p, d.p); if (a < low) { low = a; best = o; } } return low * R < 6 ? best : null; }
   const target = () => list.get(aim) || nearest();
-  function cast() { const d = mine(), ms = performance.now(); if (!d || ms < ready) return; const m = Magic.of(d.a), o = m.shot === 'ring' ? null : target(), n = floor(rnd() * 997); ready = ms + 1500; if (o) face(d, o.p); fly(d, o, m, n); send({ t: 'cast', to: o ? o.id : '', n }); if (!o && m.shot !== 'ring') api.say('Nobody is close enough. Tap somebody first.'); api.cool(1500); }
+  function cast() { const d = mine(), ms = performance.now(); if (!d || ms < ready) return; const m = Magic.of(d.a), o = target(), n = floor(rnd() * 997); ready = ms + 1500; if (o) face(d, o.p); fly(d, o, m, n); send({ t: 'cast', to: o ? o.id : '', n }); if (!o) api.say('Nobody is close enough. Tap somebody first.'); api.cool(1500); }
   function act(k) {
     const d = mine(), ms = performance.now(); if (!d || stuck(d)) return; if (ms - spoke < 500) return; spoke = ms;
     if (k === 'hug') { const o = target(); if (!o) return api.say('Nobody is close enough to hug.'); if (apart(o.p, d.p) * R > 1.4) { d.to = step(o.p, side(o.p, d.p), .75 / R); d.then = o.id; tell(); return; } hug(d, o); send({ t: 'hug', to: o.id }); return; }
@@ -101,7 +99,7 @@ const Ent = (() => {
     q.putImageData(im, 0, 0); return c;
   }
   const art = (rows, c, w = '#ffffff') => { const h = document.createElement('canvas'), q = h.getContext('2d'); h.width = rows[0].length; h.height = rows.length; rows.forEach((r, j) => [...r].forEach((v, i) => { if (v !== '.') { q.fillStyle = v === '#' ? '#000000' : v === 'w' ? w : c; q.fillRect(i, j, 1, 1); } })); return h; }, arts = {};
-  const SHAPE = { thread: ['..#..', '.#w#.', '#www#', '.#w#.', '..#..'], puff: ['..###..', '.#ccc#.', '#ccwcc#', '#ccccc#', '.#####.'], drop: ['...#...', '..#c#..', '..#c#..', '.#ccc#.', '#cwccc#', '#ccccc#', '.#####.'], spark: ['...#...', '..#c#..', '.#cc#..', '.#cwc#.', '#cwwwc#', '#cwwcc#', '.#####.'], seed: ['..###..', '.#c#c#.', '#cc#cc#', '#c###c#', '.##c##.', '..###..'], curl: ['.####..', '#cccc#.', '#c##cc#', '#c#.#c#', '.#.#cc#', '..#cc#.', '...##..'], lump: ['.####..', '#cwcc#.', '#ccccc#', '#ccccc#', '.#ccc#.', '..###..'], bolt: ['...##', '..#c#', '.#c#.', '#ccc#', '.#c#.', '#c#..', '##...'], coin: ['.####.', '#cwcc#', '#cwcc#', '#cccc#', '#cccc#', '.####.'], flake: ['#..#..#', '.#.#.#.', '..#w#..', '###w###', '..#w#..', '.#.#.#.', '#..#..#'], star: ['...#...', '..#c#..', '###c###', '#ccwcc#', '.#ccc#.', '#cc#cc#', '##...##'], shard: ['...#', '..#w', '.#w#', '#wc#', '#cc#', '.##.'], dice: ['#######', '#w#www#', '#wwwww#', '#ww#ww#', '#wwwww#', '#www#w#', '#######'], heart: ['.##.##.', '#cc#cc#', '#cwccc#', '#ccccc#', '.#ccc#.', '..#c#..', '...#...'], bloom: ['.##.##.', '#cc#cc#', '#ccwcc#', '.#www#.', '#ccwcc#', '#cc#cc#', '.##.##.'], z: ['####', '..#.', '.#..', '####'] };
+  const SHAPE = { thread: ['..#..', '.#w#.', '#www#', '.#w#.', '..#..'], puff: ['..###..', '.#ccc#.', '#ccwcc#', '#ccccc#', '.#####.'], drop: ['...#...', '..#c#..', '..#c#..', '.#ccc#.', '#cwccc#', '#ccccc#', '.#####.'], spark: ['...#...', '..#c#..', '.#cc#..', '.#cwc#.', '#cwwwc#', '#cwwcc#', '.#####.'], seed: ['..###..', '.#c#c#.', '#cc#cc#', '#c###c#', '.##c##.', '..###..'], curl: ['.####..', '#cccc#.', '#c##cc#', '#c#.#c#', '.#.#cc#', '..#cc#.', '...##..'], lump: ['.####..', '#cwcc#.', '#ccccc#', '#ccccc#', '.#ccc#.', '..###..'], bolt: ['...##', '..#c#', '.#c#.', '#ccc#', '.#c#.', '#c#..', '##...'], coin: ['.####.', '#cwcc#', '#cwcc#', '#cccc#', '#cccc#', '.####.'], flake: ['...#...', '.#.c.#.', '..ccc..', '#ccwcc#', '..ccc..', '.#.c.#.', '...#...'], star: ['...#...', '..#c#..', '###c###', '#ccwcc#', '.#ccc#.', '#cc#cc#', '##...##'], shard: ['...#', '..#w', '.#w#', '#wc#', '#cc#', '.##.'], dice: ['#######', '#w#www#', '#wwwww#', '#ww#ww#', '#wwwww#', '#www#w#', '#######'], bee: ['..#.#..', '.#w#w#.', '.#ww#..', '#c#c#c#', '#c#c#c#', '.#####.'], heart: ['.##.##.', '#cc#cc#', '#cwccc#', '#ccccc#', '.#ccc#.', '..#c#..', '...#...'], bloom: ['.##.##.', '#cc#cc#', '#ccwcc#', '.#www#.', '#ccwcc#', '#cc#cc#', '.##.##.'], z: ['####', '..#.', '.#..', '####'] };
   const pict = (k, c) => arts[k + c] ??= art(SHAPE[k] || SHAPE.star, c), tone = m => m.two === 'rainbow' ? `hsl(${floor(performance.now() / 100) % 15 * 24} 100% 60%)` : /^#/.test(m.two) && /^#(000000|ffffff|bfbfbf|404040)$/i.test(m.hex) && m.n > 2 ? m.two : m.hex;
   const stamp = (k, c, a, b, s = 1) => { const p = pict(k, c); x.drawImage(p, round(a - p.width * s / 2), round(b - p.height * s / 2), p.width * s, p.height * s); };
 
@@ -125,6 +123,7 @@ const Ent = (() => {
     if (k === 'woozy') for (let i = 0; i < 4; i++) { const a = t * 4 + i * PI / 2; stamp('star', c, sin(a) * 17, -52 + cos(a) * 4); }
     if (k === 'grow' || k === 'shrink') for (let i = 0; i < 3; i++) { const v = (t * 1.6 + i / 3) % 1; stamp(k === 'grow' ? 'star' : 'drop', c, sin(i * 2.1) * 18, -v * 50); }
     if (k === 'dance') for (let i = 0; i < 3; i++) { x.strokeStyle = i % 2 ? '#000' : c; x.lineWidth = 2; x.beginPath(); x.ellipse(0, -52, 3 + (t * 9 + i * 5) % 15, 2 + ((t * 9 + i * 5) % 15) / 3, 0, 0, 7); x.stroke(); }
+    if (k === 'radio') for (let i = 0; i < 3; i++) { const z = 5 + (t * 16 + i * 8) % 24; x.globalAlpha = B * cl((29 - z) / 9); for (const [wd, col] of [[4, '#000'], [2, c]]) { x.strokeStyle = col; x.lineWidth = wd; for (const w of [0, PI]) { x.beginPath(); x.arc(0, -34, z + 12, w - .55, w + .55); x.stroke(); } } x.globalAlpha = 1; }
     if (k === 'glass') { x.globalAlpha = B; box2('#fff', -8, -44, 2, 12); box2('#fff', 5, -24, 2, 9); x.globalAlpha = 1; }
     if (k === 'stone' && (m.fx === 'any' || m.n === 16 || m.n === 38)) for (let i = 0; i < 3; i++) if (floor(t * 3 + i) % 3 === 0) stamp('star', '#ffffff', sin(i * 4) * 13, -12 - i * 14);
   }
@@ -173,13 +172,22 @@ const Ent = (() => {
     ball ??= sphere(); x.drawImage(ball, cx - ball.width / 2, cy - ball.height / 2);
     x.fillStyle = '#b9b9c2'; for (const p of dots) { const v = see(p); if (v[2] > .08) x.fillRect(cx + v[0] * RR, cy - v[1] * RR, 1.5, 1 + v[2]); }
     const on2 = (p, q) => { const v = see(p); return v[2] > -.1 ? [cx + v[0] * RR, cy - v[1] * RR - (q || 0) * .8, v] : null; };
-    rings = rings.filter(g => { const u = (ms - g.at) / 750; if (u >= 1) return false; const a = g.reach * u, s = side(g.p, [.2, .9, .3]), q = cross(g.p, s); for (let i = 0; i < 40; i++) { const k = i / 40 * 2 * PI, p = on2(step(g.p, unit(add(by(s, cos(k)), q, sin(k))), a)); if (p) { const z = 5 * (1 - u) + 1.5; box2('#000', p[0] - z / 2 - 1, p[1] - z / 2 - 1, z + 2, z + 2); box2(i % 3 ? tone(g.m) : '#fff', p[0] - z / 2, p[1] - z / 2, z, z); } } if (g.hit) for (const o of list.values()) if (!g.hit.has(o.id) && apart(o.p, g.p) < a) { g.hit.add(o.id); hit(o, g.m, g.from, g.dice); } return true; });
     for (const [z, q] of L) if (z >= 0) person(q, ms, t);
-    shots = shots.filter(g => { const u = (ms - g.at) / g.for; if (u >= 1) { hit(g.to, g.m, g.from, g.dice); return false; } const a = apart(g.a, g.to.p), p = on2(step(g.a, side(g.a, g.to.p), a * u), 20 + sin(u * PI) * min(46, a * R * 9)), c = tone(g.m), s = on2(g.from.p, 22); if (!p) return true;
-      if (g.m.shot === 'below') { const e = on2(g.to.p); if (e) for (let i = 0; i < 5; i++) stamp('star', c, e[0] + sin(i * 2.5) * 18, e[1] - u * 12 + cos(i * 2.5) * 5); return true; }
-      if (s && (g.m.shot === 'thread' || g.m.shot === 'bolt')) { const jag = g.m.shot === 'bolt' ? 6 : 0; for (const [wd, col] of [[3.6, '#000'], [1.8, g.m.n === 0 ? '#fff' : c]]) { x.strokeStyle = col; x.lineWidth = wd; x.beginPath(); x.moveTo(s[0], s[1]); for (let i = 1; i < 6; i++) x.lineTo(mix(s[0], p[0], i / 6) + (i % 2 ? jag : -jag), mix(s[1], p[1], i / 6) + (i % 2 ? -jag : jag)); x.lineTo(p[0], p[1]); x.stroke(); } }
-      if (g.m.shot !== 'thread' && g.m.shot !== 'bolt') for (let i = 3; i > 0; i--) { const q = on2(step(g.a, side(g.a, g.to.p), a * max(0, u - i * .06)), 20 + sin(max(0, u - i * .06) * PI) * min(46, a * R * 9)); if (q) box2(i % 2 ? c : '#000', q[0] - 1.5, q[1] - 1.5, 3, 3); }
-      stamp(g.m.shot === 'below' ? 'star' : g.m.shot, g.m.fx === 'ink' ? '#26262e' : c, p[0], p[1], 1.5); return true; });
+    // every power is shot from the hands: a beam that reaches out, or a stream of things flying over
+    shots = shots.filter(g => {
+      const u = (ms - g.at) / g.for, end = g.to ? g.to.p : g.past, a = apart(g.a, end), d = side(g.a, end), c = g.m.n === 0 ? '#ffffff' : g.m.fx === 'ink' ? '#26262e' : tone(g.m), kind = g.m.shot, beam = kind === 'thread' || kind === 'bolt';
+      if (u >= 1 && !g.done) { g.done = 1; if (g.to) hit(g.to, g.m, g.from, g.dice); } if (u >= (beam ? 1.25 : 1.6)) return false;
+      const at = v => on2(step(g.a, d, a * v), 22 + sin(v * PI) * min(beam ? 8 : 30, a * R * 6)), s = on2(g.from.p, 22), fade = g.to ? 1 : cl((1 - u) * 2.4);
+      if (s && u < .5) { const z = 9 * (1 - u * 2); box2('#000', s[0] - z / 2 - 1, s[1] - z / 2 - 1, z + 2, z + 2); box2(c, s[0] - z / 2, s[1] - z / 2, z, z); }
+      x.globalAlpha = fade;
+      if (beam) { const n = 9, k = min(1, u), jag = kind === 'bolt' ? 5 : 0; for (const [wd, col] of [[4.4, '#000'], [2.2, c]]) { x.strokeStyle = col; x.lineWidth = wd; x.beginPath(); let on1 = 0; for (let i = 0; i <= n; i++) { const p = at(k * i / n); if (!p) { on1 = 0; continue; } const w = i && i < n ? (floor(ms / 60) + i) % 2 ? jag : -jag : 0; if (on1) x.lineTo(p[0] + w, p[1] - w); else x.moveTo(p[0], p[1]); on1 = 1; } x.stroke(); } const p = at(k); if (p) stamp(kind, c, p[0], p[1], 1.5); }
+      else for (let i = 4; i >= 0; i--) {
+        const v = u - i * .14; if (v < 0 || v > 1) continue; const p = at(v); if (!p) continue;
+        if (kind === 'wave') { const q = at(min(1, v + .04)) || p, b = at(max(0, v - .04)) || p, w = Math.atan2(q[1] - b[1], q[0] - b[0]), z = 6 + v * 13; for (const [wd, col] of [[4.6, '#000'], [2.4, c]]) { x.strokeStyle = col; x.lineWidth = wd; x.beginPath(); x.arc(p[0] - cos(w) * z * .6, p[1] - sin(w) * z * .6, z, w - .95, w + .95); x.stroke(); } }
+        else stamp(kind, c, p[0] + sin(i * 2.4) * 3, p[1] + cos(i * 2.4) * 3, i ? 1.1 : 1.6);
+      }
+      x.globalAlpha = 1; return true;
+    });
     x.setTransform(1, 0, 0, 1, 0, 0); signs = []; for (const [z, q] of L.reverse()) label(q, ms);
   }
 
@@ -201,7 +209,7 @@ const Ent = (() => {
 
   /* a: { people, own, name, say, aim, cool, count, net } */
   function enter(canvas, id, a) {
-    leave(); cv = canvas; x = cv.getContext('2d'); api = a; me = id; aim = ''; R = 0; shots = []; rings = []; keys = {}; seenAt = {}; ready = 0; drag = null; loose = 0; crowd(); const d = mine(); if (!d) return; d.to = d.fx = d.slide = null; cam.u = d.p; cam.f = side(d.p, [.1, 1, .2]); on = true; last = 0;
+    leave(); cv = canvas; x = cv.getContext('2d'); api = a; me = id; aim = ''; R = 0; shots = []; keys = {}; seenAt = {}; ready = 0; drag = null; loose = 0; crowd(); const d = mine(); if (!d) return; d.to = d.fx = d.slide = null; cam.u = d.p; cam.f = side(d.p, [.1, 1, .2]); on = true; last = 0;
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', moved); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); does(d, 'wave', 1500); if (api.net) api.net.open(heard, hello); requestAnimationFrame(frame);
   }
   function leave() { if (!on) return; send({ t: 'bye' }); on = false; if (api.net) api.net.close(); for (const d of list.values()) d.live = 0; }
