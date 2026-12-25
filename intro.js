@@ -2,6 +2,9 @@
    It looks around and blinks, then D and T slide out of the II, the O slides over to its place, and DIITO stands there the same on both sides
    with color rising off it like a mirage. The dark turns white and the letters black, they puff up, and they pop into color that opens up onto the app.
    A tap after that goes straight to the pop. A slow phone draws the light in bigger pixels, and one without WebGL gets the letters on plain black and white. */
+// on an iPhone's home screen, the system says the page is one status bar shorter than the screen, which leaves a strip at the bottom. This takes the whole screen
+const whole = () => { const s = document.documentElement.style, gap = screen.height - innerHeight; if (!navigator.standalone) return; if (innerWidth < innerHeight && gap >= 0 && gap <= 70) { s.setProperty('--full', screen.height + 'px'); s.setProperty('--gap', gap + 'px'); } else if (innerWidth > innerHeight) { s.removeProperty('--full'); s.removeProperty('--gap'); } };
+whole(); addEventListener('resize', whole);
 const Intro = (() => {
   const box = document.querySelector('#intro'); if (!box) return {};
   const [gc, cv] = box.querySelectorAll('canvas'), x = cv.getContext('2d'), [tap, ...say] = box.querySelectorAll('b'), line = box.querySelector('p'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -83,7 +86,7 @@ const Intro = (() => {
 
   let wake = NAP, doze = calm ? NAP + 1 : 0, t = 0, last = 0, done = false, U, ex = 58, ey = 100, C = 2; // U: one stage unit in real pixels, C: how many drawn pixels it gets
   function size() {
-    const d = min(devicePixelRatio || 1, 3), W = innerWidth * d, V = innerHeight * d; U = 2 * max(1, round(min(W, 540 * d, V * 1.1) / 116 / 2)); ex = W / U / 2; ey = V / U / 2;
+    const d = min(devicePixelRatio || 1, 3), W = innerWidth * d, V = (box.clientHeight || innerHeight) * d; U = 2 * max(1, round(min(W, 540 * d, V * 1.1) / 116 / 2)); ex = W / U / 2; ey = V / U / 2;
     cv.width = 2 * Math.ceil(ex * C); cv.height = 2 * Math.ceil(ey * C); cv.style.cssText = `width:${cv.width * U / C / d}px;height:${cv.height * U / C / d}px;left:${(W - cv.width * U / C) / 2 / d}px;top:${(V - cv.height * U / C) / 2 / d}px`;
     const G = min(1 / d, Math.sqrt(420000 / (W * V))) * fine; gc.width = mk.width = round(W * G); gc.height = mk.height = round(V * G); if (gl) gl.viewport(0, 0, gc.width, gc.height); dirty = true;
 line.style.top = (V / 2 + 13 * U) / d + 'px'; line.style.fontSize = U * 8 / d + 'px';
@@ -99,7 +102,7 @@ line.style.top = (V / 2 + 13 * U) / d + 'px'; line.style.fontSize = U * 8 / d + 
     [-4, 4].forEach(i => { const cx = i + (calm ? 0 : look), cy = 0; if (cut) { x.globalCompositeOperation = 'destination-out'; x.fillRect(cx - 2 - 1.6 * cut, cy - h - 1.6, 4 + 3.2 * cut, h * 2 + 3.2); x.globalCompositeOperation = 'source-over'; } x.fillRect(cx - 2, cy - h, 4, h * 2); });
   }
   function draw() {
-    const s = min(t, OUT), pale = soft(at(t, PALE, PALE + 520)), go = at(t, OUT, END), b = calm ? 0 : go, ink = round(255 * (1 - soft(at(t, PALE + 90, PALE + 560)))), tone = `rgb(${ink},${ink},${ink})`;
+    const s = min(t, OUT), pale = soft(at(t, PALE, PALE + 520)), back = round(255 * pale); document.documentElement.style.background = `rgb(${back},${back},${back})`; const go = at(t, OUT, END), b = calm ? 0 : go, ink = round(255 * (1 - soft(at(t, PALE + 90, PALE + 560)))), tone = `rgb(${ink},${ink},${ink})`;
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
     if (!gl) { const n = round(255 * pale); gc.style.background = `rgb(${n},${n},${n})`; box.style.opacity = 1 - go; }
     if (calm) box.style.opacity = 1 - go;
@@ -115,7 +118,7 @@ line.style.top = (V / 2 + 13 * U) / d + 'px'; line.style.fontSize = U * 8 / d + 
     gl.uniform2f(un.r, gc.width, gc.height); gl.uniform2f(un.h, gc.width / 2, gc.height / 2); gl.uniform1f(un.u, C * k); gl.uniform1f(un.t, calm ? 1 : t / 1000);
     gl.uniform1f(un.g, mix(mix(30, ey * .92, up), 3, back)); gl.uniform1f(un.a, cl((s - 60) / 500 + (calm ? 9 : 0)) * (1 - back)); gl.uniform1f(un.n, pale); gl.uniform1f(un.b, b); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  function finish() { if (done) return; done = true; if (au) setTimeout(() => au.close().catch(() => {}), 1200); removeEventListener('resize', size); box.remove(); }
+  function finish() { if (done) return; done = true; if (au) setTimeout(() => au.close().catch(() => {}), 1200); document.documentElement.style.background = ''; removeEventListener('resize', size); box.remove(); }
   function tick(ms) {
     if (done) return; requestAnimationFrame(tick);
     if (last) { beat = beat * .8 + min(ms - last, 90) * .2; if (beat > 42 && fine > .4 && doze > 500 && t < PALE) { fine *= .6; beat = 0; size(); } } // a slow phone drops no part of it
