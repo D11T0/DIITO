@@ -405,3 +405,6 @@ a.ic{color:inherit}
 .tools:has(.tabs:empty){display:none}
 .f .hero{font-size:34px;line-height:1.1;overflow-wrap:anywhere}
 .nudge{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 16px 18px}.nudge p{grid-column:1/-1}
+/* the rainbow question mark, the spider and the butterfly */
+#nav [data-go=explore] svg.riddle{background:#000;color:#fff;padding:4px 10px}
+#nav [data-go=wiib] svg,#nav [data-go=ideas] svg{width:30px;height:30px}@media(max-width:374px){#nav [data-go=wiib] svg,#nav [data-go=ideas] svg{width:25px;height:25px}}
