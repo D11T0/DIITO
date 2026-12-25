@@ -310,10 +310,10 @@ const Sprite = (() => {
     if (flip) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) out[y * N + x] = main[y * N + N - 1 - x]; else out.set(main); return im;
   }
   /* A friend lies on a sheet three times as fine as a DIITO, so it can be small and still have all of its squares. The animals use two of the fine squares for
-     one of theirs. MOZOW's own friends are the two mascots from the title, square for square. They float, and now and then a rainbow glitches out from behind them.
+     one of theirs. MOZOW's own friends are the two mascots from the title, square for square. They float, and now and then a few glitchy pixels in rainbow colors slip out from behind them.
      burst: which drawing of the glitch to show, 0 for none, for whoever keeps the drawings. Without it, the clock decides */
   const FINE = 3, F = N * FINE, MINI = { 'DIITO O': DIITOS.O, 'DIITO II': DIITOS.II }, cut = new Map(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const glitch = pal => { if (!MINI[pal] || calm) return 0; const q = (performance.now() / 1000 + (pal === 'DIITO O' ? 0 : 3.1)) % 6.2; return q > 1.1 && q < 2.2 || q > 2.7 && q < 3 ? 1 + Math.floor(q * 9) : 0; };
+  const glitch = pal => { if (!MINI[pal] || calm) return 0; const c = performance.now() / 6800 + (pal === 'DIITO O' ? 0 : .5), q = c % 1 * 6.8; return q < 1.3 ? (Math.floor(c) % 8) * 16 + 1 + Math.floor(q * 9) : 0; }; // which burst, and how far along it is, from 1 to 12
   const RAIN = [...Array(12)].map((_, i) => { const f = n => { const k = (n + i) % 12; return Math.round(255 * (1 - max(0, min(1, min(k - 3, 9 - k))))); }; return pack([f(0), f(8), f(4)]); });
   const outlined = dark => { const o = new Uint32Array(N * N), line = dark ? WHITE : LINE; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; o[i] = lay[i] || ((x && lay[i - 1]) || (x < N - 1 && lay[i + 1]) || (y && lay[i - N]) || (y < N - 1 && lay[i + N]) ? line : 0); } return o; };
   function mini(look, a = 'idle', t = 1, dark, still, burst) {
@@ -325,10 +325,9 @@ const Sprite = (() => {
     const kept = burst !== undefined, now = kept ? t : performance.now() / 1000 + (kind === DIITOS.O ? 0 : 1.7), q = now % 9, see = still === 'shut' && kept || /sleep|bed/.test(a) || (!kept && now % 4.3 < .13) ? 'z' : kept || go ? '' : q < 2.4 ? '>' : q < 4 ? '<' : '', line = kind === DIITOS.O ? (dark ? '#fff' : '') : dark ? '' : '#000', k = name + line + see;
     let m = cut.get(k); if (!m) { const c = DIITOS.mascot(kind, line, see); m = { w: c.width, h: c.height, px: new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer) }; cut.set(k, m); }
     const x0 = 17, y0 = F - 26 - m.h - Math.round(calm ? 0 : S(now * 2.3) * 5), g = burst ?? glitch(name);
-    if (g) { // strips of its own shape, pushed out to both sides
-      const rnd = n => { const v = S(n * 127.1 + g * 311.7) * 43758.5; return v - Math.floor(v); };
-      for (let j = 0; j < m.h; j++) { const b = Math.floor((j + g % 3) / 3), w = Math.round(1 + rnd(b) * 5), c = RAIN[(b + g * 2) % 12], c2 = RAIN[(b + g * 2 + 6) % 12]; if (rnd(b + 40) < .2) continue; for (let i = 0; i < m.w; i++) if (m.px[j * m.w + i]) { put(x0 + i - w, y0 + j, c); put(x0 + i + w, y0 + j, c2); } }
-      for (let n = 0; n < 5; n++) { const x = x0 - 5 + Math.floor(rnd(n + 70) * (m.w + 10)), y = y0 - 5 + Math.floor(rnd(n + 80) * (m.h + 10)), l = 2 + Math.floor(rnd(n + 90) * 5); for (let i = 0; i < l; i++) for (const e of [0, 1]) put(x + i, y + e, RAIN[(n * 3 + g) % 12]); }
+    if (g) { // each one leaves from behind an edge at its own moment, moves out in little jumps and is gone
+      const run = g >> 4, step = g & 15, rnd = n => { const v = S(n * 127.1 + run * 311.7) * 43758.5; return v - Math.floor(v); };
+      for (let n = 0; n < 7; n++) { const age = step - 1 - Math.floor(rnd(n) * 6); if (age < 0 || age > 5 || (age === 3 && rnd(n + 9) < .5)) continue; const s = n % 2 ? 1 : -1, x = (s > 0 ? x0 + m.w - 3 : x0 + 1) + s * Math.round(age * (.8 + rnd(n + 20) * .6)), y = y0 + 3 + Math.round(rnd(n + 30) * (m.h - 9)) - (age >> 1), w = age < 4 ? 2 : 1; for (let i = 0; i < w; i++) for (let e = 0; e < w; e++) put(x + i, y + e, RAIN[(n * 5 + run) % 12]); }
     }
     for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const c = m.px[j * m.w + i]; if (c) put(x0 + i, y0 + j, c); } return out;
   }
