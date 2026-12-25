@@ -11,8 +11,8 @@ const I = {
   talk: icon('............|############|#..........#|#..........#|#..........#|#..........#|#..........#|#...########|#..#........|#.#.........|##..........|............'),
   plus: icon('............|.....##.....|.....##.....|.....##.....|.....##.....|.##########.|.##########.|.....##.....|.....##.....|.....##.....|.....##.....|............'),
   find: icon('............|..#####.....|.#.....#....|#.......#...|#.......#...|#.......#...|#.......#...|.#.....#....|..#####.#...|.........##.|..........##|...........#'),
-  spider: icon('...............|...#.......#...|..#...###...#..|..#..#.#.#..#..|#..#.#####.#..#|.#..#######..#.|..##.#####.##..|....#######....|.###.#####.###.|#...#######...#|..###.###.###..|.#...#####...#.|.#....###....#.|#.............#|...............'),
-  fly: icon('...............|....#.....#....|.....#...#.....|.####.#.#.####.|######.#.######|###..#.#.#..###|###..#####..###|######.#.######|.#####.#.#####.|...###.#.###...|..####.#.####..|..#.##.#.##.#..|..####...####..|...##.....##...|...............'),
+  two: icon('...............|...............|.####.....####.|.####.....####.|.####.....####.|.####.....####.|.####.....####.|.####.....####.|.####.....####.|.####.....####.|.####.....####.|.####.....####.|.####.....####.|...............|...............'),
+  ring: icon('...............|...............|..###########..|.#############.|.#############.|.####.....####.|.####.....####.|.####.....####.|.####.....####.|.####.....####.|.#############.|.#############.|..###########..|...............|...............'),
   x: icon('............|.##......##.|.###....###.|..###..###..|...######...|....####....|....####....|...######...|..###..###..|.###....###.|.##......##.|............'),
   crest: icon('.....##.....|.....##.....|....#..#....|....#..#....|...#....#...|...#....#...|..#..##..#..|..#..##..#..|.#........#.|.#........#.|############|............'),
   shop: icon('............|....####....|...#....#...|...#....#...|.##########.|.#........#.|.#........#.|.#........#.|.#........#.|.#........#.|.##########.|............'),
@@ -28,7 +28,7 @@ const I = {
 // a question mark in every color of the rainbow, one pixel at a time
 const RIDDLE = `<svg class="i riddle" viewBox="0 0 12 12" aria-hidden="true">${['...######...', '..########..', '..##....##..', '........##..', '.......###..', '.....####...', '.....###....', '.....##.....', '............', '.....##.....', '.....##.....'].map((r, y) => [...r].map((c, x) => c === '#' ? `<path fill="hsl(${(x * 22 + y * 20) % 360} 100% 58%)" d="M${x} ${y + .5}h1.02v1.02h-1.02z"/>` : '').join('')).join('')}</svg>`;
 $('#nav [data-go=explore]').innerHTML = RIDDLE; $('[data-act=compose]').innerHTML = I.plus;
-$('#nav [data-go=wiib]').innerHTML = I.spider; $('#nav [data-go=ideas]').innerHTML = I.fly;
+$('#nav [data-go=wiib]').innerHTML = I.two; $('#nav [data-go=ideas]').innerHTML = I.ring;
 
 const RULES = 'Art for good. No threats, hate, nudity or harassment, and nobody else\'s face without their say.';
 // 1D is words, 2D is pictures, 3D is a video of up to 6 seconds, 4D of up to 3 minutes
@@ -154,6 +154,7 @@ async function connect() {
   db.collection('frats').onSnapshot(s => { clubs = s.docs.map(x => ({ ...x.data(), id: x.id })).filter(f => Array.isArray(f.letters) && Array.isArray(f.branches)).map(f => ({ ...f, hex: hexOk(f.hex) })); if (view === 'frats' && !sheet.open) drawFrats(); $$('[data-go="frats"]').forEach(x => { x.dataset.n = waiting(); }); }, () => {});
   db.collection('ideas').onSnapshot(s => { ideas = s.docs.map(x => ({ ...x.data(), id: x.id })); bag(); if (view === 'ideas' && !drafts.idea) drawIdeas(); }, () => {});
   if (cloud) db.collection('samples').onSnapshot(s => { touched = Object.fromEntries(s.docs.map(x => [x.id, x.data()])); if (!sheet.open) refresh(); }, () => {});
+  if (cloud) db.collection('asks').onSnapshot(s => { canAsk = true; asks = s.docs.map(x => ({ ...x.data(), id: x.id })); if (view === 'wiib') drawWiib(); }, () => {});
   if (cloud) db.collection('finds').onSnapshot(s => { finds = s.docs.map(x => ({ ...x.data(), id: x.id })); bag(); if (view === 'wiib') drawWiib(); }, () => {});
   if (cloud && me) { cloud.mail(gotMail); cloud.rooms = () => [...new Set(S.accounts.filter(a => a.frat && fratOf(a.frat.id) && fratOf(a.frat.id).ok !== false).map(a => a.frat.id))]; cloud.halls(gotHall); setTimeout(() => cloud.rooms().forEach(f => cloud.hall(f).catch(() => {})), 2500); } if (cloud && boss) cloud.notes().then(L => { mailbag = L || []; bag(); }, () => {});
   if (boss) db.collection('reports').onSnapshot(s => { reports = s.docs.map(x => ({ ...x.data(), id: x.id })); }, () => {});
@@ -792,7 +793,7 @@ function fratForm(f) {
   ${[0, 1, 2].map(i => `<fieldset><legend>Subgroup ${i + 1}</legend><input id="bn${i}" class="in" maxlength="20" value="${esc(br(i).name)}" placeholder="Name, optional" aria-label="Subgroup ${i + 1} name" autocomplete="off"><textarea id="bt${i}" class="in" rows="2" maxlength="240" placeholder="What they stand for" aria-label="What subgroup ${i + 1} stands for">${esc(br(i).text)}</textarea></fieldset>`).join('')}
   <p class="note">${RULES}</p><p class="err" role="alert"></p><button class="btn">Save</button></form>`);
 }
-async function put(path, d) { if (db) return db.doc(path).set(clone(d)); const [c, id] = path.split('/'), L = { frats: clubs, ideas, reports, finds }[c], i = L.findIndex(x => x.id === id); if (i < 0) L.unshift({ ...d, id }); else L[i] = { ...d, id }; }
+async function put(path, d) { if (db) return db.doc(path).set(clone(d)); const [c, id] = path.split('/'), L = { frats: clubs, ideas, reports, finds, asks }[c], i = L.findIndex(x => x.id === id); if (i < 0) L.unshift({ ...d, id }); else L[i] = { ...d, id }; }
 async function saveFrat(id) {
   const val = q => $(q).value.trim(), letters = [0, 1, 2].map(i => val('#fl' + i)).filter(Boolean), was = id && fratOf(id), key = letters.join(); if (!val('#fcreed') || !val('#ftext')) return err('Give your philosophy a name and say what it means.'); if (frats().some(f => f.id !== id && f.letters.join() === key)) return err('Those letters belong to another frat. Pick a different set.');
   const br = [0, 1, 2].map(i => ({ name: val('#bn' + i).toUpperCase(), text: val('#bt' + i) })).filter(b => b.name), nid = id || uid(), by = was ? was.by : S.active; if (new Set(br.map(b => b.name)).size < br.length) return err('Each subgroup needs its own name.');
@@ -816,13 +817,13 @@ addEventListener('hashchange', () => land(location.hash)); if (navigator.service
 function invite() { const u = (cloud ? location.origin + location.pathname : 'https://claude.ai/artifact/6hi3zkKsM4tdhHqVJDjHfz') + '#join-' + club; open('Invite a friend', `<p>Anyone who opens this link can join your frat.</p><input class="in" id="ilink" readonly value="${esc(u)}" aria-label="Invite link" style="margin:12px 0"><button class="btn" data-act="copy">Copy link</button>`); }
 
 /* ---------- suggestion board ---------- */
-// MORAL METAMORPHOSIIS: every suggestion, and whether MOZOW has answered it or made it
+// O: OPTIMIZATION, or MORAL METAMORPHOSIIS: every suggestion, and whether MOZOW has answered it or made it
 const votes = id => [S, ...others].filter(o => obj(o.votes)[id]).length, stateOf = i => i.status === 'Done' ? 'Fulfilled' : i.status === 'Doing' ? 'In progress' : i.reply ? 'Replied' : 'Waiting';
-let ideaTab = 'All', finds = [];
+let ideaTab = 'All', finds = [], asks = [], canAsk = !cloud;
 const isWorking = i => i.status === 'Doing', shelfOf = i => i.status === 'Done' ? 'Fulfilled' : isWorking(i) ? 'In progress' : 'Waiting'; // caterpillar, cocoon, butterfly
 function drawIdeas() {
   const sorted = [...ideas].sort((x, y) => votes(y.id) - votes(x.id) || y.at - x.at), L = sorted.filter(i => ideaTab === 'All' || shelfOf(i) === ideaTab), mineToo = i => S.accounts.some(a => a.id === i.by), n = k => ideas.filter(i => shelfOf(i) === k).length;
-  V.ideas.innerHTML = `<div class="top moral"><h1 class="wide">Moral Metamorphosiis</h1><p>Every suggestion hatches as a caterpillar. When MOZOW starts on it, it goes in a cocoon. Fulfilled, it flies.</p></div><canvas id="garden" role="img" aria-label="${n('Waiting')} waiting as caterpillars, ${n('In progress')} in cocoons, ${n('Fulfilled')} flying as butterflies"></canvas>
+  V.ideas.innerHTML = `<div class="top moral"><h1 class="wide">O: Optimization</h1><p class="wsay">Moral Metamorphosiis</p><p>Every suggestion hatches as a caterpillar. When MOZOW starts on it, it goes in a cocoon. Fulfilled, it flies.</p></div><canvas id="garden" role="img" aria-label="${n('Waiting')} waiting as caterpillars, ${n('In progress')} in cocoons, ${n('Fulfilled')} flying as butterflies"></canvas>
   <form class="ideaf" data-form-idea><label class="f"><span>What would make DIITO better?</span><textarea id="idea" data-d rows="2" maxlength="280">${esc(drafts.idea || '')}</textarea></label><div class="row"><button class="btn">Suggest it</button><button type="button" class="btn line" data-act="note">${boss ? `Notes${mailbag.length ? ' (' + mailbag.length + ')' : ''}` : 'Privately'}</button></div></form>
   ${boss && reports.length ? `<div class="idea"><div><p><b>${reports.length} reported ${reports.length === 1 ? 'thing' : 'things'}</b></p><button class="btn line" data-act="reports">Review</button></div></div>` : ''}
   <div class="tabs">${['All', 'Waiting', 'In progress', 'Fulfilled'].map(t => `<button data-itab="${t}" aria-pressed="${ideaTab === t}">${t}</button>`).join('')}</div>
@@ -837,24 +838,35 @@ const setIdea = (id, F) => { const i = ideas.find(q => q.id === id), { id: _, ..
 
 // WORLD WIDE WIIB lives in wiib.js. The app lends it colors, names and what people have added
 function drawWiib() {
-  Wiib.draw(V.wiib, { esc, wash, back: I.back, ink: h => ink(rgb(h)), added: () => finds, boss: () => boss, mine: by => S.accounts.some(a => a.id === by), name: by => person(by) ? full(person(by)) : 'someone who left', tint: h => { if (h) skin(h, ink(rgb(h))); else skin('', ''); Head.set(true, h ? ink(rgb(h)) === '#ffffff' : black()); } });
+  Wiib.draw(V.wiib, { esc, wash, back: I.back, ink: h => ink(rgb(h)), added: () => finds, asks: () => asks, canAsk: () => canAsk, boss: () => boss, mine: by => S.accounts.some(a => a.id === by), name: by => person(by) ? full(person(by)) : 'someone who left', tint: h => { if (h) skin(h, ink(rgb(h))); else skin('', ''); Head.set(true, h ? ink(rgb(h)) === '#ffffff' : black()); } });
 }
-function addFind(to) {
-  if (!cloud) return toast('Adding works in the public app.'); if (!cloud.user) return join(); if (!S.accounts.length) return profile(); const t = Wiib.all().find(f => f.id === to), k = t ? t.s : '';
-  open('Add to it', `<form data-form-find="${esc(to)}" novalidate>${t ? `<p class="note">A follow-up to: ${wash(t.t)}</p>` : ''}<label class="f"><span>Link to the source</span><input id="fu" type="url" inputmode="url" data-d maxlength="400" placeholder="https://" autocomplete="off"></label><label class="f"><span>Headline</span><input id="ft" data-d maxlength="110" autocomplete="off"></label><label class="f"><span>What did it find?</span><textarea id="ff" data-d rows="3" maxlength="600"></textarea></label><label class="f"><span>Who made it, and when?</span><input id="fw" data-d maxlength="120" autocomplete="off"></label><label class="f"><span>Strand</span><select id="fs">${Wiib.KEYS.map(q => `<option value="${q}" ${q === k ? 'selected' : ''}>${STRANDS[q].n}</option>`).join('')}</select></label><label class="f"><span>What does it show?</span><select id="fk"><option value="O">O: pain to minimize</option><option value="II">II: good to maximize</option></select></label><p class="note">MOZOW reads it before everyone can see it.</p><p class="err" role="alert"></p><button class="btn">Send to MOZOW</button></form>`);
+function askWeb() {
+  if (!cloud) return toast('Asking works in the public app.'); if (!cloud.user) return join(); if (!S.accounts.length) return profile();
+  open('Ask the web', '<form data-form-ask novalidate><label class="f"><span>What do you want to know about good AI?</span><textarea id="wq1" data-d rows="3" maxlength="140"></textarea></label><p class="note">Everyone can see your question and your name.</p><p class="err" role="alert"></p><button class="btn">Let it fly</button></form>');
+}
+async function saveAsk() {
+  const q = $('#wq1').value.trim().replace(/\s+/g, ' '), b = $('form > .btn', sheet); if (q.length < 4) return err('Write your question first.'); const twin = asks.find(a => a.q.toLowerCase() === q.toLowerCase()); if (twin) { sheet.close(); Wiib.open(twin.id); return toast('Somebody asked that already.'); }
+  const id = 'q' + uid(), x = { by: S.active, q, at: Date.now(), ate: '' }; b.disabled = true; err(''); try { await put('asks/' + id, x); if (!asks.some(a => a.id === id)) asks.push({ ...x, id }); drafts = {}; sheet.close(); Wiib.open(id); } catch (e) { b.disabled = false; err(rude(e) ? RUDE : 'That did not send. Try again.'); }
+}
+// a spider eats a question, or lets it go again when the answer was not one
+const feed = (id, ate) => { const a = asks.find(q => q.id === id); if (!a) return; const { id: _, ...x } = a; put('asks/' + id, { ...x, ate }).then(() => { const b = asks.find(q => q.id === id); if (b) b.ate = ate; Wiib.open(ate ? '' : id); }, () => toast('That did not save. Try again.')); };
+function addFind(to, ans = '') {
+  if (!cloud) return toast('Adding works in the public app.'); if (!cloud.user) return join(); if (!S.accounts.length) return profile(); const t = Wiib.all().find(f => f.id === to), k = t ? t.s : '', why = asks.find(a => a.id === ans);
+  open('Add to it', `<form data-form-find="${esc(to)}" novalidate>${t ? `<p class="note">A follow-up to: ${wash(t.t)}</p>` : ''}${why ? `<p class="note">For the question: ${wash(why.q)}</p>` : ''}<input type="hidden" id="fq" value="${why ? esc(ans) : ''}"><label class="f"><span>Link to the source</span><input id="fu" type="url" inputmode="url" data-d maxlength="400" placeholder="https://" autocomplete="off"></label><label class="f"><span>Headline</span><input id="ft" data-d maxlength="110" autocomplete="off"></label><label class="f"><span>What did it find?</span><textarea id="ff" data-d rows="3" maxlength="600"></textarea></label><label class="f"><span>Who made it, and when?</span><input id="fw" data-d maxlength="120" autocomplete="off"></label><label class="f"><span>Strand</span><select id="fs">${Wiib.KEYS.map(q => `<option value="${q}" ${q === k ? 'selected' : ''}>${STRANDS[q].n}</option>`).join('')}</select></label><label class="f"><span>What does it show?</span><select id="fk"><option value="O">O: pain to minimize</option><option value="II">II: good to maximize</option></select></label><p class="note">MOZOW reads it before everyone can see it.</p><p class="err" role="alert"></p><button class="btn">Send to MOZOW</button></form>`);
 }
 async function saveFind(to) {
   let u = null; try { u = new URL($('#fu').value.trim()); } catch (e) {} const t = $('#ft').value.trim(), f = $('#ff').value.trim(); if (!u || u.protocol !== 'https:') return err('Add a link that starts with https:// so people can check it.'); if (!t || !f) return err('Give it a headline and say what it found.'); if (Wiib.all().some(q => q.u === u.href)) return err('That source is already in the web.');
-  const b = $('form > .btn', sheet), id = 'x' + uid(), x = { by: S.active, t, f, w: $('#fw').value.trim(), u: u.href, s: $('#fs').value, k: $('#fk').value, to, ok: boss, at: Date.now() }; b.disabled = true; err('');
-  try { await put('finds/' + id, x); if (!finds.some(q => q.id === id)) finds.push({ ...x, id }); drafts = {}; sheet.close(); drawWiib(); Wiib.open(id); toast(boss ? 'Added.' : 'Sent to MOZOW.'); } catch (e) { b.disabled = false; err(rude(e) ? RUDE : 'That did not send. Try again.'); }
+  const b = $('form > .btn', sheet), id = 'x' + uid(), x = { by: S.active, t, f, w: $('#fw').value.trim(), u: u.href, s: $('#fs').value, k: $('#fk').value, to, ans: $('#fq').value, ok: boss, at: Date.now() }; b.disabled = true; err('');
+  try { await put('finds/' + id, x); if (!finds.some(q => q.id === id)) finds.push({ ...x, id }); const a = asks.find(q => q.id === x.ans && !q.ate); if (a && boss) a.ate = id; drafts = {}; sheet.close(); drawWiib(); Wiib.open(a && boss ? '' : id); toast(boss ? 'Added.' : 'Sent to MOZOW.'); } catch (e) { b.disabled = false; err(rude(e) ? RUDE : 'That did not send. Try again.'); }
 }
 function wiibTap(d) {
-  if ('wg' in d) { if (sheet.open) sheet.close(); Wiib.open(d.wg); return 1; } if (d.wside) { Wiib.side(d.wside); return 1; } if ('wadd' in d) { addFind(d.wadd); return 1; }
+  if ('wg' in d) { if (sheet.open) sheet.close(); Wiib.open(d.wg); return 1; } if (d.wside) { Wiib.side(d.wside); return 1; } if ('wadd' in d) { addFind(d.wadd, d.wans); return 1; }
+  if ('wask' in d) { askWeb(); return 1; } if (d.weat) { feed(d.weat, d.with); return 1; } if (d.wspit) { feed(d.wspit, ''); return 1; } if (d.wfree) { drop('asks/' + d.wfree).then(() => { Wiib.open(''); toast('Removed.'); }, () => toast('That did not work. Try again.')); return 1; }
   if ('wall' in d) { open('Every finding', '<input class="in" id="wq" autocomplete="off" aria-label="Search findings" placeholder="Try water or artists"><ul class="wrows" id="whits"></ul>'); const run = () => { $('#whits').innerHTML = Wiib.list($('#wq').value); }; $('#wq').oninput = run; run(); return 1; }
-  if (d.wok) { const { id, ...x } = finds.find(q => q.id === d.wok); put('finds/' + id, { ...x, ok: true }).then(() => { finds.find(q => q.id === id).ok = true; bag(); drawWiib(); toast('Approved. Everyone can see it now.'); }, () => toast('That did not save. Try again.')); return 1; }
+  if (d.wok) { const { id, ...x } = finds.find(q => q.id === d.wok); put('finds/' + id, { ...x, ok: true }).then(() => { finds.find(q => q.id === id).ok = true; const a = asks.find(q => q.id === x.ans && !q.ate); if (a) a.ate = id; bag(); if (a) Wiib.open(''); else drawWiib(); toast('Approved. Everyone can see it now.'); }, () => toast('That did not save. Try again.')); return 1; }
   if (d.wdrop) { drop('finds/' + d.wdrop).then(() => { bag(); Wiib.open(''); toast('Removed.'); }, () => toast('That did not work. Try again.')); return 1; }
 }
-async function drop(path) { const [c, id] = path.split('/'); if (db) await db.doc(path).delete(); if (c === 'ideas') ideas = ideas.filter(i => i.id !== id); if (c === 'reports') reports = reports.filter(i => i.id !== id); if (c === 'finds') finds = finds.filter(i => i.id !== id); if (c === 'posts') posts = posts.filter(i => i.id !== id); }
+async function drop(path) { const [c, id] = path.split('/'); if (db) await db.doc(path).delete(); if (c === 'ideas') ideas = ideas.filter(i => i.id !== id); if (c === 'reports') reports = reports.filter(i => i.id !== id); if (c === 'finds') { finds = finds.filter(i => i.id !== id); asks.forEach(a => { if (a.ate === id) a.ate = ''; }); } if (c === 'asks') asks = asks.filter(i => i.id !== id); if (c === 'posts') posts = posts.filter(i => i.id !== id); }
 
 /* ---------- keeping it safe ---------- */
 function more(id) {
@@ -926,7 +938,7 @@ function clubTap(b, d, e) {
 function clubSubmit(d) {
   if ('formCard' in d) { sendCard(); return 1; } if ('formNote' in d) { sendNote(); return 1; }
   if ('formFrat' in d) { saveFrat(d.formFrat); return 1; } if (d.formAuth) { auth(d.formAuth); return 1; }
-  if ('formFind' in d) { saveFind(d.formFind); return 1; } if (d.formReply) { setIdea(d.formReply, { reply: $('#ireply').value.trim() }).then(() => { sheet.close(); toast('Saved.'); }, () => toast('That did not save. Try again.')); return 1; }
+  if ('formAsk' in d) { saveAsk(); return 1; } if ('formFind' in d) { saveFind(d.formFind); return 1; } if (d.formReply) { setIdea(d.formReply, { reply: $('#ireply').value.trim() }).then(() => { sheet.close(); toast('Saved.'); }, () => toast('That did not save. Try again.')); return 1; }
   if ('formIdea' in d) { if (cloud && !cloud.user) { join(); return 1; } if (!S.accounts.length) { profile(); return 1; } const text = $('#idea').value.trim(); if (!text) return 1; const id = uid(), x = { text, by: S.active, at: Date.now(), status: 'New' }; put('ideas/' + id, x).then(() => { if (!ideas.some(i => i.id === id)) ideas.push({ ...x, id }); drafts = {}; mutate(s => { s.votes = { ...obj(s.votes), [id]: 1 }; }); ideaTab = 'All'; bag(); drawIdeas(); toast('It is on the list.'); if (cloud) cloud.note({ idea: id }).catch(() => {}); // so it can reach MOZOW's email too
     }, e => toast(rude(e) ? RUDE : 'That did not send. Try again.')); return 1; }
 }

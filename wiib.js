@@ -1,16 +1,20 @@
-/* WORLD WIDE WIIB: a web of research on making AI good. The findings are in wiib-data.js, and people's own come from the app.
+/* II: INTERACTIVE INTELLIGENCE, or the WORLD WIDE WIIB: a web of research on making AI good. The findings are spiders. They are in wiib-data.js, and people's own
+   come from the app. A question is a fly. It is stuck on the web until a spider with a source that answers it comes and eats it.
    Home is black or white. Inside a strand the whole screen takes that strand's color, the way a post takes its artist's. */
 const Wiib = (() => {
   const KEYS = Object.keys(STRANDS), KIND = { O: 'Pain to minimize', II: 'Good to maximize' }, PX = 3;
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const mark = k => `<i class="mk ${k}" aria-hidden="true"></i>`;
-  /* on the whole web the findings are little bugs: O is a beetle, II is an ant. They wander near their spot, run from a finger, and stop for a tap */
+  /* on the whole web the findings are little spiders, with O or II on their backs. They wander near their spot, run from a finger, and stop for a tap */
   let finger = null, drew = 0; const isBug = n => n.on && view.t === 'home' && n.el.classList.contains('dot');
   function crawl(n, dt) {
+    if (feast && feast.s === n && !n.held) { const f = nodes.get(feast.id), dx = f.x - n.tx, dy = f.y - n.ty, far = Math.hypot(f.x - n.x, f.y - n.y); if (!feast.at && far < 24) feast.at = performance.now(); if (!feast.at) { n.gx = dx; n.gy = dy; } else { n.gx = n.cx; n.gy = n.cy; } n.rest = .4; n.run = .3; }
+    else {
     n.cx ??= 0; n.cy ??= 0; n.gx ??= 0; n.gy ??= 0; n.rest = (n.rest ?? Math.random() * 4) - dt; if (n.held) { n.cx = n.cy = n.gx = n.gy = 0; n.run = 0; return; }
     if (finger) { const dx = n.tx + n.cx - finger.x, dy = n.ty + n.cy - finger.y, d = Math.hypot(dx, dy) || 1; if (d < finger.r && d > 15) { n.gx = n.cx + dx / d * 26; n.gy = n.cy + dy / d * 26; const m = Math.hypot(n.gx, n.gy); if (m > 34) { n.gx *= 34 / m; n.gy *= 34 / m; } n.run = .5; n.rest = 1.2; } else if (d <= 15) { n.gx = n.cx; n.gy = n.cy; n.rest = 1; } }
     if (n.rest < 0) { const a = Math.random() * 6.283, r = Math.random() * 10; n.gx = Math.cos(a) * r; n.gy = Math.sin(a) * r; n.rest = 1.5 + Math.random() * 5; }
-    for (const o of nodes.values()) if (o !== n && isBug(o)) { const ax = n.x - o.x, ay = n.y - o.y, q = Math.hypot(ax, ay); if (q < 25) { n.gx += (q ? ax / q : .7) * 12 * dt; n.gy += (q ? ay / q : .7) * 12 * dt; } } // they give each other room
+    for (const o of nodes.values()) if (o !== n && (isBug(o) || isFly(o))) { const ax = n.x - o.x, ay = n.y - o.y, q = Math.hypot(ax, ay); if (q < (isFly(o) ? 36 : 27) * (W < 350 ? .8 : 1)) { n.gx += (q ? ax / q : .7) * 12 * dt; n.gy += (q ? ay / q : .7) * 12 * dt; } } // they give each other room
+    }
     const dx = n.gx - n.cx, dy = n.gy - n.cy, d = Math.hypot(dx, dy), v = (n.run > 0 ? 130 : 11) * dt; n.run = Math.max(0, (n.run || 0) - dt); n.walks = d > 1; if (d > .5) { n.cx += dx * Math.min(1, v / d); n.cy += dy * Math.min(1, v / d); }
   }
   let X, el, stage, cv, panel, view = { t: 'home' }, side = null, W = 0, H = 0, raf = 0, last = 0, edges = [], rings = [], nodes = new Map();
@@ -22,6 +26,26 @@ const Wiib = (() => {
     if (me && me.to && get(me.to)) out.push({ id: me.to, why: 'This was added as a follow-up to it.' });
     added().filter(x => x.to === id).forEach(x => out.push({ id: x.id, why: 'Added as a follow-up.' })); return out;
   };
+
+  /* questions. One that was seen open and has been answered since is eaten while you watch */
+  const SEEN = 'diito-flies'; let feast = null, seen = []; try { seen = JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) {}
+  const asks = () => X.asks().filter(a => a.q), ask = id => asks().find(a => a.id === id), eaten = a => a.ate && get(a.ate), isFly = n => n.on && n.el.classList.contains('fly');
+  const flies = () => asks().filter(a => !eaten(a) || feast && feast.id === a.id || seen.includes(a.id)).sort((x, y) => y.at - x.at).slice(0, 14);
+  const keep = L => { seen = L.slice(-60); try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch (e) {} };
+  function hunt() { // send out the next spider that has an answer
+    if (view.t !== 'home') { feast = null; return; } const L = asks(); for (const a of L) if (!eaten(a) && !seen.includes(a.id)) seen.push(a.id); keep(seen.filter(id => L.some(a => a.id === id)));
+    if (feast) return; const a = L.find(q => eaten(q) && seen.includes(q.id)); if (!a) return; const s = nodes.get(a.ate), f = nodes.get(a.id); if (still || !s || !s.on || !f || !f.on) { keep(seen.filter(id => id !== a.id)); if (f && f.on) layout(); return; } feast = { id: a.id, s, at: 0, from: performance.now() }; s.el.style.zIndex = 3; wake();
+  }
+  function digest() { const { id, s } = feast; feast = null; s.el.style.zIndex = ''; keep(seen.filter(q => q !== id)); layout(); words(); hunt(); }
+  /* which findings might answer it: the words they share, where a rare word counts for more. Only a person says whether one really does */
+  const PLAIN = new Set('a an the and or but if is are was were be been do does did can could will would should may might of to in on at for from with by as it its this that these those i me my we our you your they them their he she what which who whom whose when where why how not no than then there here have has had get gets got make makes made more most much many very just really about into out up down over any some all ever ai artificial intelligence model models chatbot use used using tell know think thing things people person one two way ways take takes give gives want need always never like good bad best'.split(' '));
+  const KIN = [['water', 'energy', 'electric', 'power', 'carbon', 'climate', 'planet', 'environment', 'emission', 'pollut', 'sustain', 'earth'], ['lie', 'lying', 'truth', 'true', 'honest', 'hallucinat', 'accura', 'wrong', 'fact', 'guess', 'mistake'], ['art', 'artist', 'copyright', 'steal', 'stole', 'consent', 'scrap', 'cloak'], ['bias', 'racis', 'race', 'skin', 'gender', 'fair', 'unfair', 'discriminat'], ['doctor', 'medic', 'health', 'cancer', 'patient', 'hospital', 'disease'], ['school', 'teach', 'student', 'learn', 'tutor', 'kid', 'child', 'homework'], ['friend', 'lonel', 'love', 'relationship', 'companion'], ['job', 'work', 'worker', 'employ', 'replac'], ['agree', 'flatter', 'sycophan', 'please'], ['secret', 'hide', 'hidden', 'sneak', 'deceiv', 'decept', 'scheme', 'pretend'], ['transparen', 'open', 'inside', 'disclos', 'explain', 'interpret']];
+  const stem = w => w.length > 4 ? w.replace(/(ations?|ings?|ed|es|ly|s)$/, '') : w.replace(/s$/, ''), bits = t => [...new Set(String(t).toLowerCase().replace(/[’']/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 1 && !PLAIN.has(w)).map(stem))];
+  const same = (a, b) => a === b || Math.min(a.length, b.length) > 3 && (a.startsWith(b) || b.startsWith(a)), kin = w => KIN.find(L => L.some(k => same(w, k) || k.length > 3 && w.startsWith(k)));
+  function guess(q) {
+    const Q = bits(q); if (!Q.length) return []; const L = all().map(f => ({ f, top: bits(f.t + ' ' + f.l), rest: bits(f.f + ' ' + (f.c || '') + ' ' + STRANDS[f.s].n) })), W = Q.map(w => { const fam = kin(w), hit = x => x.top.some(b => same(w, b)) ? 1 : x.rest.some(b => same(w, b)) ? .7 : fam && x.top.some(b => fam.some(k => same(b, k))) ? .5 : fam && x.rest.some(b => fam.some(k => same(b, k))) ? .25 : 0, h = L.map(hit), n = h.filter(v => v >= .7).length; return { h, w: Math.log(1 + L.length / (n + 1)) }; }), sum = W.reduce((a, q) => a + q.w, 0);
+    return L.map((x, i) => [W.reduce((a, q) => a + q.w * q.h[i], 0) / sum, x.f]).filter(([v]) => v > .34).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, f]) => f);
+  }
 
   /* the web: nodes on springs, joined by lines drawn in big pixels */
   function node(id, cls, html, label, tap) {
@@ -36,6 +60,7 @@ const Wiib = (() => {
   function place(n, x, y, cls) { if (!n.seen) { n.x = W / 2; n.y = H / 2; n.seen = 1; } n.on = true; n.tx = x; n.ty = y; n.el.className = n.base + ' ' + (cls || ''); }
   const strandNode = k => { const s = STRANDS[k], n = node('s:' + k, 'st', X.esc(s.n), s.n, () => open(k)); n.el.style.setProperty('--c', s.g); n.el.style.setProperty('--k', X.ink(s.g)); return n; };
   const findNode = f => node(f.id, `fd ${f.k}${f.by ? ' mine' : ''}`, `${mark(f.k)}<span class="b">${X.esc(f.big)}</span><span class="l">${X.esc(f.l)}</span>`, `${f.t}. ${KIND[f.k]}.`, () => open(f.id));
+  const flyNode = a => node(a.id, 'fly', '', `Question: ${a.q}`, () => open(a.id));
   const dim = f => side && f.k !== side ? ' dim' : '';
   function layout() {
     W = stage.clientWidth; H = stage.clientHeight; if (!W) return; for (const n of nodes.values()) n.on = false; edges = []; rings = [];
@@ -48,16 +73,21 @@ const Wiib = (() => {
         const list = all().filter(f => f.s === k).slice(-14);
         list.forEach((f, j) => { const row = j % 3, col = j / 3 | 0, cols = Math.ceil(list.length / 3), sp = cols > 1 ? (col / (cols - 1) - .5) * .66 : (row - 1) * .2; place(findNode(f), ...at(a + sp + (row === 1 ? .1 : -.06), [.42, .56, .69][row]), 'dot' + dim(f)); });
       });
+      flies().forEach(a => { let h = 7; for (const c of a.id) h = h * 31 + c.charCodeAt(0) >>> 0; place(flyNode(a), ...at(-Math.PI / 2 + (h % 6 + .5) * Math.PI / 3 + ((h >> 4) % 9 - 4) * .05, .55 + (h >> 9) % 5 * .07), ''); }); // stuck between two strands
       // nudge the marks apart, and out from under the names and the middle
-      const dots = all().map(f => nodes.get(f.id)).filter(n => n && n.on);
+      const dots = [...all(), ...flies()].map(f => nodes.get(f.id)).filter(n => n && n.on);
       for (let r = 0; r < 80; r++) {
-        dots.forEach((p, i) => dots.slice(i + 1).forEach(q => { const dx = q.tx - p.tx || .1, dy = q.ty - p.ty || .1, d = Math.hypot(dx, dy), o = (25 - d) / 2; if (o > 0) { p.tx -= dx / d * o; p.ty -= dy / d * o; q.tx += dx / d * o; q.ty += dy / d * o; } }));
+        dots.forEach((p, i) => dots.slice(i + 1).forEach(q => { const dx = q.tx - p.tx || .1, dy = q.ty - p.ty || .1, d = Math.hypot(dx, dy), o = ((isFly(p) || isFly(q) ? 36 : 27) * (W < 350 ? .8 : 1) - d) / 2; if (o > 0) { p.tx -= dx / d * o; p.ty -= dy / d * o; q.tx += dx / d * o; q.ty += dy / d * o; } }));
         for (const p of dots) {
           const d = Math.hypot(p.tx - cx, p.ty - cy) || 1; if (d < 50) { p.tx = cx + (p.tx - cx) / d * 50; p.ty = cy + (p.ty - cy) / d * 50; }
           for (const k of KEYS) { const s = nodes.get('s:' + k), half = STRANDS[k].n.length * 5 + 26; if (Math.abs(p.tx - s.tx) < half && Math.abs(p.ty - s.ty) < 34) p.ty = s.ty + (s.ty < cy ? 34 : -34); }
         }
       }
       [.38, .56, .74, .92].forEach(r => { for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 3, b = a + Math.PI / 3, m = at((a + b) / 2, r * .8); rings.push([at(a, r), m], [m, at(b, r)]); } });
+    } else if (view.t === 'ask') {
+      const a = view.a, eat = eaten(a), L = eat ? [eat] : guess(a.q), n = L.length, rx = Math.min(W / 2 - 58, 210), ry = Math.min(H / 2 - 60, 200); place(flyNode(a), cx, cy, 'hub');
+      L.forEach((f, i) => { const g = -Math.PI / 2 + i * 2 * Math.PI / n; place(findNode(f), cx + Math.cos(g) * rx, cy + Math.sin(g) * ry, ''); edges.push([a.id, f.id, 2]); });
+      [.35, .6, .85, 1.1].forEach(r => { for (let i = 0; i < 6; i++) { const p = -Math.PI / 2 + i * Math.PI / 3, q = p + Math.PI / 3, at = (g, k) => [cx + Math.cos(g) * rx * k, cy + Math.sin(g) * ry * k], m = at((p + q) / 2, r * .8); rings.push([at(p, r), m], [m, at(q, r)]); if (r > 1) rings.push([[cx, cy], at(p, r)]); } });
     } else {
       const strand = view.t === 'strand', hub = strand ? 's:' + view.k : view.f.id; place(strand ? strandNode(view.k) : findNode(view.f), cx, cy, 'hub');
       const ring = strand ? all().filter(f => f.s === view.k).slice(0, 8).map(f => [findNode(f), dim(f), f]) : [[strandNode(view.f.s), 'edge'], ...threads(view.f.id).slice(0, 7).map(t => { const f = get(t.id); return [findNode(f), '', f]; })];
@@ -68,16 +98,26 @@ const Wiib = (() => {
     for (const n of nodes.values()) if (!n.on) n.el.className = n.base + ' off';
     if (still) { for (const n of nodes.values()) if (n.on) { n.x = n.tx; n.y = n.ty; n.vx = n.vy = 0; } draw(); } else wake();
   }
+  const LEGS = [[[2, -2], [3, -3], [3, -4]], [[2, -1], [3, -1], [4, -2]], [[2, 0], [3, 0], [4, 1]], [[2, 1], [3, 2], [3, 3]]];
+  // a fly, stuck by its feet. It buzzes now and then, and silk goes around it when it is caught
+  const FLY = ['.o...o.', '..ooo..', 'vv#o#vv', 'vvv#vvv', '.vv#vv.', 'o.o#o.o', '.o.#.o.'], BUZZ = ['.o...o.', '..ooo..', '..#o#..', 'vvv#vvv', 'vvv#vvv', 'o.o#o.o', '.o.#.o.'], SILK = ['..www..', '.wwoww.', 'wowwwow', 'wwwowww', 'wowwwow', '.wwoww.', '..www..'];
+  function fly(x, n, now) {
+    const hub = n.el.classList.contains('hub'), z = hub ? 3 : 1, a = ask(n.id), f = feast && feast.id === n.id && feast.at ? (now - feast.at) / 1500 : 0, done = hub && a && eaten(a), at = now / 1000 + n.id.charCodeAt(1), buzz = !still && !f && !done && at % 4.2 < 1.1, j = buzz ? (now / 60 | 0) % 2 : 0, rows = done || f > .35 ? SILK : buzz && (now / 45 | 0) % 2 ? BUZZ : FLY;
+    const ink = x.fillStyle, paper = getComputedStyle(el).backgroundColor, l = Math.round(n.x / PX) - (3.5 * z | 0) + (f && f < .8 ? (now / 50 | 0) % 2 : j), u = Math.round(n.y / PX) - (3.5 * z | 0); if (f > .75) { for (let i = 0; i < 6; i++) { const g = i * 1.05, r = (f - .75) * 34; x.fillRect(Math.round(n.x / PX + Math.cos(g) * r), Math.round(n.y / PX + Math.sin(g) * r), 1, 1); } if (f > .85) return; }
+    if (!hub && !f) { x.fillStyle = paper; x.globalAlpha = .8; x.fillRect(l - 1, u - 2, 9, 11); x.fillRect(l - 2, u - 1, 11, 9); x.globalAlpha = 1; }
+    const lit = paper === 'rgb(255, 255, 255)' ? 46 : 62; rows.forEach((r, q) => [...r].forEach((c, i) => { if (c === '.') return; const hue = `hsl(${(i * 24 + q * 30 + (still ? 0 : at * 90)) % 360 | 0} 100% ${lit}%)`; if (c === 'w') { x.fillStyle = paper; x.fillRect(l + i * z, u + q * z, z, z); x.fillStyle = ink; x.globalAlpha = .3; } else { x.fillStyle = c === 'o' ? ink : hue; if (c === 'v') x.globalAlpha = .55; } x.fillRect(l + i * z, u + q * z, z, z); x.globalAlpha = 1; })); x.fillStyle = ink;
+  }
   function draw() {
     const w = Math.ceil(W / PX), h = Math.ceil(H / PX), x = cv.getContext('2d'); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } x.clearRect(0, 0, w, h); x.fillStyle = getComputedStyle(el).color;
     const line = (ax, ay, bx, by, s) => { let i = ax / PX | 0, j = ay / PX | 0; const m = bx / PX | 0, n = by / PX | 0, dx = Math.abs(m - i), dy = -Math.abs(n - j), p = i < m ? 1 : -1, q = j < n ? 1 : -1; let e = dx + dy; for (let g = 0; g < 900; g++) { x.fillRect(i, j, s, s); if (i === m && j === n) break; const d = 2 * e; if (d >= dy) { e += dy; i += p; } if (d <= dx) { e += dx; j += q; } } };
     x.globalAlpha = .3; rings.forEach(([a, b]) => line(...a, ...b, 1)); x.globalAlpha = 1;
     for (const [i, j, s] of edges) { const a = nodes.get(i), b = nodes.get(j); line(a.x, a.y, b.x, b.y, s); }
-    for (const n of nodes.values()) if (isBug(n)) { // legs and feelers, one big pixel at a time
-      const a = Math.round(n.x / PX), b = Math.round(n.y / PX), t = still || !n.walks ? 0 : (performance.now() / (n.run > 0 ? 45 : 130) | 0) % 2; x.globalAlpha = n.el.classList.contains('dim') ? .2 : 1;
-      for (const [i, r] of [[0, -2], [1, 0], [2, 1]]) for (const s of [-1, 1]) { const up = (i + (s > 0) + t) % 2; x.fillRect(a + (s < 0 ? -3 : 2), b + r, 1, 1); if (i !== 1) x.fillRect(a + (s < 0 ? -4 : 3), b + r + (up ? -1 : 0), 1, 1); }
-      const f = n.el.classList.contains('II'); if (f) { x.fillRect(a - 2, b - 4, 1, 2); x.fillRect(a + 1, b - 4, 1, 2); } else { x.fillRect(a - 1, b - 3, 2, 1); } x.globalAlpha = 1;
+    const now = performance.now();
+    for (const n of nodes.values()) if (isBug(n)) { // eight legs, one big pixel at a time
+      const a = Math.round(n.x / PX), b = Math.round(n.y / PX), t = still || !n.walks ? 0 : (now / (n.run > 0 ? 45 : 130) | 0) % 2; x.globalAlpha = n.el.classList.contains('dim') ? .2 : 1;
+      LEGS.forEach((L, k) => { for (const s of [0, 1]) L.forEach(([i, j], q) => x.fillRect(a + (s ? i : -1 - i), b + j + (q === 2 && (k + s + t) % 2 ? k < 2 ? 1 : -1 : 0), 1, 1)); }); x.globalAlpha = 1;
     }
+    for (const n of nodes.values()) if (isFly(n)) fly(x, n, now);
     for (const n of nodes.values()) if (n.on) n.el.style.transform = `translate(${Math.round(n.x)}px,${Math.round(n.y)}px)`;
   }
   function wake() { if (still && ![...nodes.values()].some(n => n.held)) return layoutStill(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } }
@@ -86,41 +126,53 @@ const Wiib = (() => {
     const dt = Math.min(.032, (now - last) / 1000 || .016); last = now; let busy = false, alive = false; if (el.hidden) { raf = 0; return; }
     for (const [i, j] of edges) { const a = nodes.get(i), b = nodes.get(j); for (const [p, q] of [[a, b], [b, a]]) if (p.held && !q.held) { q.vx += (p.x - p.tx) * 34 * dt; q.vy += (p.y - p.ty) * 34 * dt; } } // pull one and its neighbours follow
     for (const n of nodes.values()) {
-      if (!n.on) continue; const bug = isBug(n); if (bug) { crawl(n, dt); alive = true; } const [gx, gy] = n.held || [n.tx + (bug ? n.cx : 0), n.ty + (bug ? n.cy : 0)], k = n.held ? 900 : 150, c = n.held ? 55 : 15;
+      if (!n.on) continue; if (isFly(n)) alive = true; const bug = isBug(n); if (bug) { crawl(n, dt); alive = true; } const [gx, gy] = n.held || [n.tx + (bug ? n.cx : 0), n.ty + (bug ? n.cy : 0)], k = n.held ? 900 : 150, c = n.held ? 55 : 15;
       n.vx += ((gx - n.x) * k - n.vx * c) * dt; n.vy += ((gy - n.y) * k - n.vy * c) * dt; n.x += n.vx * dt; n.y += n.vy * dt;
       if (n.held || Math.abs(gx - n.x) + Math.abs(gy - n.y) + Math.abs(n.vx) + Math.abs(n.vy) > (bug ? 9 : .6)) busy = true;
     }
+    if (feast && (feast.at ? now - feast.at > 1500 : now - feast.from > 9000)) digest();
     if (busy || now - drew > 45) { drew = now; draw(); } raf = busy || alive ? requestAnimationFrame(step) : 0;
   }
 
   /* the words under it */
   const row = (f, why) => `<li><button data-wg="${X.esc(f.id)}">${mark(f.k)}<span><b>${X.wash(f.t)}</b>${why ? `<small>${X.esc(why)}</small>` : ''}</span></button></li>`;
+  const FM = `<i class="mk flym" aria-hidden="true"><svg viewBox="0 0 7 7" shape-rendering="crispEdges">${FLY.map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<path d="M${x} ${y}h1v1h-1z"${c === 'v' ? ' opacity=".45"' : ''}/>`).join('')).join('')}</svg></i>`;
+  const arow = a => `<li><button data-wg="${X.esc(a.id)}">${FM}<span><b>${X.wash(a.q)}</b></span></button></li>`;
   const up = (id, t) => `<button class="wup" data-wg="${id}">${X.back}${X.esc(t)}</button>`;
   const keys = () => `<div class="wkey" role="group" aria-label="Show">${['O', 'II'].map(k => `<button data-wside="${k}" aria-pressed="${side === k}">${mark(k)}<span>${KIND[k]}</span></button>`).join('')}</div>`;
   function words() {
     if (view.t === 'home') {
-      const wait = X.boss() ? added().filter(f => !f.ok) : [];
-      panel.innerHTML = `<div class="wtwo"><section>${mark('O')}<h2 class="wide">Optimization</h2><p>Less waste, fewer mistakes, less harm. Every O on the web is a pain to minimize.</p></section><section>${mark('II')}<h2 class="wide">Interactive Intelligence</h2><p>A person and a machine thinking together, with the person in charge. Every II is a good to maximize.</p></section></div>
-      <h2 class="wide">What makes AI good?</h2><p>${all().length} findings, each tied to a real source. Tap a strand to step inside, or tap a bug to read what it carries.</p>${keys()}
+      const wait = X.boss() ? added().filter(f => !f.ok) : [], stuck = asks().filter(a => !eaten(a)).sort((x, y) => y.at - x.at);
+      panel.innerHTML = `${X.canAsk() ? '<div class="row"><button class="btn" data-wask>Ask a question</button></div><p>It lands on the web as a fly. A spider with a source that answers it comes and eats it.</p>' : ''}
+      ${stuck.length ? `<h3 class="wide">${stuck.length === 1 ? 'One fly' : stuck.length + ' flies'} waiting</h3><ul class="wrows">${stuck.slice(0, 5).map(arow).join('')}</ul>` : ''}<h2 class="wide">It's not just AI,<br>it's O • II</h2><div class="wtwo"><section>${mark('O')}<h2 class="wide">Optimization</h2><p>Less waste, fewer mistakes, less harm. Every O on the web is a pain to minimize.</p></section><section>${mark('II')}<h2 class="wide">Interactive Intelligence</h2><p>A person and a machine thinking together, with the person in charge. Every II is a good to maximize.</p></section></div>
+      <h2 class="wide">What makes AI good?</h2><p>${all().length} findings, each tied to a real source. Tap a strand to step inside, or tap a spider to read what it carries.</p>${keys()}
       ${wait.length ? `<h3 class="wide">Waiting for your yes</h3><ul class="wrows">${wait.map(f => row(f, STRANDS[f.s].n)).join('')}</ul>` : ''}<div class="row"><button class="btn" data-wadd="">Add to it</button><button class="btn line" data-wall>See all</button></div>`;
     } else if (view.t === 'strand') {
       const s = STRANDS[view.k], more = all().filter(f => f.s === view.k).slice(8);
       panel.innerHTML = `${up('', 'Whole web')}<h2 class="wide">${s.q}</h2><p>${s.p}</p>${keys()}<div class="wbox"><h3 class="wide">What you can do</h3><p>${s.d}</p></div>${more.length ? `<h3 class="wide">More</h3><ul class="wrows">${more.map(f => row(f)).join('')}</ul>` : ''}<div class="row"><button class="btn line" data-wadd="">Add to it</button></div>`;
+    } else if (view.t === 'ask') {
+      const a = view.a, eat = eaten(a), L = eat ? [eat] : guess(a.q), judge = X.boss() || X.mine(a.by), sent = added().some(f => !f.ok && f.ans === a.id);
+      panel.innerHTML = `${up('', 'Whole web')}<h2 class="wide">${X.wash(a.q)}</h2><p class="note">Asked by ${X.esc(X.name(a.by))}.</p>
+      ${eat ? `<h3 class="wide">Eaten by</h3><ul class="wrows">${row(eat, eat.f)}</ul>${judge ? `<div class="row"><button class="btn line" data-wspit="${X.esc(a.id)}">That did not answer it</button></div>` : ''}`
+      : `${L.length ? `<h3 class="wide">${L.length === 1 ? 'This spider' : 'These spiders'} might know</h3><div class="wmaybe">${L.map(f => `<ul class="wrows">${row(f, f.f)}</ul>${judge ? `<button class="btn" data-weat="${X.esc(a.id)}" data-with="${X.esc(f.id)}">Yes, this answers it</button>` : ''}`).join('')}</div>` : '<p>No spider on the web knows this yet. The fly stays until somebody brings a source.</p>'}
+      ${sent ? '<p class="note">A source for this one is waiting for MOZOW\'s yes.</p>' : ''}<div class="row"><button class="btn line" data-wadd="" data-wans="${X.esc(a.id)}">Add a source that answers it</button></div>`}
+      ${judge ? `<div class="row"><button class="btn line" data-wfree="${X.esc(a.id)}">Remove this question</button></div>` : ''}`;
     } else {
-      const f = view.f, th = threads(f.id); let host = ''; try { host = new URL(f.u).hostname.replace(/^www\./, ''); } catch (e) {}
+      const f = view.f, th = threads(f.id), ate = asks().filter(a => a.ate === f.id); let host = ''; try { host = new URL(f.u).hostname.replace(/^www\./, ''); } catch (e) {}
       panel.innerHTML = `${up(f.s, STRANDS[f.s].n)}<h2 class="wide">${X.wash(f.t)}</h2><p>${X.wash(f.f)}</p>${f.c ? `<div class="wbox"><h3 class="wide">The catch</h3><p>${X.esc(f.c)}</p></div>` : ''}
       <a class="btn" href="${X.esc(f.u)}" target="_blank" rel="noopener">Read the source</a><p class="note">${X.esc(host)}. ${X.wash((f.w || '').replace(/([^.])$/, '$1.'))}${f.by ? ` Added by ${X.esc(X.name(f.by))}.` : ''}</p>
       <p class="note">${f.by ? (f.ok ? 'MOZOW said yes to this one. Read the source yourself before you trust it.' : 'Only you and MOZOW can see this until MOZOW says yes.') : 'Compared with the linked page on 23 December 2026, not with the whole study behind it.'}</p>
       ${f.by && (X.boss() || X.mine(f.by)) ? `<div class="row">${X.boss() && !f.ok ? `<button class="btn" data-wok="${X.esc(f.id)}">Approve</button>` : ''}<button class="btn line" data-wdrop="${X.esc(f.id)}">Remove</button></div>` : ''}
-      ${th.length ? `<h3 class="wide">Threads</h3><p class="note">Claude's reading of how these connect, not a claim from the papers.</p><ul class="wrows">${th.map(t => row(get(t.id), t.why)).join('')}</ul>` : ''}<div class="row"><button class="btn line" data-wadd="${X.esc(f.id)}">Add a follow-up</button></div>`;
+      ${ate.length ? `<h3 class="wide">Questions it ate</h3><ul class="wrows">${ate.map(arow).join('')}</ul>` : ''}${th.length ? `<h3 class="wide">Threads</h3><p class="note">Claude's reading of how these connect, not a claim from the papers.</p><ul class="wrows">${th.map(t => row(get(t.id), t.why)).join('')}</ul>` : ''}<div class="row"><button class="btn line" data-wadd="${X.esc(f.id)}">Add a follow-up</button></div>`;
     }
   }
-  function open(id) { const f = get(id); view = STRANDS[id] ? { t: 'strand', k: id } : f ? { t: 'find', f } : { t: 'home' }; el.scrollTop = 0; draw2(); const h = panel.querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); }
-  const color = () => view.t === 'home' ? '' : STRANDS[view.k || view.f.s].g;
+  function open(id) { const f = get(id), a = ask(id); view = STRANDS[id] ? { t: 'strand', k: id } : a ? { t: 'ask', a } : f ? { t: 'find', f } : { t: 'home' }; el.scrollTop = 0; draw2(); const h = panel.querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  const color = () => view.t === 'home' || view.t === 'ask' ? '' : STRANDS[view.k || view.f.s].g;
   function draw2() {
     if (view.t === 'find') { const f = get(view.f.id); if (f) view.f = f; else view = { t: 'home' }; }
-    for (const [id, n] of nodes) if (!n.base.startsWith('nd st') && id !== 'core' && !get(id)) { n.el.remove(); nodes.delete(id); }
-    X.tint(color()); el.dataset.at = view.t; layout(); words();
+    if (view.t === 'ask') { const a = ask(view.a.id); if (a) view.a = a; else view = { t: 'home' }; }
+    if (feast && !ask(feast.id)) feast = null; for (const [id, n] of nodes) if (!n.base.startsWith('nd st') && id !== 'core' && !get(id) && !ask(id)) { n.el.remove(); nodes.delete(id); }
+    X.tint(color()); el.dataset.at = view.t; layout(); words(); setTimeout(hunt, 900);
   }
   return {
     KEYS, KIND, all, color, home: () => { view = { t: 'home' }; }, open,
@@ -129,7 +181,7 @@ const Wiib = (() => {
     side: k => { side = side === k ? null : k; layout(); words(); },
     draw(root, ctx) {
       X = ctx; el = root;
-      if (!stage) { el.innerHTML = '<h1 class="wide">World Wide WIIB</h1><p class="wsay">It\'s not just AI, it\'s O • II</p><div class="wstage" role="group" aria-label="The web"><canvas aria-hidden="true"></canvas></div><div class="wpanel"></div>'; stage = el.querySelector('.wstage'); cv = el.querySelector('canvas'); panel = el.querySelector('.wpanel'); const at = (e, r) => { const q = stage.getBoundingClientRect(); finger = { x: e.clientX - q.left, y: e.clientY - q.top, r }; }; stage.addEventListener('pointermove', e => at(e, 44), { passive: true }); stage.addEventListener('pointerdown', e => { at(e, 80); if (e.pointerType !== 'mouse') setTimeout(() => { finger = null; }, 350); }, { passive: true }); stage.addEventListener('pointerleave', () => { finger = null; }); new ResizeObserver(() => { if (stage.clientWidth && (stage.clientWidth !== W || stage.clientHeight !== H)) layout(); }).observe(stage); }
+      if (!stage) { el.innerHTML = '<h1 class="wide">II: Interactive<br>Intelligence</h1><p class="wsay">World Wide WIIB</p><div class="wstage" role="group" aria-label="The web"><canvas aria-hidden="true"></canvas></div><div class="wpanel"></div>'; stage = el.querySelector('.wstage'); cv = el.querySelector('canvas'); panel = el.querySelector('.wpanel'); const at = (e, r) => { const q = stage.getBoundingClientRect(); finger = { x: e.clientX - q.left, y: e.clientY - q.top, r }; }; stage.addEventListener('pointermove', e => at(e, 44), { passive: true }); stage.addEventListener('pointerdown', e => { at(e, 80); if (e.pointerType !== 'mouse') setTimeout(() => { finger = null; }, 350); }, { passive: true }); stage.addEventListener('pointerleave', () => { finger = null; }); new ResizeObserver(() => { if (stage.clientWidth && (stage.clientWidth !== W || stage.clientHeight !== H)) layout(); }).observe(stage); }
       draw2();
     }
   };
