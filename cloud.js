@@ -1,6 +1,6 @@
 /* Public beta only: gives the app its shared accounts, posts and files from Supabase, in the shape app.js expects. */
 window.cloud = (() => {
-  const { url, key } = window.DIITO, K = 'diito-session', T = { people: 1, posts: 1, frats: 1, ideas: 1, finds: 1, asks: 1, samples: 1, reports: 1 };
+  const { url, key } = window.DIITO, K = 'diito-session', T = { people: 1, posts: 1, frats: 1, ideas: 1, finds: 1, asks: 1, samples: 1, reports: 1, gear: 1, reach: 1 };
   let ses = null; try { ses = JSON.parse(localStorage.getItem(K)); } catch (e) {}
   const keepS = s => { ses = s; try { s ? localStorage.setItem(K, JSON.stringify(s)) : localStorage.removeItem(K); } catch (e) {} };
   const take = j => keepS({ at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in - 90) * 1000, id: j.user.id });
@@ -59,7 +59,7 @@ window.cloud = (() => {
     async unsend(id) { await call('/rest/v1/messages?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }); box = box.filter(m => m.id !== id); onMail && onMail(box); },
     room: '', rooms: () => [], hall, halls(f) { onHall = f; }, async hallSend(f, m) { await call('/rest/v1/halls', { method: 'POST', json: { id: m.id, frat: f, doc: m.doc }, headers: { prefer: 'return=minimal' } }); if (halls[f]) halls[f].busy = false; await hall(f).catch(() => {}); }, async hallDrop(f, id) { const r = await call('/rest/v1/halls?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { prefer: 'return=representation' } }); if (!r || !r.length) throw new Error('not allowed'); if (halls[f]) { halls[f].box = halls[f].box.filter(m => m.id !== id); onHall && onHall(f, halls[f].box); } },
     note: n => call('/functions/v1/feedback', { method: 'POST', json: n }), notes: () => call('/rest/v1/feedback?select=*&order=id.desc&limit=200'), clearNote: id => call('/rest/v1/feedback?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }),
-    logout() { keepS(null); }, labelAI: id => call('/rest/v1/rpc/label_ai', { method: 'POST', json: { post_id: id } }), async removeMe() { // every file first, while there is still an account to remove them with
+    logout() { keepS(null); }, bank: (n, json) => call('/rest/v1/rpc/' + n, { method: 'POST', json: json || {} }), look: c => pull(c).catch(() => {}), labelAI: id => call('/rest/v1/rpc/label_ai', { method: 'POST', json: { post_id: id } }), async removeMe() { // every file first, while there is still an account to remove them with
       for (let n = 0; n < 50; n++) { const L = await call('/storage/v1/object/list/m', { method: 'POST', json: { prefix: ses.id, limit: 100, offset: 0 } }); if (!L.length) break; await call('/storage/v1/object/m', { method: 'DELETE', json: { prefixes: L.map(f => ses.id + '/' + f.name) } }); }
       await call('/rest/v1/rpc/delete_me', { method: 'POST', json: {} }); keepS(null); },
   };

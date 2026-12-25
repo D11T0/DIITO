@@ -1,4 +1,4 @@
-/* The word of the day: six letters, six tries. Finding it, or running out of tries, opens Explore, and the word becomes that day's art prompt.
+/* The WORDII, a new word every day: six letters, six tries. Finding it, or running out of tries, opens Explore, and the word becomes that day's art prompt.
    It changes at midnight where you are, and today's tries stay on this device. */
 const Word = (() => {
   const LIST = 'WINTER MIRROR PUDDLE DRAGON CANDLE SHADOW GUITAR ISLAND BUBBLE ROCKET FLOWER PIRATE CASTLE SPIRAL TEACUP JUNGLE BRIDGE WINDOW COCOON THREAD PLANET MONKEY VELVET HIDDEN ANCHOR SPIDER CIRCUS POCKET GOLDEN MUSEUM SUNSET PARROT TANGLE BOUNCE SECRET LETTER MEADOW ROBOTS NEEDLE COFFEE STATUE GLITCH FOREST TICKLE HELMET COSMIC BUTTON CANYON VIOLET ESCAPE RABBIT MELODY LADDER FROZEN WIZARD PEPPER SUBWAY INSECT MEMORY PUPPET ORANGE STREAM TEMPLE GIGGLE FOSSIL TUNNEL COMICS SPRING BOTTLE HEROES SILENT MOSAIC CHERRY MOTION KITTEN DESERT RIBBON FRIEND SPLASH PILLOW KNIGHT MAGNET LEAVES CAMERA BROKEN TURTLE BREEZE DOODLE FUTURE MARKET CIRCLE BANANA RITUAL VOYAGE STREET SQUARE NATURE COOKIE SCREAM WINGED PIXELS GARDEN SAILOR GINGER SIGNAL DREAMS TOMATO BRIGHT SAFARI STAIRS LEGEND NECTAR MASKED YELLOW FABRIC WONDER BASKET ENGINE BEETLE FLIGHT CORNER MOTHER ARCADE CHEESE GALAXY STRIPE MITTEN VALLEY SPIRIT INVENT PURPLE WOBBLE JACKET SUMMER POLLEN BALLET ORIGIN DINNER FALLEN SKETCH GROWTH ANIMAL SANDAL RHYTHM MELTED PEOPLE THORNS SILVER VIOLIN CHANGE KETTLE STATIC FATHER LAYERS PICKLE ENERGY AUTUMN SHRINE GENTLE ACORNS HARBOR POSTER FIERCE MUFFIN SISTER DOUBLE BRANCH HUMANS MYSTIC GARAGE TENDER CANVAS'.split(' ');
@@ -15,9 +15,9 @@ const Word = (() => {
   const row = (g, i) => { const done = i < st.tries.length, r = done ? score(g) : []; return `<div class="wr ${!done && i === st.tries.length && shake ? 'no' : ''} ${i === fresh ? 'flip' : ''}">${Array.from({ length: N }, (_, k) => `<b class="${done ? 's' + r[k] : g[k] ? 'on' : ''}" style="--n:${k}"${done ? ` aria-label="${g[k]}, ${NAME[r[k]]}"` : ''}>${g[k] || ''}</b>`).join('')}</div>`; };
   function html(ctx) {
     X = ctx; roll(); const w = today(), n = st.tries.length;
-    if (st.end) return `<div class="word over"><p>${st.end === 'won' ? `You got it in ${n}${st.run > 1 ? `. ${st.run} days in a row` : ''}` : 'That\'s okay. The word was'}</p><h1 class="wide">${w}</h1><p>Now make it. Draw it, write it, film it, build it.</p><div class="stack"><button class="btn" data-word="make">Make it</button><button class="btn line" data-word="go">Explore</button><button class="btn line" data-word="share">Share your tries</button></div></div>`;
+    if (st.end) return `<div class="word over"><p>${st.end === 'won' ? `You got it in ${n}${st.run > 1 ? `. ${st.run} days in a row` : ''}` : 'That\'s okay. The WORDII was'}</p><h1 class="wide">${w}</h1><p>Now make it. Draw it, write it, film it, build it.</p><div class="stack"><button class="btn" data-word="make">Make it</button><button class="btn line" data-word="go">Explore</button><button class="btn line" data-word="share">Share your tries</button></div></div>`;
     const best = {}; st.tries.forEach(g => score(g).forEach((v, i) => { best[g[i]] = Math.max(best[g[i]] ?? 0, v); }));
-    return `<div class="word"><div class="whead"><div><h1 class="wide">Word of the day</h1><p>Guess it to open Explore. Six letters, six tries.</p></div></div>
+    return `<div class="word"><div class="whead"><div><h1 class="wide">WORDII</h1><p>Guess it to open Explore. Six letters, six tries.</p></div></div>
       <div class="wrows6" role="group" aria-label="Your tries">${Array.from({ length: N }, (_, i) => row(st.tries[i] || (i === n ? typed : ''), i)).join('')}</div>
       <div class="wleg"><span><b class="s2">A</b>Right spot</span><span><b class="s1">A</b>Wrong spot</span></div>
       <div class="keys">${['QWERTYUIOP', 'ASDFGHJKL', '+ZXCVBNM-'].map(r => `<div>${[...r].map(c => c === '+' ? '<button data-key="Enter" class="big">Enter</button>' : c === '-' ? '<button data-key="Backspace" class="big" aria-label="Delete letter">Del</button>' : `<button data-key="${c}" class="${best[c] === undefined ? '' : 's' + best[c]}">${c}</button>`).join('')}</div>`).join('')}</div>${n ? '<button class="wskip" data-word="skip">Just show me</button>' : ''}</div>`;
@@ -38,7 +38,7 @@ const Word = (() => {
     if (d.key) { if (!st.wait) press(d.key); return true; }
     if (d.word === 'skip') { if (!st.wait) { end('shown'); X.draw(); } return true; }
     if (d.word === 'go' || d.word === 'make') { st.seen = true; keep(); X.draw(); if (d.word === 'make') X.make(); return true; }
-    if (d.word === 'share') { X.share(`DIITO word of the day, ${st.end === 'won' ? st.tries.length : 'X'}/6\n${st.tries.map(g => score(g).map(v => '⬜🔲⬛'.match(/./gu)[v]).join('')).join('\n')}`); return true; }
+    if (d.word === 'share') { X.share(`DIITO WORDII, ${st.end === 'won' ? st.tries.length : 'X'}/6\n${st.tries.map(g => score(g).map(v => '⬜🔲⬛'.match(/./gu)[v]).join('')).join('\n')}`); return true; }
     return false;
   }
   // closed the app after the last try but before the answer: finish it now

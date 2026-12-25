@@ -1,6 +1,7 @@
 /* ENTROPIIA: a white sphere that grows as DIITO does. Each person has one identity in here at a time. You walk around as yours and use
    that identity's magic on the others. Only people who are in here this moment have a DIITO on it. It goes when they do.
-   Nothing that happens here is saved. Places on the sphere are arrows of length 1 from its middle, and one unit is as wide as a DIITO is thick. */
+   Everybody carries the relic of their magic. Beat somebody and their DIITO goes back to its room, and you get OMIINS. Losing costs nothing.
+   Who beat whom is kept for a day so nobody is paid for it over and over. Nothing else here is saved. Places on the sphere are arrows of length 1 from its middle, and one unit is as wide as a DIITO is thick. */
 const Ent = (() => {
   const { sin, cos, min, max, abs, PI, round, hypot, sqrt, floor, random: rnd } = Math, still = matchMedia('(prefers-reduced-motion:reduce)').matches, N = Sprite.N, PX = 26; // PX: small squares to one unit
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], by = (a, k) => [a[0] * k, a[1] * k, a[2] * k], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -13,12 +14,13 @@ const Ent = (() => {
   const FATE = ['Good soup.', 'New shoes.', 'Big art.', 'A frog.', 'Soon.', 'Yes.', 'Ask again.', 'Pizza.', 'You win.', 'Two naps.'];
 
   let cv, x, api = null, list = new Map(), me = '', aim = '', cam = { u: [0, 1, 0], f: [0, 0, -1] }, R = 4, shots = [], last = 0, on = false, ready = 0, W = 0, H = 0, Z = 3, cx = 0, cy = 0, drag = null, loose = 0, keys = {}, spoke = 0, seenAt = {}, dots = [], ball = null;
+  const FULL = 100, REST = 850, wear = d => { const g = api.gear(d.a), k = JSON.stringify(g); if (d.wk !== k) { d.wk = k; d.worn = g; } return d.worn; }, dress2 = d => { const g = wear(d); if (d.lk !== d.a.look || d.lg !== g) { d.lk = d.a.look; d.lg = g; d.full = { ...d.a.look, gear: g }; } return d.full; };
   const size = n => 2.5 + .55 * sqrt(max(1, n));
 
   /* ---------- who lives here ---------- */
   function crowd() {
     const L = api.people(), ids = new Set(L.map(a => a.id)); for (const k of [...list.keys()]) if (!ids.has(k)) list.delete(k); if (aim && !list.has(aim)) { aim = ''; if (on) api.aim(null); }
-    for (const a of L) { const d = list.get(a.id); if (d) { d.a = a; continue; } list.set(a.id, { id: a.id, a, p: home(a.id), to: null, dir: 0, fx: null, act: '', until: 0, say: '', sayTo: 0, tick: seedOf(a.id) % 97 / 10 }); }
+    for (const a of L) { const d = list.get(a.id); if (d) { d.a = a; continue; } list.set(a.id, { id: a.id, a, p: home(a.id), to: null, dir: 0, fx: null, act: '', until: 0, say: '', sayTo: 0, hp: FULL, safe: performance.now() + 4000, tick: seedOf(a.id) % 97 / 10 }); }
     const r = size(api.total()); if (abs(r - R) > .01) { R = r; const n = round(R * R * 5); dots = Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + .5) / n, q = sqrt(1 - y * y), t = i * 2.39996; return [q * cos(t), y, q * sin(t)]; }); ball = null; }
   }
   const speak = (d, w) => { d.say = w; d.sayTo = performance.now() + 2200; };
@@ -37,12 +39,12 @@ const Ent = (() => {
     warp: [2, u => { const k = u < .4 ? u / .4 : u < .6 ? 1 : (1 - u) / .4; return { sy: 1 - k, sx: 1 - k * .5, y: -4 * k }; }], swap: [1.4, u => ({ sx: abs(cos(u * PI * 3)), tint: ['', .5] })], dance: [5, () => ({ anim: 'danceA' })], radio: [5, (u, t) => ({ anim: 'danceA', x: floor(t * 12) % 5 ? 0 : sin(t * 90) * 2 })], fate: [3.4, () => ({ anim: 'dream' })], box: [5, () => ({ anim: 'claws' })] };
   const ANY = Object.keys(FX);
   // looks somebody has only while the magic lasts
-  const dressed = (d, how, c) => { const L = { ...Sprite.PLAIN, ...d.a.look }, k = seedOf(d.id + (d.fx.at | 0)); if (how === 'hair') return { ...L, hair: 'Afro', hairC: c, hat: 'None' }; if (how === 'spikes') return { ...L, hair: 'Spikes', hat: 'None' }; const P = Sprite.PARTS, one = (q, i) => P[q][(k >>> i) % P[q].length], C = ['#ff80fe', '#ff1f3d', '#00c2ff', '#ffd60a', '#19d86b', '#b52bff']; return { ...L, hair: one('hair', 1), hairC: C[(k >>> 4) % 6], hat: one('hat', 7), top: one('top', 9), topC: C[(k >>> 12) % 6], legs: one('legs', 14), legsC: C[(k >>> 16) % 6], face: 'Sparkle' }; };
+  const dressed = (d, how, c) => { const L = { ...Sprite.PLAIN, ...dress2(d) }, k = seedOf(d.id + (d.fx.at | 0)); if (how === 'hair') return { ...L, hair: 'Afro', hairC: c, hat: 'None' }; if (how === 'spikes') return { ...L, hair: 'Spikes', hat: 'None' }; const P = Sprite.PARTS, one = (q, i) => P[q][(k >>> i) % P[q].length], C = ['#ff80fe', '#ff1f3d', '#00c2ff', '#ffd60a', '#19d86b', '#b52bff']; return { ...L, hair: one('hair', 1), hairC: C[(k >>> 4) % 6], hat: one('hat', 7), top: one('top', 9), topC: C[(k >>> 12) % 6], legs: one('legs', 14), legsC: C[(k >>> 16) % 6], face: 'Sparkle' }; };
   function hit(d, m, from, dice) { // the magic arrives
     const ms = performance.now(), f = m.fx === 'any' ? ANY[dice % ANY.length] : m.fx; d.to = null; d.fx = { k: f, at: ms, for: FX[f][0] * 1000, m, dice };
     if (f === 'web') d.dir = 0; if (f === 'push' && from) { const w = by(side(d.p, from.p), -1); d.slide = { d: w, a: 2.6 / R, at: ms }; } if (f === 'pull' && from) d.slide = { d: side(d.p, from.p), a: max(0, apart(d.p, from.p) - 1.3 / R), at: ms };
     if (f === 'swap' && from) { const a = d.p, s = 700; setTimeout(() => { const b = from.p; from.p = a; d.p = b; from.to = d.to = null; if (d.id === me || from.id === me) tell(); }, s); from.fx = { ...d.fx }; }
-    if (f === 'warp') setTimeout(() => { d.p = home(d.id + dice); if (d.id === me) { tell(); } }, 1000); if (f === 'fate') speak(d, FATE[dice % FATE.length]); if (f === 'launch') setTimeout(() => speak(d, 'Weee!'), 300); if (f === 'heal') speak(d, 'Aww.');
+    if (f === 'warp') setTimeout(() => { d.p = home(d.id + dice); if (d.id === me) { tell(); } }, 1000); if (f === 'fate') speak(d, FATE[dice % FATE.length]); if (f === 'launch') setTimeout(() => speak(d, 'Weee!'), 300); if (f === 'heal') { speak(d, 'Aww.'); if (d.id === me) hurt(d, -30); }
     if (d.id === me) setTimeout(tell, 1700);
   }
   // casting draws the magic on its way there, and it lands when it arrives
@@ -51,29 +53,56 @@ const Ent = (() => {
     shots.push({ from, to, past, a: from.p, m, at: ms, for: (m.shot === 'bolt' ? 200 : 300) + (to ? apart(from.p, to.p) * R : 3.4) * (m.shot === 'bolt' ? 20 : 75), dice });
   }
 
+  /* ---------- fighting: a relic swings or flies, and whoever is hit works out on their own phone what it did ---------- */
+  let blows = [], pops = [];
+  function swing(from, to, n) {
+    const ms = performance.now(), g = wear(from), q = Gear.of(g.n); from.act = 'slash'; from.until = ms + 420; from.cut = ms; from.to = null; from.safe = 0; if (!to) return; face3(from, to.p);
+    blows.push({ from, to, a: from.p, at: ms + 130, for: q.hits === 'throw' ? 90 + apart(from.p, to.p) * R * 70 : 60, g, q, n });
+  }
+  const face3 = (d, p) => { const s = side(d.p, p), r = cross(cam.f, cam.u); d.dir = (round(Math.atan2(dot(s, r), -dot(s, cam.f)) / (PI / 4)) + 8) % 8; };
+  function land(b, ms) {
+    const d = b.to; if (!list.has(d.id)) return; if (d.fx && HOLD.test(d.fx.k)) d.fx = null; if (ms < d.until && d.act === 'slash') ; else if (ms > (d.safe || 0)) { d.act = 'hurt'; d.until = ms + 260; d.cut = ms; }
+    if (d.id !== me) return; if (ms < d.safe) return; if (apart(b.from.p, d.p) * R > Gear.REACH[b.q.hits] + 1.6) return; hurt(d, max(1, round(Gear.damage(b.g, (b.n % 100) / 100) * Gear.guard(wear(d)))), b.from);
+  }
+  function health(d, v) { const was = d.hp; d.hp = v; const n = round(was - v); if (abs(n) > 1 && !(n < 0 && abs(n) < 5)) pops.push({ d, n, at: performance.now() }); }
+  function hurt(d, n, from) { // only ever about yourself
+    if (d.out) return; health(d, max(0, min(FULL, d.hp - n))); if (n > 0) d.hitAt = performance.now(); if (d.hp > 0) return send({ t: 'hp', v: round(d.hp) });
+    d.out = 1; send({ t: 'ko', by: from ? from.id : '' }); gone(d); api.lost(from && from.a); }
+  function gone(d) { d.out = 1; d.to = null; d.fx = { k: 'launch', at: performance.now(), for: 2400, m: Magic.of(d.a), dice: 1 }; }
+
   /* ---------- talking to everybody else who is here ---------- */
   const send = m => { if (api && api.net) api.net.send({ ...m, id: me }); }, r3 = p => p.map(v => round(v * 1000) / 1000);
-  let toldAt = 0, asked = 0; const answer = () => { if (asked) return; asked = setTimeout(() => { asked = 0; tell(); }, 100 + rnd() * 900); }; function tell() { const d = on && !document.hidden && list.get(me); if (!d) return; toldAt = performance.now(); send({ t: 'at', p: r3(d.p), to: d.to ? r3(d.to) : null }); }
+  let toldAt = 0, asked = 0; const answer = () => { if (asked) return; asked = setTimeout(() => { asked = 0; tell(); }, 100 + rnd() * 900); }; function tell() { const d = on && !document.hidden && list.get(me); if (!d) return; toldAt = performance.now(); send({ t: 'at', p: r3(d.p), to: d.to ? r3(d.to) : null, h: round(d.hp) }); }
   const place = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite) && abs(hypot(...v) - 1) < .05 ? unit(v) : null;
   function heard(m) { // whatever arrives was written on somebody else's phone, so only what makes sense gets through
     if (!on || !m || typeof m !== 'object') return; if (m.t === 'who') return answer(); if (typeof m.id !== 'string' || m.id === me || api.own(m.id)) return; const ms = performance.now(), was = list.has(m.id);
     const q = seenAt[m.id] ??= { n: 0, at: ms }; if (ms - q.at > 5000) { q.n = 0; q.at = ms; } if (++q.n > 40) return; if (!api.heard(m)) { if (was) crowd(); return; } if (!was) crowd(); const d = list.get(m.id); if (!d) return;
     if (!was) { const p = place(m.p); if (p) d.p = p; does(d, 'wave', 1500); }
     if (m.t === 'hi') { const p = place(m.p); if (p) d.p = p; answer(); }
+    if (m.t === 'hi' || m.t === 'at') { if (Number.isFinite(m.h)) d.hp = max(1, min(FULL, m.h)); }
     if (m.t === 'at') { const p = place(m.p), to = place(m.to); if (p && !d.slide) { const far = apart(p, d.p) * R; if (far > 3) d.p = p; else if (far > .05) d.slip = p; } d.to = to; }
-    if (m.t === 'cast' && ms - (d.cast || 0) > 900) { d.cast = ms; const o = list.get(m.to); fly(d, o && o !== d ? o : null, Magic.of(d.a), abs(m.n | 0) % 997); }
+    if (m.t === 'hit' && ms - (d.blow || 0) > REST - 250) { d.blow = ms; const o = list.get(m.to); if (!d.out) swing(d, o && o !== d ? o : null, abs(m.n | 0) % 997); }
+    if (m.t === 'hp' && Number.isFinite(m.v)) health(d, max(1, min(FULL, m.v)));
+    if (m.t === 'ko' && !d.out) { health(d, 0); gone(d); if (m.by === me) api.won(d.a); else { const w = list.get(m.by); if (w) speak(w, 'Win!'); } }
+    if (m.t === 'cast' && ms - (d.cast || 0) > 3000) { d.cast = ms; const o = list.get(m.to); fly(d, o && o !== d ? o : null, Magic.of(d.a), abs(m.n | 0) % 997); }
     if (m.t === 'hug') { const o = list.get(m.to); if (o && o !== d) hug(d, o); }
     if (m.t === 'do') { if (m.a === 'say') speak(d, WORDS[abs(m.n | 0) % WORDS.length]); else if (m.a === 'wave' || m.a === 'danceA') does(d, m.a, m.a === 'wave' ? 1800 : 3600); }
   }
-  function hug(a, b) { const s = side(b.p, a.p); a.p = step(b.p, s, .75 / R); a.to = b.to = null; does(a, 'love', 2400); does(b, 'love', 2400); }
+  function hug(a, b) { const s = side(b.p, a.p); a.p = step(b.p, s, .75 / R); a.to = b.to = null; does(a, 'love', 2400); does(b, 'love', 2400); for (const d of [a, b]) if (d.id === me && d.hp < FULL) hurt(d, -10); }
 
   /* ---------- your own turn ---------- */
   const mine = () => list.get(me), stuck = d => d.fx && HOLD.test(d.fx.k);
   function nearest() { const d = mine(); let best = null, low = 9; for (const o of list.values()) if (o !== d) { const a = apart(o.p, d.p); if (a < low) { low = a; best = o; } } return low * R < 6 ? best : null; }
   const target = () => list.get(aim) || nearest();
-  function cast() { const d = mine(), ms = performance.now(); if (!d || ms < ready) return; const m = Magic.of(d.a), o = target(), n = floor(rnd() * 997); ready = ms + 1500; if (o) face(d, o.p); fly(d, o, m, n); send({ t: 'cast', to: o ? o.id : '', n }); if (!o) api.say('Nobody is close enough. Tap somebody first.'); api.cool(1500); }
+  function cast() { const d = mine(), ms = performance.now(); if (!d || ms < ready) return; if (d.out) return; const m = Magic.of(d.a), o = target(), n = floor(rnd() * 997); ready = ms + 4000; if (o) face(d, o.p); fly(d, o, m, n); send({ t: 'cast', to: o ? o.id : '', n }); if (!o) api.say('Nobody is close enough. Tap somebody first.'); api.cool(4000); }
+  // your relic: walks up to whoever you chose if they are too far, then hits
+  let struck = 0; function strike() {
+    const d = mine(), ms = performance.now(); if (!d || d.out || stuck(d) || ms - struck < REST) return; const o = target(); if (!o || o.out) { if (!o) api.say('Nobody is close enough. Tap somebody first.'); struck = ms; swing(d, null, 0); send({ t: 'hit', to: '', n: 0 }); return; }
+    if (!aim) { aim = o.id; api.aim(o.a); } if (apart(o.p, d.p) * R > Gear.REACH[Gear.of(wear(d).n).hits]) { d.chase = o.id; d.until = 0; return; }
+    struck = ms; d.chase = ''; const n = floor(rnd() * 997); swing(d, o, n); send({ t: 'hit', to: o.id, n }); }
+  function chase(d) { const o = list.get(d.chase); if (!o || o.out || keys.x || keys.y) { d.chase = ''; return; } if (apart(o.p, d.p) * R <= Gear.REACH[Gear.of(wear(d).n).hits] * .92) { d.to = null; tell(); strike(); return; } const to = step(o.p, side(o.p, d.p), .8 / R), old = d.to; d.to = to; if (!old || apart(old, to) * R > .8) { if (performance.now() - toldAt > 250) tell(); } }
   function act(k) {
-    const d = mine(), ms = performance.now(); if (!d || stuck(d)) return; if (ms - spoke < 500) return; spoke = ms;
+    const d = mine(), ms = performance.now(); if (!d || d.out || stuck(d)) return; d.chase = ''; if (ms - spoke < 500) return; spoke = ms;
     if (k === 'hug') { const o = target(); if (!o) return api.say('Nobody is close enough to hug.'); if (apart(o.p, d.p) * R > 1.4) { d.to = step(o.p, side(o.p, d.p), .75 / R); d.then = o.id; tell(); return; } hug(d, o); send({ t: 'hug', to: o.id }); return; }
     const n = floor(rnd() * WORDS.length); if (k === 'say') speak(d, WORDS[n]); else does(d, k, k === 'wave' ? 1800 : 3600); send({ t: 'do', a: k, n });
   }
@@ -83,7 +112,7 @@ const Ent = (() => {
   /* ---------- the picture ---------- */
   const TILT = .72, shotsOf = new Map(); // drawings of a DIITO are kept, eight to a second, so a crowd stays quick
   const TALL = 1.36, keys2 = new WeakMap(), sig = l => { let k = keys2.get(l); if (!k) keys2.set(l, k = JSON.stringify(l)); return k; }; // drawn five times as big and then shrunk to fit, so a DIITO that leans or moves by less than a square stays steady
-  const LOOP = { idle: [2 * PI / 2.3, 8], low: [2 * PI / 2.3, 8], glad: [2 * PI / 1.7, 16], dream: [2 * PI / 2.3, 8], walk: [2 * PI / 9, 8], wave: [2 * PI / 9, 8], claws: [2 * PI / 8, 8], danceA: [2 * PI / 6.5, 12], jump: [PI / 5, 8] }; // how long each move takes to come back around, and in how many drawings
+  const LOOP = { idle: [2 * PI / 2.3, 8], low: [2 * PI / 2.3, 8], glad: [2 * PI / 1.7, 16], dream: [2 * PI / 2.3, 8], walk: [2 * PI / 9, 8], wave: [2 * PI / 9, 8], claws: [2 * PI / 8, 8], danceA: [2 * PI / 6.5, 12], slash: [.44, 9], hurt: [.42, 4], jump: [PI / 5, 8] }; // how long each move takes to come back around, and in how many drawings
   const dye = (a, c, k) => { const v = /^#/.test(c) ? parseInt(c.slice(1), 16) : 0x9a9aa6, R = v >> 16, G = v >> 8 & 255, B = v & 255; for (let i = 0; i < a.length; i++) if (a[i] >>> 24) { const q = a[i]; a[i] = (0xff000000 | mix(q >> 16 & 255, B, k) << 16 | mix(q >> 8 & 255, G, k) << 8 | mix(q & 255, R, k)) >>> 0; } };
   function body(d, look, anim, dir, t, tint) {
     const l = LOOP[anim], n = l && (list.size > 24 ? l[1] / 2 : l[1]), f = l ? floor(((t / l[0]) % 1 + 1) % 1 * n) : floor(t * 10) % 600, at = l ? f / n * l[0] + (anim === 'glad' ? 2 * l[0] : 0) : f / 10, lid = (performance.now() / 1000 + d.tick) % 4.3 < .14 ? 'shut' : 'on', g = Sprite.glitch(look.pal), k = anim + dir + '|' + f + '|' + lid + '|' + sig(look) + (tint ? '|' + tint : '') + '|' + g; let c = shotsOf.get(k);
@@ -132,14 +161,15 @@ const Ent = (() => {
   function bones(a) { const b = (l, u, w, h) => box2('#fff', l, u, w, h); box2('#101018', -13, -47, 26, 47); b(-8, -44, 16, 12); b(-5, -32, 10, 3); box2('#101018', -5, -39, 3, 4); box2('#101018', 2, -39, 3, 4); b(-1, -29, 2, 15); for (const y of [-27, -23, -19]) b(-7, y, 14, 2); b(-6, -14, 12, 3); b(-5, -11, 2, 10); b(3, -11, 2, 10); }
   function person(d, ms, t, ghost) {
     const v = see(d.p); if (v[2] < -.9) return; const k = PX, X = cx + v[0] * R * k, Y = cy - v[1] * R * k, lean = Math.atan2(v[0], max(v[1], -.1) + .8), f = d.fx, u = f ? (ms - f.at) / f.for : 0, m = f && f.m, F = f ? FX[f.k][1](u, t) : {}, big = .86 + .14 * cl(v[2] + .3);
-    const hue = m && tone(m), look = F.look ? (f.look ??= dressed(d, F.look, hue)) : d.a.look, anim = F.anim || (ms < d.until ? d.act : d.to || d.slide ? 'walk' : 'idle'), T = F.freeze ? .4 : anim === 'walk' && !F.anim ? (d.gone || 0) * .52 : t + d.tick;
+    const hue = m && tone(m), look = F.look ? (f.look ??= dressed(d, F.look, hue)) : dress2(d), anim = F.anim || (ms < d.until ? d.act : d.to || d.slide ? 'walk' : 'idle'), T = F.freeze ? .4 : anim === 'slash' || anim === 'hurt' ? min(.43, (ms - (d.cut || 0)) / 1000) : anim === 'walk' && !F.anim ? (d.gone || 0) * .52 : t + d.tick;
     if (d.id === aim && !ghost) { x.strokeStyle = '#000'; x.lineWidth = 2; x.setLineDash([4, 3]); x.lineDashOffset = -t * 12; x.beginPath(); x.ellipse(X, Y, 19, 9, 0, 0, 7); x.stroke(); x.setLineDash([]); }
     if (!ghost) { x.fillStyle = d.id === me ? 'rgb(0 0 0/.42)' : 'rgb(0 0 0/.2)'; x.beginPath(); x.ellipse(X, Y, 11, 4.5, 0, 0, 7); x.fill(); }
     if (f && f.k === 'warp' || f && f.k === 'launch' && u < .3) { x.fillStyle = '#000'; x.beginPath(); x.ellipse(X, Y, 20 * back(u), 9 * back(u), 0, 0, 7); x.fill(); x.fillStyle = hue === '#8a8a96' ? '#3a3a55' : hue; x.beginPath(); x.ellipse(X, Y, 14 * back(u), 6 * back(u), 0, 0, 7); x.fill(); }
     x.save(); x.translate(X, Y); x.rotate(lean); x.scale(big, big); if (f && f.k === 'flip') { box2('#7a5a34', -16, -66, 32, 3); box2('#7a5a34', -1, -64, 2, 8); } x.translate(F.x || 0, -(F.y || 0));
-    const one = (a, k2 = 1) => { x.save(); x.translate(a, 0); if (F.rot || F.sway) { x.translate(0, -22 * (f.k === 'flip' ? 0 : 1)); x.rotate((F.rot || 0) + (F.sway || 0)); x.translate(0, 22 * (f.k === 'flip' ? 0 : 1)); } x.scale(F.sx ?? 1, F.sy ?? 1); x.globalAlpha = (F.alpha ?? 1) * k2; if (F.bones) bones(); else { const c = body(d, look, anim, d.dir, F.fast ? T * 1.8 : T, F.tint && [F.tint[0] || (f.k === 'ink' ? '#101014' : m.two === 'chrome' ? '#b9b9c4' : hue), F.tint[1]]); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, -N / 2 * TALL, (3 - N) * TALL, N * TALL, N * TALL); x.imageSmoothingEnabled = false; } x.globalAlpha = 1; x.restore(); };
+    const one = (a, k2 = 1) => { x.save(); x.translate(a, 0); if (F.rot || F.sway) { x.translate(0, -22 * (f.k === 'flip' ? 0 : 1)); x.rotate((F.rot || 0) + (F.sway || 0)); x.translate(0, 22 * (f.k === 'flip' ? 0 : 1)); } x.scale(F.sx ?? 1, F.sy ?? 1); x.globalAlpha = (F.alpha ?? 1) * k2 * (ms < d.safe && floor(ms / 140) % 2 ? .45 : 1); if (F.bones) bones(); else { const c = body(d, look, anim, d.dir, F.fast ? T * 1.8 : T, F.tint && [F.tint[0] || (f.k === 'ink' ? '#101014' : m.two === 'chrome' ? '#b9b9c4' : hue), F.tint[1]]); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, -N / 2 * TALL, (3 - N) * TALL, N * TALL, N * TALL); x.imageSmoothingEnabled = false; } x.globalAlpha = 1; x.restore(); };
     if (F.copies) { const s = 25 * back(u); one(-s); one(s); } one(0); if (f) over(d, m, f.k, u, t); x.restore();
     d.at = [X, Y, lean, big, F.y || 0];
+    if (!ghost && (d.hp < FULL || d.id === aim) && !d.out) { x.save(); x.translate(X, Y); x.rotate(lean); const w = 30 * big; box2('#000', -w / 2 - 1, 5, w + 2, 5); box2('#fff', -w / 2, 6, w, 3); box2(d.hp > 50 ? '#19c85f' : d.hp > 25 ? '#ff9d00' : '#ff1f3d', -w / 2, 6, max(1, w * d.hp / FULL), 3); x.restore(); }
   }
   let signs = [];
   function label(d, ms) {
@@ -150,6 +180,8 @@ const Ent = (() => {
   }
 
   function move(d, dt, ms) {
+    if (d.id === me && !d.out) { if (d.hp < FULL && ms - (d.hitAt || 0) > 6000) { const b = d.hp; d.hp = min(FULL, d.hp + dt * 4); if (floor(b / 10) !== floor(d.hp / 10)) send({ t: 'hp', v: round(d.hp) }); } if (d.chase) chase(d); }
+    if (d.out) { if (d.fx && ms - d.fx.at > 1300) { d.p = [...d.p]; if (d.id !== me) list.delete(d.id); } return; }
     if (d.fx && ms - d.fx.at > d.fx.for) d.fx = null;
     if (d.slide) { const s = d.slide, k = min(s.a, dt * 6 / R); d.p = step(d.p, s.d, k); s.d = side(d.p, step(d.p, s.d, .1)); s.a -= k; if (s.a <= .001) d.slide = null; return; }
     if (d.fx && d.fx.k === 'run') { const r = side(d.p, cam.u), q = unit(cross(d.p, r)), a = ms / 220; const w = add(by(r, cos(a)), q, sin(a)); d.p = step(d.p, w, dt * 3.4 / R); face(d, step(d.p, w, .1)); return; }
@@ -188,7 +220,15 @@ const Ent = (() => {
       }
       x.globalAlpha = 1; return true;
     });
-    x.setTransform(1, 0, 0, 1, 0, 0); signs = []; for (const [z, q] of L.reverse()) label(q, ms);
+    blows = blows.filter(b => {
+      const u = (ms - b.at) / b.for; if (u < 0) return true; const a = apart(b.a, b.to.p), dd = side(b.a, b.to.p); if (u >= 1) { land(b, ms); const p = on2(b.to.p, 26); if (p) pops.push({ hit: 1, x: 0, d: b.to, at: ms, c: tone(Magic.ALL[b.g.n]) }); return false; }
+      if (!b.q.flies) return true; const p = on2(step(b.a, dd, a * u), 24 + sin(u * PI) * 5), s = on2(b.from.p, 24); if (!p) return true; const c = b.g.n === 0 ? '#ffffff' : tone(Magic.ALL[b.g.n]);
+      if (b.q.flies === 'line' && s) { for (const [wd, col] of [[4.4, '#000'], [2.4, c]]) { x.strokeStyle = col; x.lineWidth = wd; x.beginPath(); x.moveTo(s[0], s[1]); x.quadraticCurveTo((s[0] + p[0]) / 2, s[1] - 18, p[0], p[1]); x.stroke(); } }
+      else if (b.q.flies === 'me') { const q = Sprite.relicArt(b.g.n, b.g.weapon, b.g.hue, false, 1), n = on2(step(b.a, dd, a * min(1, u + .05))) || p, spin = /Boom|Shur/.test(b.q.name) ? ms / 45 : Math.atan2(n[1] - p[1] - (n[1] - p[1]) * .5, n[0] - p[0]) + (b.q.name[0] === 'B' ? 0 : PI / 2); x.save(); x.translate(p[0], p[1]); x.rotate(spin); x.drawImage(q, -17, -17, 34, 34); x.restore(); }
+      else if (b.q.flies === 'web') cobweb(p[0], p[1], 7, ms / 90); else stamp(b.q.flies === 'wave' ? 'star' : b.q.flies, c, p[0], p[1], 1.5); return true; });
+    pops = pops.filter(q => { const u = (ms - q.at) / (q.hit ? 200 : 900); if (u >= 1 || !q.d.at) return false; const [X, Y, l, k] = q.d.at; if (q.hit) { for (let i = 0; i < 7; i++) { const w = i * .9, z = 6 + u * 16; box2('#000', X + sin(w) * z - 2, Y - 24 * k + cos(w) * z - 2, 5, 5); box2(i % 2 ? '#fff' : q.c, X + sin(w) * z - 1, Y - 24 * k + cos(w) * z - 1, 3, 3); } return true; } return true; });
+    x.setTransform(1, 0, 0, 1, 0, 0); signs = [];
+    x.textAlign = 'center'; for (const q of pops) if (!q.hit && q.d.at) { const [X, Y, l, k] = q.d.at, u = (ms - q.at) / 900, z = 26 * Z / 1.5; x.font = `400 ${z}px "Jersey 10", "Jersey 15", monospace`; x.globalAlpha = cl((1 - u) * 3); const t1 = q.n > 0 ? '-' + q.n : '+' + -q.n, a = (X + 20 * k) * Z, b = (Y - 34 * k - u * 22) * Z; x.lineWidth = z / 5; x.lineJoin = 'round'; x.strokeStyle = '#000'; x.strokeText(t1, a, b); x.fillStyle = q.n > 0 ? '#fff' : '#19e06b'; x.fillText(t1, a, b); x.globalAlpha = 1; } for (const [z, q] of L.reverse()) label(q, ms);
   }
 
   /* ---------- fingers and keys ---------- */
@@ -199,17 +239,17 @@ const Ent = (() => {
   function moved(e) { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.far += hypot(dx, dy); drag.x = e.clientX; drag.y = e.clientY; if (drag.far < 9) return; const k = W / cv.getBoundingClientRect().width / Z / (R * PX), r = axes[0]; cam.u = unit(add(add(cam.u, r, -dx * k), cam.f, dy * k)); cam.f = side(cam.u, add(cam.u, cam.f)); loose = performance.now() + 2500; }
   function up(e) {
     const g = drag; drag = null; if (!g || g.far >= 9 || e.type !== 'pointerup') return; const [X, Y] = pt(e), d = mine(), o = who(X, Y); if (!d) return; loose = 0;
-    if (o) { aim = aim === o.id ? '' : o.id; face(d, o.p); api.aim(aim && o.a); return; } const p = ground(X, Y); if (!p) { aim = ''; api.aim(null); return; } if (stuck(d)) return; d.until = 0; d.then = ''; d.to = p; tell();
+    if (o) { aim = aim === o.id ? '' : o.id; face(d, o.p); api.aim(aim && o.a); return; } const p = ground(X, Y); if (!p) { aim = ''; api.aim(null); return; } if (stuck(d)) return; d.until = 0; d.then = ''; d.chase = ''; if (d.out) return; d.to = p; tell();
   }
   const KEY = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['y', 1], ArrowDown: ['y', -1] };
   const press = e => { if (!on || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; const k = KEY[e.key]; if (!k) return; e.preventDefault(); const v = e.type === 'keydown' ? k[1] : 0, was = keys[k[0]]; keys[k[0]] = v; if (v && was !== v) setTimeout(tell, 60); };
   addEventListener('keydown', press); addEventListener('keyup', press); addEventListener('blur', () => { keys = {}; });
   document.addEventListener('visibilitychange', () => { if (!on) return; if (document.hidden) send({ t: 'bye' }); else hello(); }); addEventListener('pagehide', () => { if (on) send({ t: 'bye' }); });
-  const hello = () => { const d = mine(); if (d) send({ t: 'hi', p: r3(d.p) }); };
+  const hello = () => { const d = mine(); if (d) send({ t: 'hi', p: r3(d.p), h: round(d.hp) }); };
 
   /* a: { people, own, heard, name, say, aim, cool, net } */
   function enter(canvas, id, a) {
-    leave(); cv = canvas; x = cv.getContext('2d'); api = a; me = id; aim = ''; R = 0; shots = []; keys = {}; seenAt = {}; ready = 0; drag = null; loose = 0; crowd(); const d = mine(); if (!d) return; d.to = d.fx = d.slide = null; cam.u = d.p; cam.f = side(d.p, [.1, 1, .2]); on = true; last = 0;
+    leave(); cv = canvas; x = cv.getContext('2d'); api = a; me = id; aim = ''; R = 0; shots = []; blows = []; pops = []; struck = 0; keys = {}; seenAt = {}; ready = 0; drag = null; loose = 0; crowd(); const d = mine(); if (!d) return; d.to = d.fx = d.slide = null; d.out = 0; d.chase = ''; d.hp = FULL; d.safe = performance.now() + 4000; cam.u = d.p; cam.f = side(d.p, [.1, 1, .2]); on = true; last = 0;
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', moved); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); does(d, 'wave', 1500); if (api.net) api.net.open(heard, hello); requestAnimationFrame(frame);
   }
   function leave() { if (!on) return; send({ t: 'bye' }); on = false; if (api.net) api.net.close(); }
@@ -223,5 +263,5 @@ const Ent = (() => {
       q.putImageData(im, 0, 0);
     }; paint(performance.now());
   }
-  return { enter, leave, cast, act, crowd: () => { if (on) crowd(); }, peek, get on() { return on; }, get me() { return me; }, debug: { list, hit: (id, n, dice = 5) => hit(list.get(id), Magic.ALL[n], mine(), dice), fly: (id, n) => fly(mine(), list.get(id), Magic.ALL[n], 7), size, heard, FX, get R() { return R; }, aim: id => { aim = id; }, cam } };
+  return { enter, leave, cast, strike, act, crowd: () => { if (on) crowd(); }, peek, get on() { return on; }, get me() { return me; }, debug: { list, hit: (id, n, dice = 5) => hit(list.get(id), Magic.ALL[n], mine(), dice), fly: (id, n) => fly(mine(), list.get(id), Magic.ALL[n], 7), size, heard, FX, get R() { return R; }, aim: id => { aim = id; }, cam } };
 })();
