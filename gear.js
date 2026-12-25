@@ -39,9 +39,10 @@ const Gear = (() => {
   const REACH = { near: 1.7, far: 2.7, throw: 5 }, HARD = { near: 1, far: .88, throw: .68 }, POWER = [0, 12, 15, 19, 24], MAX = 4, SLOTS = ['weapon', 'helmet', 'chest', 'legs'], NAMES = { helmet: 'Helmet', chest: 'Chest', legs: 'Leggings' };
   const PRICE = { weapon: [0, 100, 250, 600], helmet: [40, 80, 160, 320], chest: [60, 120, 240, 480], legs: [50, 100, 200, 400] }; // the same numbers are in the database, which has the last word
   const lv = (q, k) => Math.max(k === 'weapon' ? 1 : 0, Math.min(MAX, Math.floor(+(q && q[k]) || 0)));
+  const armed = n => n !== 0 && n !== 2; // the Void and the World fight with their magic alone
   // what an identity wears: its levels, without what it has taken off
-  const worn = (a, own) => { const m = Magic.of(a), off = a.off && typeof a.off === 'object' ? a.off : {}; return { n: m.n, hue: m.hex.toLowerCase(), weapon: lv(own, 'weapon'), ...Object.fromEntries(['helmet', 'chest', 'legs'].map(k => [k, off[k] ? 0 : lv(own, k)])) }; };
+  const worn = (a, own) => { const m = Magic.of(a), off = a.off && typeof a.off === 'object' ? a.off : {}; return { n: m.n, hue: m.hex.toLowerCase(), weapon: armed(m.n) ? lv(own, 'weapon') : 0, ...Object.fromEntries(['helmet', 'chest', 'legs'].map(k => [k, off[k] ? 0 : lv(own, k)])) }; };
   const price = (own, k) => { const n = lv(own, k); return n >= MAX ? 0 : PRICE[k][n]; };
   const damage = (w, luck = .5) => POWER[w.weapon] * HARD[RELICS[w.n].hits] * (.85 + luck * .3), guard = w => 1 - .03 * (w.helmet + w.chest + w.legs);
-  return { RELICS, REACH, SLOTS, NAMES, MAX, lv, worn, price, damage, guard, of: n => RELICS[n] || RELICS[0], title: (a, k) => k === 'weapon' ? RELICS[Magic.of(a).n].name : NAMES[k] };
+  return { armed, RELICS, REACH, SLOTS, NAMES, MAX, lv, worn, price, damage, guard, of: n => RELICS[n] || RELICS[0], title: (a, k) => k === 'weapon' ? RELICS[Magic.of(a).n].name : NAMES[k] };
 })();

@@ -62,7 +62,7 @@ const Ent = (() => {
   const face3 = (d, p) => { const s = side(d.p, p), r = cross(cam.f, cam.u); d.dir = (round(Math.atan2(dot(s, r), -dot(s, cam.f)) / (PI / 4)) + 8) % 8; };
   function land(b, ms) {
     const d = b.to; if (!list.has(d.id)) return; if (d.fx && HOLD.test(d.fx.k)) d.fx = null; if (ms < d.until && d.act === 'slash') ; else if (ms > (d.safe || 0)) { d.act = 'hurt'; d.until = ms + 260; d.cut = ms; }
-    if (d.id !== me) return; if (ms < d.safe) return; if (apart(b.from.p, d.p) * R > Gear.REACH[b.q.hits] + 1.6) return; hurt(d, max(1, round(Gear.damage(b.g, (b.n % 100) / 100) * Gear.guard(wear(d)))), b.from);
+    if (d.id !== me || !Gear.armed(b.g.n)) return; if (ms < d.safe) return; if (apart(b.from.p, d.p) * R > Gear.REACH[b.q.hits] + 1.6) return; hurt(d, max(1, round(Gear.damage(b.g, (b.n % 100) / 100) * Gear.guard(wear(d)))), b.from);
   }
   function health(d, v) { const was = d.hp; d.hp = v; const n = round(was - v); if (abs(n) > 1 && !(n < 0 && abs(n) < 5)) pops.push({ d, n, at: performance.now() }); }
   function hurt(d, n, from) { // only ever about yourself
@@ -81,7 +81,7 @@ const Ent = (() => {
     if (m.t === 'hi') { const p = place(m.p); if (p) d.p = p; answer(); }
     if (m.t === 'hi' || m.t === 'at') { if (Number.isFinite(m.h)) d.hp = max(1, min(FULL, m.h)); }
     if (m.t === 'at') { const p = place(m.p), to = place(m.to); if (p && !d.slide) { const far = apart(p, d.p) * R; if (far > 3) d.p = p; else if (far > .05) d.slip = p; } d.to = to; }
-    if (m.t === 'hit' && ms - (d.blow || 0) > REST - 250) { d.blow = ms; const o = list.get(m.to); if (!d.out) swing(d, o && o !== d ? o : null, abs(m.n | 0) % 997); }
+    if (m.t === 'hit' && ms - (d.blow || 0) > REST - 250) { d.blow = ms; const o = list.get(m.to); if (!d.out && Gear.armed(wear(d).n)) swing(d, o && o !== d ? o : null, abs(m.n | 0) % 997); }
     if (m.t === 'hp' && Number.isFinite(m.v)) health(d, max(1, min(FULL, m.v)));
     if (m.t === 'ko' && !d.out) { health(d, 0); gone(d); if (m.by === me) api.won(d.a); else { const w = list.get(m.by); if (w) speak(w, 'Win!'); } }
     if (m.t === 'cast' && ms - (d.cast || 0) > 3000) { d.cast = ms; const o = list.get(m.to); fly(d, o && o !== d ? o : null, Magic.of(d.a), abs(m.n | 0) % 997); }
@@ -97,7 +97,7 @@ const Ent = (() => {
   function cast() { const d = mine(), ms = performance.now(); if (!d || ms < ready) return; if (d.out) return; const m = Magic.of(d.a), o = target(), n = floor(rnd() * 997); ready = ms + 4000; if (o) face(d, o.p); fly(d, o, m, n); send({ t: 'cast', to: o ? o.id : '', n }); if (!o) api.say('Nobody is close enough. Tap somebody first.'); api.cool(4000); }
   // your relic: walks up to whoever you chose if they are too far, then hits
   let struck = 0; function strike() {
-    const d = mine(), ms = performance.now(); if (!d || d.out || stuck(d) || ms - struck < REST) return; const o = target(); if (!o || o.out) { if (!o) api.say('Nobody is close enough. Tap somebody first.'); struck = ms; swing(d, null, 0); send({ t: 'hit', to: '', n: 0 }); return; }
+    const d = mine(), ms = performance.now(); if (!d || d.out || stuck(d) || ms - struck < REST || !Gear.armed(wear(d).n)) return; const o = target(); if (!o || o.out) { if (!o) api.say('Nobody is close enough. Tap somebody first.'); struck = ms; swing(d, null, 0); send({ t: 'hit', to: '', n: 0 }); return; }
     if (!aim) { aim = o.id; api.aim(o.a); } if (apart(o.p, d.p) * R > Gear.REACH[Gear.of(wear(d).n).hits]) { d.chase = o.id; d.until = 0; return; }
     struck = ms; d.chase = ''; const n = floor(rnd() * 997); swing(d, o, n); send({ t: 'hit', to: o.id, n }); }
   function chase(d) { const o = list.get(d.chase); if (!o || o.out || keys.x || keys.y) { d.chase = ''; return; } if (apart(o.p, d.p) * R <= Gear.REACH[Gear.of(wear(d).n).hits] * .92) { d.to = null; tell(); strike(); return; } const to = step(o.p, side(o.p, d.p), .8 / R), old = d.to; d.to = to; if (!old || apart(old, to) * R > .8) { if (performance.now() - toldAt > 250) tell(); } }
@@ -167,7 +167,7 @@ const Ent = (() => {
     if (f && f.k === 'warp' || f && f.k === 'launch' && u < .3) { x.fillStyle = '#000'; x.beginPath(); x.ellipse(X, Y, 20 * back(u), 9 * back(u), 0, 0, 7); x.fill(); x.fillStyle = hue === '#8a8a96' ? '#3a3a55' : hue; x.beginPath(); x.ellipse(X, Y, 14 * back(u), 6 * back(u), 0, 0, 7); x.fill(); }
     x.save(); x.translate(X, Y); x.rotate(lean); x.scale(big, big); if (f && f.k === 'flip') { box2('#7a5a34', -16, -66, 32, 3); box2('#7a5a34', -1, -64, 2, 8); } x.translate(F.x || 0, -(F.y || 0));
     const one = (a, k2 = 1) => { x.save(); x.translate(a, 0); if (F.rot || F.sway) { x.translate(0, -22 * (f.k === 'flip' ? 0 : 1)); x.rotate((F.rot || 0) + (F.sway || 0)); x.translate(0, 22 * (f.k === 'flip' ? 0 : 1)); } x.scale(F.sx ?? 1, F.sy ?? 1); x.globalAlpha = (F.alpha ?? 1) * k2 * (ms < d.safe && floor(ms / 140) % 2 ? .45 : 1); if (F.bones) bones(); else { const c = body(d, look, anim, d.dir, F.fast ? T * 1.8 : T, F.tint && [F.tint[0] || (f.k === 'ink' ? '#101014' : m.two === 'chrome' ? '#b9b9c4' : hue), F.tint[1]]); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, -N / 2 * TALL, (3 - N) * TALL, N * TALL, N * TALL); x.imageSmoothingEnabled = false; } x.globalAlpha = 1; x.restore(); };
-    if (F.copies) { const s = 25 * back(u); one(-s); one(s); } one(0); if (f) over(d, m, f.k, u, t); x.restore();
+    if (F.copies) { const s = 25 * back(u); one(-s); one(s); } one(0); if (!ghost && api.aura && !F.bones) Aura.draw(x, api.aura(d.a), t + d.tick); if (f) over(d, m, f.k, u, t); x.restore();
     d.at = [X, Y, lean, big, F.y || 0];
     if (!ghost && (d.hp < FULL || d.id === aim) && !d.out) { x.save(); x.translate(X, Y); x.rotate(lean); const w = 30 * big; box2('#000', -w / 2 - 1, 5, w + 2, 5); box2('#fff', -w / 2, 6, w, 3); box2(d.hp > 50 ? '#19c85f' : d.hp > 25 ? '#ff9d00' : '#ff1f3d', -w / 2, 6, max(1, w * d.hp / FULL), 3); x.restore(); }
   }

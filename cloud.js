@@ -37,7 +37,7 @@ window.cloud = (() => {
   };
   setInterval(() => { if (!document.hidden) Object.keys(subs).forEach(c => pull(c).catch(() => {})); }, 20000);
   // files go when the post or the account they belong to goes
-  const filesOf = id => { const p = (JSON.parse(last.posts || '[]').find(r => r.id === id) || {}).doc || {}; return [...new Set([p.media, ...(Array.isArray(p.snaps) ? p.snaps : [])])].filter(m => typeof m === 'string'); };
+  const filesOf = id => { const p = (JSON.parse(last.posts || '[]').find(r => r.id === id) || {}).doc || {}; return [...new Set([p.media, p.poster, ...(Array.isArray(p.snaps) ? p.snaps : [])])].filter(m => typeof m === 'string'); };
   const wipe = async L => { const names = L.filter(m => /^m\//.test(m || '')).map(m => m.slice(2)); if (names.length) await call('/storage/v1/object/m', { method: 'DELETE', json: { prefixes: names } }).catch(() => {}); };
   // messages: only what is new since the last look, more often while the app is open on them
   let box = [], since = '', onMail = null, looking = false;
@@ -59,7 +59,7 @@ window.cloud = (() => {
     async unsend(id) { await call('/rest/v1/messages?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }); box = box.filter(m => m.id !== id); onMail && onMail(box); },
     room: '', rooms: () => [], hall, halls(f) { onHall = f; }, async hallSend(f, m) { await call('/rest/v1/halls', { method: 'POST', json: { id: m.id, frat: f, doc: m.doc }, headers: { prefer: 'return=minimal' } }); if (halls[f]) halls[f].busy = false; await hall(f).catch(() => {}); }, async hallDrop(f, id) { const r = await call('/rest/v1/halls?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { prefer: 'return=representation' } }); if (!r || !r.length) throw new Error('not allowed'); if (halls[f]) { halls[f].box = halls[f].box.filter(m => m.id !== id); onHall && onHall(f, halls[f].box); } },
     note: n => call('/functions/v1/feedback', { method: 'POST', json: n }), notes: () => call('/rest/v1/feedback?select=*&order=id.desc&limit=200'), clearNote: id => call('/rest/v1/feedback?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }),
-    logout() { keepS(null); }, bank: (n, json) => call('/rest/v1/rpc/' + n, { method: 'POST', json: json || {} }), look: c => pull(c).catch(() => {}), labelAI: id => call('/rest/v1/rpc/label_ai', { method: 'POST', json: { post_id: id } }), async removeMe() { // every file first, while there is still an account to remove them with
+    logout() { keepS(null); }, bank: (n, json) => call('/rest/v1/rpc/' + n, { method: 'POST', json: json || {} }), packs: () => call('/rest/v1/packs?select=*&order=coins'), look: c => pull(c).catch(() => {}), labelAI: id => call('/rest/v1/rpc/label_ai', { method: 'POST', json: { post_id: id } }), async removeMe() { // every file first, while there is still an account to remove them with
       for (let n = 0; n < 50; n++) { const L = await call('/storage/v1/object/list/m', { method: 'POST', json: { prefix: ses.id, limit: 100, offset: 0 } }); if (!L.length) break; await call('/storage/v1/object/m', { method: 'DELETE', json: { prefixes: L.map(f => ses.id + '/' + f.name) } }); }
       await call('/rest/v1/rpc/delete_me', { method: 'POST', json: {} }); keepS(null); },
   };
