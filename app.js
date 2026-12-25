@@ -57,7 +57,7 @@ const GREEK = { ALPHA: 'Α', BETA: 'Β', GAMMA: 'Γ', DELTA: 'Δ', EPSILON: 'Ε'
 // MOZOW's own frat. A saved frat with the id moz replaces this one.
 const MOZ = { id: 'moz', letters: ['MU', 'OMICRON', 'ZETA'], nick: '', hex: '#808080', by: 'black', creed: 'VERITUTILISM', text: 'Veritas, truth, and utilitas, usefulness. Do the most good, and start from an accurate understanding of reality.', rule: ['Maximum morality', 'Minimum pain (O)', 'Maximum pleasure (II)'],
   branches: [{ name: 'FRIIEKS', text: 'Protectors. They keep the peace, and they are willing to use force to defend themselves and others.' }, { name: 'LOSERS', text: 'Pacifists. They never harm another, whatever it costs them. They see violence as the result of things like miseducation and mental illness.' }] };
-const LOOK_O = { ...Sprite.PLAIN, skin: '#9c9c9c', face: 'Serious', hair: 'Fringe', hairC: '#141416', top: 'O', topC: '#121216', neck: 'Turtleneck', legsC: '#121216' }, LOOK_II = { ...Sprite.PLAIN, skin: '#c6c6c6', face: 'Grin', hair: 'Curl', hairC: '#141416', top: 'II', topC: '#ffffff', neck: 'Turtleneck', legsC: '#ffffff' };
+const LOOK_O = { ...Sprite.PLAIN, skin: '#9c9c9c', face: 'Serious', hair: 'Fringe', hairC: '#141416', top: 'O', topC: '#121216', neck: 'Turtleneck', legsC: '#121216', pal: 'DIITO O' }, LOOK_II = { ...Sprite.PLAIN, skin: '#c6c6c6', face: 'Grin', hair: 'Curl', hairC: '#141416', top: 'II', topC: '#ffffff', neck: 'Turtleneck', legsC: '#ffffff', pal: 'DIITO II' };
 const LOOK_WIIM = { ...Sprite.PLAIN, skin: '#8f5a38', hair: 'Locs', hairC: '#1a171c', face: 'Pout', top: 'Cami', topC: '#8436ae', neck: 'Pendant', legs: 'Long skirt', legsC: '#8436ae' };
 const firstLook = hex => ({ ...Sprite.PLAIN, topC: hex.toLowerCase() });
 const newPet = () => ({ food: 62, drink: 55, rest: 70, at: Date.now(), points: 0, streak: 0, day: '' });
@@ -81,6 +81,8 @@ function norm(a, mine) {
   b.look.v = 8; if (plain) { for (const k of ['skin', 'topC', 'legsC']) if (/^#(fbf7f0|d9d4ca)$/i.test(b.look[k])) b.look[k] = '#ffffff'; }
   // MOZOW's own pictures, and characters drawn to match them, replace whatever was there before version 6
   if (mine && !cloud && lv < 6 && a.name === 'MOZOW') { const O = a.id === 'black', H = O ? HERO_O : HERO_II; if (O || a.id === 'white') { b.look = { ...(O ? LOOK_O : LOOK_II) }; b.face = H.face; if (!a.tag) Object.assign(b, H); } }
+  const had = str(obj(a.look).pal, 20); if (had && had !== 'None' && b.look.pal === 'None') b.look.pal = had; Magic.befriend(b); // friends from before they belonged to colors
+  if (mine && !a.gift && /^DIITO/.test(Magic.friends(b)[0])) { b.look.pal = Magic.friends(b)[0]; b.gift = 1; } // MOZOW's own little one is there the first time, and stays away if sent away
   b.room = Room.tidy(a.room);
   return b;
 }
@@ -495,7 +497,7 @@ const TONES = { skin: ['#ffffff', '#fbe3cf', '#f3d3b8', '#e6b088', '#c98d5e', '#
 // a row of colors. attr says what a tap does, and any color at all is at the end
 const hues = (list, now, attr, any, label) => `<div class="dots hues" role="group" aria-label="${label}">${list.map(c => `<button ${attr(c)} aria-pressed="${String(now).toLowerCase() === c}" aria-label="${label} ${c}"><i style="background:${c}"></i></button>`).join('')}<label aria-label="Any color"><i class="any"></i><input type="color" ${any} value="${esc(now || '#000000')}"></label></div>`;
 // what there is to wear: [name on the tab, the color it has, show only the head on the buttons, what comes off so it can be seen]
-const WEAR = { hair: ['Hair', 'hairC', 1, ['hat', 'mask']], hat: ['Hat', 'hatC', 1, []], face: ['Face', '', 1, ['mask', 'hat', 'hair']], mask: ['Glasses', 'maskC', 1, []], top: ['Top', 'topC', 0, ['neck', 'cape', 'prop']], neck: ['Neck', 'neckC', 0, ['cape', 'prop']], legs: ['Bottom', 'legsC', 0, ['cape', 'prop']], cape: ['Back', 'capeC', 0, ['prop']], prop: ['Hold', 'propC', 0, []], pal: ['Friend', 'palC', 0, []] };
+const WEAR = { hair: ['Hair', 'hairC', 1, ['hat', 'mask']], hat: ['Hat', 'hatC', 1, []], face: ['Face', '', 1, ['mask', 'hat', 'hair']], mask: ['Glasses', 'maskC', 1, []], top: ['Top', 'topC', 0, ['neck', 'cape', 'prop']], neck: ['Neck', 'neckC', 0, ['cape', 'prop']], legs: ['Bottom', 'legsC', 0, ['cape', 'prop']], cape: ['Back', 'capeC', 0, ['prop']], prop: ['Hold', 'propC', 0, []], pal: ['Friend', '', 0, []] };
 function pane() {
   const box = $('#pane'); if (!box) return; const a = acc(), P = a.pet, d = me1(), busy = d && d.busy; $('#pts').textContent = omiins(P.points);
   if (homeTab === 'care') { const n = levels(P); box.innerHTML = `<div class="care">${Object.keys(CARE).map(k => `<button data-care="${k}" ${busy && busy !== k ? 'disabled' : ''} aria-label="${CARE[k][0]}, ${Math.round(n[k])} percent"><canvas data-cup="${k}"></canvas><b>${CARE[k][0]}</b></button>`).join('')}</div>`; return; }
@@ -506,7 +508,9 @@ function pane() {
 function dressPane(a) {
   if (!WEAR[dressTab]) dressTab = 'hair'; const P = a.pet, L = { ...Sprite.PLAIN, ...a.look }, [, ck, head, off] = WEAR[dressTab], bare1 = { ...L, ...(dressTab === 'pal' ? {} : { pal: 'None' }) }; off.forEach(k => { bare1[k] = 'None'; });
   const row = (k, label) => hues(TONES[k] || SWATCHES, L[k], c => `data-paint="${c}" data-k="${k}"`, `data-wearc="${k}"`, label);
-  return `<div class="tabs">${Object.keys(WEAR).map(k => `<button data-dress="${k}" aria-pressed="${k === dressTab}">${WEAR[k][0]}</button>`).join('')}</div>${dressTab === 'face' ? `<div class="tworow"><span>Skin</span>${row('skin', 'Skin')}</div><div class="tworow"><span>Eyes</span>${row('eyeC', 'Eyes')}</div>` : row(ck, 'Color')}<div class="racks">${Sprite.PARTS[dressTab].map(o => { const need = Sprite.LOCKS[dressTab + ':' + o] || 0, lock = P.points < need && L[dressTab] !== o; return `<button data-wear="${o}" ${lock ? `data-need="${need}"` : ''} aria-pressed="${L[dressTab] === o}" aria-label="${o}${lock ? `, opens at ${need} OMIINS` : ''}"><img src="${Sprite.thumb({ ...bare1, [dressTab]: o }, head, black())}" alt="">${lock ? `<b>${need}</b>` : ''}</button>`; }).join('')}</div>`;
+  const tabs = `<div class="tabs">${Object.keys(WEAR).map(k => `<button data-dress="${k}" aria-pressed="${k === dressTab}">${WEAR[k][0]}</button>`).join('')}</div>`;
+  if (dressTab === 'pal') { const m = Magic.of(a); return `${tabs}<p class="win">Friends of ${esc(m.title)}</p><div class="racks pals"><button data-wear="None" aria-pressed="${L.pal === 'None'}"><span>No friend</span></button>${Magic.friends(a).map(o => `<button data-wear="${o}" aria-pressed="${L.pal === o}"><img src="${Sprite.buddy(o, m.hex, black())}" alt=""><span>${o}</span></button>`).join('')}</div>`; }
+  return `${tabs}${dressTab === 'face' ? `<div class="tworow"><span>Skin</span>${row('skin', 'Skin')}</div><div class="tworow"><span>Eyes</span>${row('eyeC', 'Eyes')}</div>` : row(ck, 'Color')}<div class="racks">${Sprite.PARTS[dressTab].map(o => { const need = Sprite.LOCKS[dressTab + ':' + o] || 0, lock = P.points < need && L[dressTab] !== o; return `<button data-wear="${o}" ${lock ? `data-need="${need}"` : ''} aria-pressed="${L[dressTab] === o}" aria-label="${o}${lock ? `, opens at ${need} OMIINS` : ''}"><img src="${Sprite.thumb({ ...bare1, [dressTab]: o }, head, black())}" alt="">${lock ? `<b>${need}</b>` : ''}</button>`; }).join('')}</div>`;
 }
 function roomPane(a) {
   const many = S.accounts.length > 1, T = { ...(many ? { layout: 'Layout' } : {}), wall: 'Walls', floor: 'Floor', bed: 'Bed', fridge: 'Fridge', poster: 'Poster' }; if (part === 'window') part = 'wall'; if (!T[part]) part = 'wall';
@@ -528,7 +532,7 @@ function plan() {
 }
 // it steps out of the way of whatever is being changed
 function aside() { const d = me1(); if (part === 'layout' || !d || d.busy || d.held) return; halt(d); if (d.y > .02) return; d.steps = walkTo(d.home, part === 'fridge' ? -.9 : 1.5); }
-function dressUp(k, v) { const id = S.active; mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) a.look = { ...Sprite.PLAIN, ...a.look, [k]: v }; }); $('#me').style = tinted(acc()); if (!/C$|^skin$/.test(k)) SHOW.rag.poke = (Math.random() < .5 ? -1 : 1) * 60; }
+function dressUp(k, v) { const id = S.active; mutate(s => { const a = s.accounts.find(q => q.id === id); if (a) { a.look = { ...Sprite.PLAIN, ...a.look, [k]: v }; if (k === 'pal') a.gift = 1; } }); $('#me').style = tinted(acc()); if (!/C$|^skin$/.test(k)) SHOW.rag.poke = (Math.random() < .5 ? -1 : 1) * 60; }
 
 /* The three buttons. Each is a small moving picture: how full it is, with a snack, a glass or a moon that joins in with what the DIITO is doing. */
 const CUP = Object.fromEntries(['food', 'drink', 'rest'].map(k => [k, { v: null, pop: 0, spin: 0, no: 0, kind: 'pizza', next: 0, bits: [] }])), PIX = {};
@@ -700,10 +704,10 @@ async function saveProfile(id) {
   } catch (e) { b.disabled = false; b.textContent = 'Try again'; return err(e.message === 'closed' ? 'Uploads are open only to the designer in this version.' : 'The picture did not upload. Try again.'); }
   const nid = id || 'u' + uid(), F = { name, num, tag, hex, face, bio: $('#pbio').value.trim(), forms: old ? old.forms : [] }; // forms fills up by itself, with every new kind of art that gets posted
   if (cloud) { // the server has the last word on names, so ask it before showing the hero
-    const next = clone(S), h = next.accounts.find(q => q.id === nid); if (h) Object.assign(h, F); else next.accounts.push(acct(nid, name, hex, firstLook(hex), F)); unite(next.accounts); spread(next); next.active = nid;
+    const next = clone(S), h = next.accounts.find(q => q.id === nid); if (h) Magic.befriend(Object.assign(h, F)); else next.accounts.push(acct(nid, name, hex, firstLook(hex), F)); unite(next.accounts); spread(next); next.active = nid;
     try { await db.doc('people/' + me).set(next); } catch (e) { b.disabled = false; b.textContent = 'Try again'; return err(/too_many/.test(e.message) ? 'Four identities is the most for now.' : /taken/.test(e.message) ? `${name} is somebody else's hero name. Pick another.` : /reserved/.test(e.message) ? 'That name is kept for the designer.' : rude(e) ? 'That name or bio has words DIITO does not allow. Try something else.' : 'That did not save. Try again.'); } S = next;
   } else { if (pi) { phones = { me: ph }; if (db) db.doc('data/users/' + me + '/phones').set(clone(phones)).catch(() => toast('Your phone number did not save.')); }
-    mutate(s => { if (pi) s.phone = 1; const a = s.accounts.find(q => q.id === nid); if (a) Object.assign(a, F); else s.accounts.push(acct(nid, name, hex, firstLook(hex), F)); unite(s.accounts); spread(s); s.active = nid; }); }
+    mutate(s => { if (pi) s.phone = 1; const a = s.accounts.find(q => q.id === nid); if (a) Magic.befriend(Object.assign(a, F)); else s.accounts.push(acct(nid, name, hex, firstLook(hex), F)); unite(s.accounts); spread(s); s.active = nid; }); }
   photo = null; drafts = {}; sheet.close(); clearFeeds(); go('you'); if (cloud) badge(); if (!id) { homeTab = 'dress'; go('home'); toast((cloud && S.accounts.length === 1 ? 'DIITO sent you a message.' : 'This is your DIITO.')); } else toast('Saved.');
 }
 
