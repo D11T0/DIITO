@@ -355,9 +355,9 @@ const Sprite = (() => {
   /* everything on the fine sheet: the friend, and the halo of somebody MOZOW picked. MOZOW's own have two rings */
   function mini(look, a = 'idle', t = 1, dark, still, burst) {
     let o = pet(look, a, t, dark, still, burst); if (!/^#[0-9a-f]{6}$/.test(look.halo)) return o; o ??= new Uint32Array(F * F);
-    const c = nums(look.halo), T = [pack(c), pack(mix(c, [255, 255, 255], .55)), lum(c) < 60 ? WHITE : LINE], n = look.halos === 2 ? 2 : 1, cx = Math.round(crown[0] * FINE + 1), low = max(n * 10 - 2, Math.round(crown[1] * FINE - 8 + (calm ? 0 : S(t * 2.3) * 1.4))), ring = (x, y) => (x / 17.5) ** 2 + (y / 5.6) ** 2 <= 1 && (x / 13.5) ** 2 + (y / 2.9) ** 2 > 1;
-    for (let k = 0; k < n; k++) for (let y = -7; y <= 7; y++) for (let x = -19; x <= 19; x++) { // a thin line around it, white around a black one, so it shows up on anything
-      const on = ring(x, y), X = cx + x, Y = low - k * 10 + y; if (X < 0 || Y < 0 || X >= F || Y >= F || !(on || ring(x - 1, y) || ring(x + 1, y) || ring(x, y - 1) || ring(x, y + 1))) continue; o[Y * F + X] = !on ? T[2] : y > 0 && abs(x + 8) < 3 && lum(c) > 60 ? T[1] : T[0];
+    const c = nums(look.halo), T = [pack(c), pack(mix(c, [255, 255, 255], .55)), lum(c) < 60 ? WHITE : LINE], n = look.halos === 2 ? 2 : 1, cx = Math.round(crown[0] * FINE + 1), low = max(n * 10 - 2, Math.round(crown[1] * FINE - 8 + (calm ? 0 : S(t * 2.3) * 1.4))), ring = (x, y) => (x / 25.5) ** 2 + (y / 6.4) ** 2 <= 1 && (x / 21) ** 2 + (y / 3.4) ** 2 > 1;
+    for (let k = 0; k < n; k++) for (let y = -8; y <= 8; y++) for (let x = -27; x <= 27; x++) { // a thin line around it, white around a black one, so it shows up on anything
+      const on = ring(x, y), X = cx + x, Y = low - k * 10 + y; if (X < 0 || Y < 0 || X >= F || Y >= F || !(on || ring(x - 1, y) || ring(x + 1, y) || ring(x, y - 1) || ring(x, y + 1))) continue; o[Y * F + X] = !on ? T[2] : y > 0 && abs(x + 12) < 4 && lum(c) > 60 ? T[1] : T[0];
     } return o;
   }
   // a DIITO with its friend beside it, always in front, so nothing covers it. The picture is finer when there is a friend
