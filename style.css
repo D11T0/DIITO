@@ -295,7 +295,7 @@ a.ic{color:inherit}
 .full{min-height:44px;text-decoration:underline;text-underline-offset:5px}.foot{display:flex;justify-content:space-between;align-items:center;margin-right:-8px}.foot small{font-size:18px;opacity:.75}.foot .acts button{font-size:17px}
 
 /* the title floats over the page, so once it is only the little logo the art runs all the way up behind it */
-:root{--sa:env(safe-area-inset-top,0px);--bar:calc(min(100vw,560px)*.1552 + 8px + var(--sa));--navh:calc(62px + env(safe-area-inset-bottom,0px))}
+:root{--sa:max(0px,env(safe-area-inset-top,0px) - 16px);--sb:max(0px,env(safe-area-inset-bottom,0px) - 18px);--bar:calc(min(100vw,560px)*.1552 + 8px + var(--sa));--navh:calc(62px + var(--sb))}
 #app{padding-top:0}#bar{position:absolute;left:0;right:0;top:0;padding:calc(4px + var(--sa)) 0 2px;pointer-events:none}#bar:before{content:"";position:absolute;inset:0;background:var(--g);transition:opacity .3s}.mini #bar:before{opacity:0}
 #logo{pointer-events:auto;position:relative}.mini #logo{pointer-events:none}.mini #logo:after{content:"";position:absolute;left:50%;top:0;width:56px;height:52px;margin-left:-28px;pointer-events:auto}
 .view{padding-top:var(--bar)}.view.feed{padding-top:0}.wall{padding-top:var(--bar)}.wall>.fit{top:var(--bar)}#vart .wall>.fit{top:calc(var(--bar) + 54px)}#vart .wall{padding-top:calc(var(--bar) + 54px)}
@@ -480,3 +480,9 @@ a.ic{color:inherit}
 #v4d.lead>.tools{padding-top:var(--bar);height:calc(var(--bar) + 50px);margin-bottom:calc(-50px - var(--bar))}[data-over] #v4d.lead>.tools{background:none}
 #v4d .tall .cap{padding-bottom:calc(var(--navh) + 18px)}#v4d .tall .price{top:calc(var(--bar) + 50px)}
 .tall .seek{position:absolute;left:0;right:0;bottom:0;height:22px;z-index:2;cursor:pointer;touch-action:none}.tall .seek:before,.tall .seek i{content:"";position:absolute;left:0;bottom:4px;height:4px;background:#fff}.tall .seek:before{right:0;opacity:.35}.tall .seek i{width:0}#v4d .tall .seek{bottom:var(--navh)}#vart .tall .cap{padding-bottom:28px}
+
+/* phones leave a lot of room at the top and the bottom, so the title sits a little higher and the buttons a little lower */
+#nav{padding-bottom:calc(6px + var(--sb))}
+.side>button:first-child{margin-bottom:14px}
+.mini:not(.dive) #rail{top:calc(var(--sa) + 46px)}.mini:not(.dive) #v4d.lead>.tools{padding-top:calc(var(--sa) + 46px)}#rail{transition:transform .3s var(--ease),top .3s var(--ease)}.view .tools{transition:transform .3s var(--ease),padding .3s var(--ease)}
+.duo .twin{bottom:-20px}

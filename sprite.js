@@ -332,6 +332,7 @@ const Sprite = (() => {
   /* A friend lies on a sheet three times as fine as a DIITO, so it can be small and still have all of its squares. The animals use two of the fine squares for
      one of theirs. MOZOW's own friends are the two mascots from the title, square for square. They float, and now and then a few glitchy pixels in rainbow colors slip out from behind them.
      burst: which drawing of the glitch to show, 0 for none, for whoever keeps the drawings. Without it, the clock decides */
+  let night = false; // is the page around it black
   let crown = [24, 14]; // where the top of the head was in the last drawing
   const FINE = 3, F = N * FINE, MINI = { 'DIITO O': DIITOS.O, 'DIITO II': DIITOS.II }, cut = new Map(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const glitch = pal => { if (!MINI[pal] || calm) return 0; const c = performance.now() / 6800 + (pal === 'DIITO O' ? 0 : .5), q = c % 1 * 6.8; return q < 1.3 ? (Math.floor(c) % 8) * 16 + 1 + Math.floor(q * 9) : 0; }; // which burst, and how far along it is, from 1 to 12
@@ -355,17 +356,20 @@ const Sprite = (() => {
   /* everything on the fine sheet: the friend, and the halo of somebody MOZOW picked. MOZOW's own have two rings */
   function mini(look, a = 'idle', t = 1, dark, still, burst) {
     let o = pet(look, a, t, dark, still, burst); if (!/^#[0-9a-f]{6}$/.test(look.halo)) return o; o ??= new Uint32Array(F * F);
-    const c = nums(look.halo), own = pack(c), grey = max(...c) - min(...c) < 30, line = !grey ? 0 : lum(c) < 128 ? WHITE : LINE, n = look.halos === 2 ? 2 : 1, cx = Math.round(crown[0] * FINE + 1), low = max(n * 10 - 1, Math.round(crown[1] * FINE - 9 + (calm ? 0 : S(t * 2.3) * 1.4))), now = calm ? 2 : performance.now() / 1000;
-    const oval = (x, y, a, b) => (x / a) ** 2 + (y / b) ** 2 <= 1, ring = (x, y) => oval(x, y, 26.5, 7.9) && !oval(x, y, 19.5, 2.9), core = (x, y) => ring(x - 1, y) && ring(x + 1, y) && ring(x, y - 1) && ring(x, y + 1);
-    for (let k = 0; k < n; k++) for (let y = -9; y <= 9; y++) for (let x = -28; x <= 28; x++) { // one solid color, with what its magic is made of moving inside. Only black and white get a thin line around them, or they would vanish on their own page
-      const on = ring(x, y), X = cx + x, Y = low - k * 10 + y; if (X < 0 || Y < 0 || X >= F || Y >= F || !on && !(line && (ring(x - 1, y) || ring(x + 1, y) || ring(x, y - 1) || ring(x, y + 1)))) continue;
-      const q = on && core(x, y) && look.halom >= 0 ? Stuff.speck(look.halom, (x + 32) % 16, y > 0 ? y + 4 : y + 12, now) : null; o[Y * F + X] = !on ? line : q ? pack(q.map(Math.round)) : own;
+    const c = nums(look.halo), own = pack(c), grey = max(...c) - min(...c) < 30, n = look.halos === 2 ? 2 : 1, tall = n === 2 ? 6.6 : 7.9, hole = n === 2 ? 2.3 : 2.9, gap = 13, cx = Math.round(crown[0] * FINE + 1), low = max((n - 1) * gap + 8, Math.round(crown[1] * FINE - 9 + (calm ? 0 : S(t * 2.3) * 1.4))), now = calm ? 2 : performance.now() / 1000;
+    const oval = (x, y, a, b) => b > 0 && (x / a) ** 2 + (y / b) ** 2 <= 1, ring = (x, y, d = 0) => oval(x, y, 26.5 + d, tall + d) && !oval(x, y, 19.5 - d, hole - d), core = (x, y) => ring(x - 1, y) && ring(x + 1, y) && ring(x, y - 1) && ring(x, y + 1);
+    // the glow behind it, in five steps that breathe. Black and white ones glow in whatever shows up on the page they are on
+    const lit = pack(!grey ? c : look.glow === 'flip' ? (lum(c) < 128 ? [255, 255, 255] : [0, 0, 0]) : night ? [255, 255, 255] : [0, 0, 0]) & 0xffffff, breath = calm ? 1 : .86 + .14 * S(now * 2.1), glow = [.62, .42, .27, .15, .07].map(a => a * breath * (grey && lum(c) < 128 === !(lit & 255) ? .72 : 1.1));
+    for (let k = 0; k < n; k++) for (let y = -13; y <= 13; y++) for (let x = -32; x <= 32; x++) { const X = cx + x, Y = low - k * gap + y, q = Y * F + X; if (X < 0 || Y < 0 || X >= F || Y >= F || ring(x, y)) continue; const d = [1, 2, 3, 4, 5].find(d => ring(x, y, d)); if (!d) continue; const a = Math.round(glow[d - 1] * 255); if (!o[q] || o[q] >>> 24 < min(255, a)) o[q] = (a << 24 | lit) >>> 0; }
+    for (let k = 0; k < n; k++) for (let y = -8; y <= 8; y++) for (let x = -27; x <= 27; x++) { // one solid color, with what its magic is made of moving inside
+      const X = cx + x, Y = low - k * gap + y; if (X < 0 || Y < 0 || X >= F || Y >= F || !ring(x, y)) continue;
+      const q = core(x, y) && look.halom >= 0 ? Stuff.speck(look.halom, (x + 32) % 16, y > 0 ? y + 4 : y + 12, now) : null; o[Y * F + X] = q ? pack(q.map(Math.round)) : own;
     } return o;
   }
   // a DIITO with its friend beside it, always in front, so nothing covers it. The picture is finer when there is a friend
   function full(look, anim, t, dir = 0, dark, still, rag, burst) {
     const im = data(look, anim, t, dir, dark, still, rag), m = mini(look, anim, t, dark, still, burst); if (!m && !look.fine) return im; // fine: the finer picture even without a friend, for an aura
-    const big = new ImageData(F, F), o = new Uint32Array(big.data.buffer), s = new Uint32Array(im.data.buffer); for (let y = 0; y < F; y++) { const v = Math.floor(y / FINE) * N; for (let x = 0; x < F; x++) o[y * F + x] = (m && m[y * F + (dir > 4 ? F - 1 - x : x)]) || s[v + Math.floor(x / FINE)]; } return big;
+    const big = new ImageData(F, F), o = new Uint32Array(big.data.buffer), s = new Uint32Array(im.data.buffer); for (let y = 0; y < F; y++) { const v = Math.floor(y / FINE) * N; for (let x = 0; x < F; x++) { const q = m ? m[y * F + (dir > 4 ? F - 1 - x : x)] : 0, b = s[v + Math.floor(x / FINE)]; o[y * F + x] = q >>> 24 === 255 ? q : b || q; } } return big; // a glow stays behind the DIITO
   }
   const show = (cv, ...a) => { const im = full(...a); if (cv.width !== im.width) cv.width = cv.height = im.width; cv.getContext('2d').putImageData(im, 0, 0); };
   // the same on a canvas of its own. Some phones draw late, so a canvas that is used again too soon would show the wrong DIITO
@@ -389,5 +393,5 @@ const Sprite = (() => {
     const k = JSON.stringify(look); if (shots[k]) return shots[k]; const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, 200, 200);
     x.drawImage(draw({ ...look, pal: 'None' }, 'idle', 1.6), 9, 9, 30, 30, 0, 0, 200, 200); return shots[k] = c.toDataURL();
   }
-  return { relicArt, PARTS, LOCKS, PLAIN, FOODS: Object.keys(FOOD), data, mini, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
+  return { relicArt, PARTS, LOCKS, PLAIN, FOODS: Object.keys(FOOD), data, mini, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; }, get night() { return night; }, set night(v) { night = v; } };
 })();

@@ -73,7 +73,7 @@ const GUEST = acct('guest', 'GUEST', '#111111', Sprite.PLAIN);
 let S = cloud ? { active: '', accounts: [], comments: {} } : { active: 'black', accounts: [acct('black', 'MOZOW', '#000000', LOOK_O, HERO_O), acct('white', 'MOZOW', '#FFFFFF', LOOK_II, HERO_II)], comments: {} };
 /* Halos. MOZOW picks who has one, and the server keeps the list, so no account can give itself one. An honor has a special name, the color of the
    halo, how many rings, and for some the magic that goes with it. The samples have theirs here */
-let honors = {}; const HONORS = { black: { title: 'THE VOID', halo: '#000000', rings: 1 }, white: { title: 'THE WORLD', halo: '#ffffff', rings: 1 }, violet: { title: 'QUEEN OF WANDS', halo: '#6200ff', rings: 1 } }, honorOf = id => { const h = Object.hasOwn(honors, id) ? honors[id] : Object.hasOwn(HONORS, id) ? HONORS[id] : null; return h && /^#[0-9a-f]{6}$/.test(h.halo) ? { title: str(h.title, 24), halo: h.halo, rings: h.rings === 2 ? 2 : 1, num: Magic.ok(h.num) ? h.num : null, at: +h.at || 0 } : null; };
+let honors = {}; const HONORS = { black: { title: 'THE VOID', halo: '#000000', rings: 2 }, white: { title: 'THE WORLD', halo: '#ffffff', rings: 2 }, violet: { title: 'QUEEN OF WANDS', halo: '#6200ff', rings: 1 } }, honorOf = id => { const h = Object.hasOwn(honors, id) ? honors[id] : Object.hasOwn(HONORS, id) ? HONORS[id] : null; return h && /^#[0-9a-f]{6}$/.test(h.halo) ? { title: str(h.title, 24), halo: h.halo, rings: h.rings === 2 ? 2 : 1, num: Magic.ok(h.num) ? h.num : null, at: +h.at || 0 } : null; };
 const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, str = (v, n) => String(v ?? '').slice(0, n);
 // saved data can be older than the app, or written by somebody else, so every hero is put into shape first
 function norm(a, mine) {
@@ -189,7 +189,7 @@ const black = () => shade ? shade === 'black' : night.matches, ground = () => bl
 const paper = h => /^#(000000|ffffff)$/i.test(hexOk(h)) ? ground() : hexOk(h);
 // on a post the whole screen takes the artist's color, bars included. Everywhere else it is black or white
 const skin = (g, i) => { for (const e of [$('#app'), $('#stars')]) for (const [k, v] of [['--g', g], ['--i', i]]) g ? e.style.setProperty(k, v) : e.style.removeProperty(k); document.body.style.background = g; };
-function frame() { const feed = isFeed(view); if (!feed) { skin('', ''); Head.set(true, black()); } const s = document.documentElement.style; s.setProperty('--g', ground()); s.setProperty('--i', black() ? '#ffffff' : '#000000'); s.colorScheme = black() ? 'dark' : 'light'; }
+function frame() { Sprite.night = black(); const feed = isFeed(view); if (!feed) { skin('', ''); Head.set(true, black()); } const s = document.documentElement.style; s.setProperty('--g', ground()); s.setProperty('--i', black() ? '#ffffff' : '#000000'); s.colorScheme = black() ? 'dark' : 'light'; }
 night.addEventListener('change', () => { frame(); refresh(); });
 function wear(c) { const i = ink(c); skin(`rgb(${c.map(Math.round)})`, i); Head.set(true, i === '#ffffff'); }
 
@@ -204,7 +204,7 @@ function go(v, id = null) {
   $$('#nav [data-go]').forEach(b => b.dataset.go === (v === 'art' && !who ? 'you' : v) && !((v === 'you' || v === 'frats') && id) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const feed = isFeed(v); $('#chips').style.visibility = feed ? '' : 'hidden';
   if (KINDS.includes(v.toUpperCase())) form = 'All'; chips(); if (feed) { if (!V[v].children.length || V[v].dataset.stale) drawFeed(v); tint(); } else redraw(); if (v === '1d' || v === '4d') V[v].scrollTop = 0; mark = V[v].scrollTop;
-  $$('video').forEach(playSeen); drape();
+  $$('video').forEach(playSeen); drape(); fold();
   if (!id && v !== 'art') try { history.replaceState(null, '', '#' + v); } catch (e) {}
 }
 const clearFeeds = () => [...FEEDS, 'art'].forEach(k => { V[k].innerHTML = ''; });
@@ -291,7 +291,7 @@ function drawTube() {
   ${L.map(p => { if (tall(p)) return postHTML(p, '3D'); const a = art(p); return `<article class="tv" data-id="${esc(p.id)}" style="${skinOf(a)}">${priceTag(p)}<button class="still" ${film(p) ? 'data-cine' : 'data-watch'}="${esc(p.id)}" aria-label="Watch ${esc(plain(p.title))} full screen">${film(p) ? `<video data-reel src="${esc(src(p.media))}${p.poster ? '' : '#t=0.1'}" muted loop playsinline preload="${p.poster && shapeOf(p) ? 'none' : 'metadata'}"></video>${p.poster ? `<img class="cover" src="${esc(src(p.poster))}" alt="">` : ''}` : thumb(p, 1)}<span>${clock(p.len)}</span></button><div class="info"><button data-who="${esc(a.id)}" aria-label="${esc(full(a))}"><img ${worn(a)} alt=""></button><div class="words"><div class="ttl"><button data-watch="${esc(p.id)}"><h2>${wash(p.title)}</h2></button>${tag(p)}</div><small>${esc([full(a), facts(p)].filter(Boolean).join(' • '))}</small></div><button data-more="${esc(p.id)}" aria-label="${yours(p) ? 'Edit or delete' : 'More'}">${yours(p) ? I.pen : I.more}</button></div></article>`; }).join('')}
   ${L.length || one ? '' : `<div class="empty"><p>${form === 'All' ? 'Videos up to three minutes go here.' : `No ${esc(form.toLowerCase())} yet. Yours can be first.`}</p></div>`}<div class="empty"><button class="btn line" data-act="compose">Post a video</button></div>`;
   $$('[data-reel]', el).forEach(v => reel.observe(v)); $$('.still video', el).forEach(v => v.addEventListener('loadedmetadata', () => { const q = $('span', v.parentNode); if (isFinite(v.duration) && q) q.textContent = clock(v.duration); }));
-  for (const [id, t] of mid) { const v = $(`.tall[data-id="${CSS.escape(id)}"] video`, el); if (v && t > .3) v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true }); } $$('.tall video', el).forEach(playSeen); setTimeout(drape);
+  for (const [id, t] of mid) { const v = $(`.tall[data-id="${CSS.escape(id)}"] video`, el); if (v && t > .3) v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true }); } $$('.tall video', el).forEach(playSeen); setTimeout(drape); fold();
   if (keep) { const v = $('.now video', el); if (v) { v.currentTime = keep.t; if (keep.on) v.play().catch(() => {}); } }
 }
 // a video that is taller than it is wide fills the screen in 4D, the way 3D does. New posts carry their shape, older ones are measured the first time they load
@@ -384,7 +384,10 @@ function under() {
   Head.tone(e.closest('.vid,img,video,.still') || e.matches('[data-open]') && e.querySelector('img,video') ? '#ffffff' : ink((getComputedStyle(e.closest('.lines') || e).getPropertyValue(e.closest('.lines') ? 'background-color' : '--g').match(/[\d.]+/g) || []).length > 2 ? getComputedStyle(e.closest('.lines') || e).getPropertyValue(e.closest('.lines') ? 'background-color' : '--g').match(/[\d.]+/g).slice(0, 3).map(Number) : rgb(getComputedStyle(e).getPropertyValue('--g').trim())));
 }
 setInterval(under, 250);
-document.addEventListener('scroll', e => { const v = V[view]; if (e.target !== v) return; under(); const max = v.scrollHeight - v.clientHeight, y = Math.min(max, Math.max(0, v.scrollTop)); /* the bounce at the end of a page is not a swipe */ const down = document.body.classList.contains('dive'), dive = on => { document.body.classList.toggle('dive', on); Head.fit(on); under(); }; if (y < 20) { mark = y; return dive(false); } if (down ? y > mark : y < mark) mark = y; else if (Math.abs(y - mark) > (down && max - y < 160 ? 70 : 14)) { mark = y; dive(!down); } }, { capture: true, passive: true });
+// when the first thing on a page is a video that fills the screen, the title folds into the little logo by itself, so it covers less of it
+const filled = () => { const el = V[view], h = el.clientHeight, p = /^(3d|4d|art)$/.test(view) && $$('.post', el).find(q => q.offsetTop <= el.scrollTop + h * .4 && q.offsetTop + q.offsetHeight > el.scrollTop + h * .4); return !!p && p.matches('.vid'); };
+function fold() { clearTimeout(fold.t); fold.t = setTimeout(() => { if (filled()) { Head.fit(true); under(); } }, still ? 0 : 650); }
+document.addEventListener('scroll', e => { const v = V[view]; if (e.target !== v) return; under(); const max = v.scrollHeight - v.clientHeight, y = Math.min(max, Math.max(0, v.scrollTop)); /* the bounce at the end of a page is not a swipe */ const down = document.body.classList.contains('dive'), dive = on => { document.body.classList.toggle('dive', on); Head.fit(on || filled()); under(); }; if (y < 20) { mark = y; return dive(false); } if (down ? y > mark : y < mark) mark = y; else if (Math.abs(y - mark) > (down && max - y < 160 ? 70 : 14)) { mark = y; dive(!down); } }, { capture: true, passive: true });
 
 /* ---------- explore ---------- */
 const thumb = (p, bare) => { const c = hexOk((person(p.by) || {}).hex); return (p.kind === '1D' ? `<div class="lines" style="background:${c};color:${ink(rgb(c))}">${wash(str(p.text, 160))}</div>` : isPic(p) || p.poster ? `<img src="${esc(src(p.poster || p.media))}" alt="">` : `<video src="${esc(src(p.media))}#t=0.1" muted playsinline preload="metadata"></video>`) + (bare || p.kind === '2D' && p.ai !== true ? '' : `<span>${[p.kind === '2D' ? '' : p.kind, p.ai === true ? 'AI' : ''].filter(Boolean).join(' • ')}</span>`); };

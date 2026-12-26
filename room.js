@@ -66,7 +66,7 @@ const Room = (() => {
   // one flat picture for each DIITO on show, each with a canvas of its own
   const cast = []; function actor(i) {
     if (cast[i]) return cast[i]; const c = document.createElement('canvas'); c.width = c.height = Sprite.N; const tex = new T.CanvasTexture(c); tex.magFilter = tex.minFilter = T.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = T.SRGBColorSpace;
-    const m = new T.Mesh(new T.PlaneGeometry(Sprite.N / UNIT, Sprite.N / UNIT), new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .5 })), sh = new T.Mesh(new T.CircleGeometry(.42, 12), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .28, depthWrite: false })); m.rotation.x = -TILT; m.renderOrder = 2; sh.rotation.x = -Math.PI / 2; scene.add(m, sh); return cast[i] = { x: c.getContext('2d'), tex, m, sh };
+    const m = new T.Mesh(new T.PlaneGeometry(Sprite.N / UNIT, Sprite.N / UNIT), new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .05 })), sh = new T.Mesh(new T.CircleGeometry(.42, 12), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .28, depthWrite: false })); m.rotation.x = -TILT; m.renderOrder = 2; sh.rotation.x = -Math.PI / 2; scene.add(m, sh); return cast[i] = { x: c.getContext('2d'), tex, m, sh };
   }
 
   // one room: walls, floor and roof in its person's color, and the furniture. open says which sides lead somewhere
@@ -108,10 +108,10 @@ const Room = (() => {
   }
   /* Friends have finer squares than the ones a room is drawn with. So a room is drawn with a stand-in, whose colors say which square of the
      friend belongs there. Whatever is still in sight of it is then painted over, and the friend itself goes on a finer sheet on top */
-  const M = Sprite.N, Q = Sprite.FINE, hues = new Map(), css = v => { let c = hues.get(v); if (!c) hues.set(v, c = '#' + [v & 255, v >> 8 & 255, v >> 16 & 255].map(n => n.toString(16).padStart(2, '0')).join('')); return c; }, code = q => q * 5 + 4;
+  const M = Sprite.N, Q = Sprite.FINE, hues = new Map(), css = v => { let c = hues.get(v); if (!c) hues.set(v, c = '#' + [v & 255, v >> 8 & 255, v >> 16 & 255].map(n => n.toString(16).padStart(2, '0')).join('') + (v >>> 24 < 255 ? (v >>> 24).toString(16).padStart(2, '0') : '')); return c; }, code = q => q * 5 + 4;
   function tag(im, p, i) {
-    const f = Sprite.mini(p.look, p.anim, p.t, false); if (!f) return null; const o = new Uint32Array(im.data.buffer), W = M * Q, m = (p.x < 1.15 - S || (p.x <= S - 1.15 && (p.dir || 0) > 4)) /* near a wall it moves to the other side, so the wall never cuts it off */ ? f.map((_, k) => f[k - k % W + W - 1 - k % W]) : f;
-    for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const k = y * M + x; let on = 0; for (let j = 0; j < Q; j++) for (let e = 0; e < Q; e++) on ||= m[(y * Q + j) * W + x * Q + e]; if (on) o[k] = (0xff000000 | code(i) << 16 | code(y) << 8 | code(x)) >>> 0; } return m;
+    const f = Sprite.mini(p.look.halo ? { ...p.look, glow: 'flip' } : p.look, p.anim, p.t, false); if (!f) return null; const o = new Uint32Array(im.data.buffer), W = M * Q, m = (p.x < 1.15 - S || (p.x <= S - 1.15 && (p.dir || 0) > 4)) /* near a wall it moves to the other side, so the wall never cuts it off */ ? f.map((_, k) => f[k - k % W + W - 1 - k % W]) : f;
+    for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const k = y * M + x; let on = 0; for (let j = 0; j < Q; j++) for (let e = 0; e < Q; e++) { const q = (y * Q + j) * W + x * Q + e; if (m[q] && m[q] >>> 24 < 255 && o[k]) m[q] = 0; /* a glow stays behind the DIITO */ on ||= m[q]; } if (on) o[k] = (0xff000000 | code(i) << 16 | code(y) << 8 | code(x)) >>> 0; } return m;
   }
   function found(a, p, i, w, h) {
     v.copy(a.m.position).project(cam); const X = (v.x + 1) / 2 * w, Y = (1 - v.y) / 2 * h, k = p.scale || 1, R = Math.ceil(M * .72 * k), l = Math.max(0, Math.floor(X - R)), u = Math.max(0, Math.floor(Y - R)), W = Math.min(w, Math.ceil(X + R)) - l, H1 = Math.min(h, Math.ceil(Y + R)) - u; if (W < 1 || H1 < 1) return null;
