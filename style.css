@@ -473,16 +473,18 @@ a.ic{color:inherit}
 
 .hello{padding:12px 16px 16px;display:grid;gap:10px}.hello h1{font-size:clamp(30px,9.4vw,44px);line-height:.95}.hello p{line-height:1.3}
 
-/* 4D: a tall video fills the screen, with its words on top. Wide ones stay in the list */
-[data-view="4d"] main{margin-bottom:calc(-1*var(--navh))}[data-view="4d"] #nav{background:var(--g)}[data-view="4d"][data-over] #nav{background:none}
-#v4d{scroll-snap-type:y proximity}#v4d>.empty:last-child{margin-bottom:var(--navh)}
-#v4d .tall{height:calc(100% + var(--bar));scroll-snap-stop:normal;border-bottom:2px solid #000}#v4d.lead{padding-top:0}#v4d.lead .tall{height:100%}
-#v4d.lead>.tools{padding-top:var(--bar);height:calc(var(--bar) + 50px);margin-bottom:calc(-50px - var(--bar))}[data-over] #v4d.lead>.tools{background:none}
-#v4d .tall .cap{padding-bottom:calc(var(--navh) + 18px)}#v4d .tall .price{top:calc(var(--bar) + 50px)}
+/* 4D: every post is one screen. A tall video fills it with its words on top. A wide one is shown whole, on its artist's color */
+[data-view="4d"] main{margin-bottom:calc(-1*var(--navh))}[data-view="4d"] #nav{background:none}
+#v4d .post{contain:strict}#v4d .wall{will-change:auto}#v4d .post:not(.vid,.cinema){padding-bottom:var(--navh)}#v4d .post:not(.vid,.cinema) .wall{padding-top:calc(var(--bar) + 30px)}#v4d .post:not(.vid,.cinema) .wall>.fit{top:calc(var(--bar) + 30px)}
+#v4d .vid .wall{background:#000!important}#v4d .vid .cap{padding-bottom:calc(var(--navh) + 18px)}#v4d .price{top:calc(var(--sa) + 92px)}
+.cinema{background:var(--g);color:var(--i);justify-content:center;padding:calc(var(--sa) + 84px) 0 14px}#v4d .cinema{padding-bottom:calc(var(--navh) + 10px)}
+.cinema .wall,#vart .cinema .wall{flex:none;width:100%;aspect-ratio:var(--ar);max-height:52vh;padding:0;background:#000}.cinema video{width:100%;height:100%;object-fit:contain;display:block;position:absolute;inset:0}
+.cinema .seek{position:relative;flex:none;height:22px;margin-top:-2px;cursor:pointer;touch-action:none}.cinema .seek:before,.cinema .seek i{content:"";position:absolute;left:0;top:0;height:6px;background:var(--i)}.cinema .seek:before{right:0;opacity:.3}.cinema .seek i{width:0}
+.bill{padding:6px 16px 0;flex:none}.bill h2{font-size:clamp(38px,11vw,50px);line-height:.88;overflow-wrap:anywhere;font-family:var(--t);font-weight:400}.bill p{font-size:18px;opacity:.8;margin-top:8px}.bill .foot{margin:4px -8px 6px 0}.bill .who{font-size:23px;height:52px}.bill .who img{width:40px;height:40px;border-radius:50%;border:2px solid var(--i)}.bill .acts button{font-size:17px}.bill .btn{width:100%}
 .tall .seek{position:absolute;left:0;right:0;bottom:0;height:22px;z-index:2;cursor:pointer;touch-action:none}.tall .seek:before,.tall .seek i{content:"";position:absolute;left:0;bottom:4px;height:4px;background:#fff}.tall .seek:before{right:0;opacity:.35}.tall .seek i{width:0}#v4d .tall .seek{bottom:var(--navh)}#vart .tall .cap{padding-bottom:28px}
 
 /* phones leave a lot of room at the top and the bottom, so the title sits a little higher and the buttons a little lower */
 #nav{padding-bottom:calc(6px + var(--sb))}
 .side>button:first-child{margin-bottom:14px}
-#rail{top:calc(var(--bar) - 8px)}.view .tools{margin-top:-6px}#v4d.lead>.tools{margin-top:0;padding-top:calc(var(--bar) - 6px)}.mini:not(.dive) #rail{top:calc(var(--sa) + 34px)}.mini:not(.dive) #v4d.lead>.tools{padding-top:calc(var(--sa) + 34px)}#rail{transition:transform .3s var(--ease),top .3s var(--ease)}.view .tools{transition:transform .3s var(--ease),padding .3s var(--ease)}
+#rail{top:calc(var(--bar) - 8px)}.view .tools{margin-top:-6px}.mini:not(.dive) #rail{top:calc(var(--sa) + 3px);right:calc(50% + 26px);padding-right:18px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 22px),#0000);mask:linear-gradient(90deg,#000 calc(100% - 22px),#0000)}#rail{transition:transform .3s var(--ease),top .3s var(--ease)}.view .tools{transition:transform .3s var(--ease),padding .3s var(--ease)}
 .duo .twin{bottom:-20px}
