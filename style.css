@@ -472,3 +472,11 @@ a.ic{color:inherit}
 .honor{padding:8px 16px 0;font-size:30px;line-height:1}
 
 .hello{padding:12px 16px 16px;display:grid;gap:10px}.hello h1{font-size:clamp(30px,9.4vw,44px);line-height:.95}.hello p{line-height:1.3}
+
+/* 4D: a tall video fills the screen, with its words on top. Wide ones stay in the list */
+[data-view="4d"] main{margin-bottom:calc(-1*var(--navh))}[data-view="4d"] #nav{background:var(--g)}[data-view="4d"][data-over] #nav{background:none}
+#v4d{scroll-snap-type:y proximity}#v4d>.empty:last-child{margin-bottom:var(--navh)}
+#v4d .tall{height:calc(100% + var(--bar));scroll-snap-stop:normal;border-bottom:2px solid #000}#v4d.lead{padding-top:0}#v4d.lead .tall{height:100%}
+#v4d.lead>.tools{padding-top:var(--bar);height:calc(var(--bar) + 50px);margin-bottom:calc(-50px - var(--bar))}[data-over] #v4d.lead>.tools{background:none}
+#v4d .tall .cap{padding-bottom:calc(var(--navh) + 18px)}#v4d .tall .price{top:calc(var(--bar) + 50px)}
+.tall .seek{position:absolute;left:0;right:0;bottom:0;height:22px;z-index:2;cursor:pointer;touch-action:none}.tall .seek:before,.tall .seek i{content:"";position:absolute;left:0;bottom:4px;height:4px;background:#fff}.tall .seek:before{right:0;opacity:.35}.tall .seek i{width:0}#v4d .tall .seek{bottom:var(--navh)}#vart .tall .cap{padding-bottom:28px}

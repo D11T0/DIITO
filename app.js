@@ -90,7 +90,7 @@ function norm(a, mine) {
   b.room = Room.tidy(a.room);
   return halo(b);
 }
-function halo(b) { if (b.honor) b.look = { ...b.look, halo: b.honor.halo, halos: b.honor.rings }; return b; }
+function halo(b) { if (b.honor) b.look = { ...b.look, halo: b.honor.halo, halos: b.honor.rings, halom: Magic.of(b).n }; return b; }
 [...SAMPLES, ...S.accounts].forEach(a => { a.honor = honorOf(a.id); halo(a); });
 let posts = [], others = [], clubs = [], ideas = [], reports = [], boss = !cloud, ready = false, queue = [], phones = {}, drafts = {};
 let db, assets, sample, me, saveT, saving = false, again = false;
@@ -204,7 +204,7 @@ function go(v, id = null) {
   $$('#nav [data-go]').forEach(b => b.dataset.go === (v === 'art' && !who ? 'you' : v) && !((v === 'you' || v === 'frats') && id) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const feed = isFeed(v); $('#chips').style.visibility = feed ? '' : 'hidden';
   if (KINDS.includes(v.toUpperCase())) form = 'All'; chips(); if (feed) { if (!V[v].children.length || V[v].dataset.stale) drawFeed(v); tint(); } else redraw(); if (v === '1d' || v === '4d') V[v].scrollTop = 0; mark = V[v].scrollTop;
-  $$('video').forEach(playSeen);
+  $$('video').forEach(playSeen); drape();
   if (!id && v !== 'art') try { history.replaceState(null, '', '#' + v); } catch (e) {}
 }
 const clearFeeds = () => [...FEEDS, 'art'].forEach(k => { V[k].innerHTML = ''; });
@@ -251,10 +251,10 @@ const busyTags = () => { const n = {}; all().forEach(p => hashesOf(p).forEach(h 
 const tag = p => (p.ai === true ? '<span class="tag aitag">Made with AI</span>' : '') + names(p).map(f => `<button class="tag" data-kindof="${esc(f)}" aria-label="More ${esc(f)}">${esc(f)}</button>`).join('') + hashesOf(p).slice(0, 4).map(hashy).join(''); // opens Explore with only this kind of art
 const titled = p => `<div class="ttl"><h2>${wash(p.title)}</h2>${tag(p)}</div>`;
 const why = p => p.sample && !printOf(p) ? 'Sample' : p.check === 'review' || p.hid ? 'In review' : p.sample ? '' : yours(p) && cloud ? viewsOf(p) : boosted(p) && !yours(p) ? 'Boosted' : '', viewsOf = p => { const r = obj(reaches[p.id]), n = r.n || 0; return `${n} ${n === 1 ? 'view' : 'views'}${r.left ? `, ${r.left} more coming` : ''}`; };
-function postHTML(p, page = p.kind) { // the page decides the layout, so a picture tagged for 3D fills the whole screen there
+function postHTML(p, page = tall(p) ? '3D' : p.kind) { // the page decides the layout, so a picture tagged for 3D fills the whole screen there
   const a = person(p.by) || { id: '', name: 'GONE', hex: '#777777', look: {} }, v = page === '3D', label = `${esc(plain(p.title))}, ${esc(p.form.toLowerCase())} by ${esc(full(a))}`, clip = `src="${esc(src(p.media))}" ${p.poster ? `poster="${esc(src(p.poster))}" preload="none"` : 'preload="metadata"'} playsinline aria-label="${label}"`;
   const media = { '1D': () => `<div class="fit"><div class="poem">${linked(str(p.text, 4000))}</div></div>`, '2D': () => v ? `<img class="flat" src="${esc(src(p.media))}" alt="${label}" draggable="false">` : `<div class="fit"><img src="${esc(src(p.media))}" alt="${label}" draggable="false"></div>`, '3D': () => turns(p) ? (v ? spinner(p.snaps.map(src), label) : `<div class="fit">${spinner(p.snaps.map(src), label)}</div>`) : v ? `<video ${clip} loop muted></video>` : `<div class="fit"><video ${clip} loop muted></video></div>`, '4D': () => v ? `<video ${clip} loop muted></video>` : `<div class="fit"><video ${clip} controls></video></div>` }[p.kind]();
-  if (v) return `<article class="post vid real" data-id="${esc(p.id)}" data-hex="#000000">${priceTag(p)}<div class="wall" style="background:${esc(hexOk(a.hex))};color:${ink(rgb(a.hex))}">${media}</div><div class="cap"><div><button class="who" data-who="${esc(a.id)}">${esc(full(a))}</button>${titled(p)}${why(p) ? `<p>${why(p)}</p>` : ''}</div><div class="side"><button data-who="${esc(a.id)}" aria-label="${esc(full(a))}"><img ${worn(a)} alt=""></button>${acts(p)}</div></div></article>`;
+  if (v) return `<article class="post vid real${tall(p) ? ' tall' : ''}" data-id="${esc(p.id)}" data-hex="#000000">${priceTag(p)}<div class="wall" style="background:${esc(hexOk(a.hex))};color:${ink(rgb(a.hex))}">${media}</div><div class="cap"><div><button class="who" data-who="${esc(a.id)}">${esc(full(a))}</button>${titled(p)}${tall(p) ? `<p>${esc(facts(p))}</p>` : why(p) ? `<p>${why(p)}</p>` : ''}</div><div class="side"><button data-who="${esc(a.id)}" aria-label="${esc(full(a))}"><img ${worn(a)} alt=""></button>${acts(p)}</div></div>${tall(p) ? '<div class="seek" aria-hidden="true"><i></i></div>' : ''}</article>`;
   return `<article class="post" data-id="${esc(p.id)}" data-hex="${esc(paper(a.hex))}" style="--i:${ink(rgb(paper(a.hex)))}">${priceTag(p)}<div class="wall">${media}</div><div class="cap"><div><button class="who" data-who="${esc(a.id)}"><img ${worn(a)} alt="">${esc(full(a))}</button>${titled(p)}${why(p) ? `<p>${why(p)}</p>` : ''}</div>${acts(p)}</div></article>`;
 }
 // a post opened from a profile stays there: the same posts as in its grid, full screen, starting at the one that was tapped
@@ -281,22 +281,49 @@ let tube = { id: '', y: 0 };
 const clock = s => s >= 1 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '';
 const ago = at => { const s = (Date.now() - at) / 1000; if (!at) return ''; for (const [n, w] of [[31536000, 'year'], [2592000, 'month'], [604800, 'week'], [86400, 'day'], [3600, 'hour'], [60, 'minute']]) if (s >= n) { const k = Math.floor(s / n); return `${k} ${w}${k > 1 ? 's' : ''} ago`; } return 'Just now'; };
 const facts = p => { const n = count(p); return [n && `${n} ${n === 1 ? 'smiley' : 'smileys'}`, ago(p.at), why(p)].filter(Boolean).join(' • '); };
-function watch(id) { if (!tube.id) tube.y = V['4d'].scrollTop; tube.id = id; drawTube(); V['4d'].scrollTop = 0; Head.fit(false); document.body.classList.remove('dive'); mark = 0; const v = $('.now video', V['4d']); if (v) v.play().catch(() => {}); }
+function watch(id) { const p = all().find(q => q.id === id); if (p && tall(p)) { tube.id = ''; drawTube(); const el = V['4d'], a = $(`.tall[data-id="${CSS.escape(id)}"]`, el); if (a) { el.scrollTop = a.offsetTop; mark = el.scrollTop; } return drape(); } if (!tube.id) tube.y = V['4d'].scrollTop; tube.id = id; drawTube(); V['4d'].scrollTop = 0; Head.fit(false); document.body.classList.remove('dive'); mark = 0; const v = $('.now video', V['4d']); if (v) v.play().catch(() => {}); }
 function drawTube() {
   const el = V['4d'], was = $('.now video', el), keep = was && was.dataset.of === tube.id && { t: was.currentTime, on: !was.paused }, one = tube.id && all().find(p => p.id === tube.id); if (!one) tube.id = '';
   const L = ranked('4D').filter(p => p !== one && p.id !== tube.id), art = p => person(p.by) || { id: '', name: 'GONE', hex: '#777777', look: {} }, skinOf = a => `--g:${hexOk(a.hex)};--i:${ink(rgb(a.hex))}`;
   const top = one && (a => `<section class="now" data-id="${esc(one.id)}" style="${skinOf(a)}">${priceTag(one)}<div class="play">${one.kind === '1D' ? `<div class="poem">${wash(str(one.text, 4000))}</div>` : turns(one) ? spinner(one.snaps.map(src), esc(plain(one.title))) : one.kind === '2D' ? `<img src="${esc(src(one.media))}" alt="${esc(plain(one.title))}">` : `<video data-of="${esc(one.id)}" src="${esc(src(one.media))}" ${one.poster ? `poster="${esc(src(one.poster))}"` : ''} controls playsinline aria-label="${esc(plain(one.title))}"></video>`}</div><div class="info">${titled(one)}<small>${esc(facts(one))}</small><div class="foot"><button class="who" data-who="${esc(a.id)}"><img ${worn(a)} alt="">${esc(full(a))}</button>${acts(one)}</div></div></section>`)(art(one));
+  const mid = $$('.tall', el).map(q => [q.dataset.id, $('video', q).currentTime]); el.classList.toggle('lead', !one && !!L[0] && tall(L[0]));
   el.innerHTML = `${one ? `<div class="tools"><button class="up" data-untube>${I.back} All videos</button></div>${top}` : `<div class="tools"><div class="tabs">${tabsOf('4D')}</div></div>`}
-  ${L.map(p => { const a = art(p); return `<article class="tv" data-id="${esc(p.id)}" style="${skinOf(a)}">${priceTag(p)}<button class="still" ${film(p) ? 'data-cine' : 'data-watch'}="${esc(p.id)}" aria-label="Watch ${esc(plain(p.title))} full screen">${film(p) ? `<video data-reel src="${esc(src(p.media))}${p.poster ? '' : '#t=0.1'}" muted loop playsinline preload="${p.poster ? 'none' : 'metadata'}"></video>${p.poster ? `<img class="cover" src="${esc(src(p.poster))}" alt="">` : ''}` : thumb(p, 1)}<span>${clock(p.len)}</span></button><div class="info"><button data-who="${esc(a.id)}" aria-label="${esc(full(a))}"><img ${worn(a)} alt=""></button><div class="words"><div class="ttl"><button data-watch="${esc(p.id)}"><h2>${wash(p.title)}</h2></button>${tag(p)}</div><small>${esc([full(a), facts(p)].filter(Boolean).join(' • '))}</small></div><button data-more="${esc(p.id)}" aria-label="${yours(p) ? 'Edit or delete' : 'More'}">${yours(p) ? I.pen : I.more}</button></div></article>`; }).join('')}
+  ${L.map(p => { if (tall(p)) return postHTML(p, '3D'); const a = art(p); return `<article class="tv" data-id="${esc(p.id)}" style="${skinOf(a)}">${priceTag(p)}<button class="still" ${film(p) ? 'data-cine' : 'data-watch'}="${esc(p.id)}" aria-label="Watch ${esc(plain(p.title))} full screen">${film(p) ? `<video data-reel src="${esc(src(p.media))}${p.poster ? '' : '#t=0.1'}" muted loop playsinline preload="${p.poster && shapeOf(p) ? 'none' : 'metadata'}"></video>${p.poster ? `<img class="cover" src="${esc(src(p.poster))}" alt="">` : ''}` : thumb(p, 1)}<span>${clock(p.len)}</span></button><div class="info"><button data-who="${esc(a.id)}" aria-label="${esc(full(a))}"><img ${worn(a)} alt=""></button><div class="words"><div class="ttl"><button data-watch="${esc(p.id)}"><h2>${wash(p.title)}</h2></button>${tag(p)}</div><small>${esc([full(a), facts(p)].filter(Boolean).join(' • '))}</small></div><button data-more="${esc(p.id)}" aria-label="${yours(p) ? 'Edit or delete' : 'More'}">${yours(p) ? I.pen : I.more}</button></div></article>`; }).join('')}
   ${L.length || one ? '' : `<div class="empty"><p>${form === 'All' ? 'Videos up to three minutes go here.' : `No ${esc(form.toLowerCase())} yet. Yours can be first.`}</p></div>`}<div class="empty"><button class="btn line" data-act="compose">Post a video</button></div>`;
   $$('[data-reel]', el).forEach(v => reel.observe(v)); $$('.still video', el).forEach(v => v.addEventListener('loadedmetadata', () => { const q = $('span', v.parentNode); if (isFinite(v.duration) && q) q.textContent = clock(v.duration); }));
+  for (const [id, t] of mid) { const v = $(`.tall[data-id="${CSS.escape(id)}"] video`, el); if (v && t > .3) v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true }); } $$('.tall video', el).forEach(playSeen); setTimeout(drape);
   if (keep) { const v = $('.now video', el); if (v) { v.currentTime = keep.t; if (keep.on) v.play().catch(() => {}); } }
 }
+// a video that is taller than it is wide fills the screen in 4D, the way 3D does. New posts carry their shape, older ones are measured the first time they load
+let shapes = {}; try { shapes = obj(JSON.parse(localStorage.getItem('diito-shapes') || '{}')); } catch (e) {}
+const shapeOf = p => +p.ar || +shapes[p.media] || 0, tall = p => film(p) && p.kind === '4D' && shapeOf(p) > 0 && shapeOf(p) < .9;
+document.addEventListener('loadedmetadata', e => {
+  const v = e.target, box = v.closest && v.closest('[data-id]'), p = box && v.videoWidth && all().find(q => q.id === box.dataset.id); if (!p || p.kind !== '4D' || shapeOf(p)) return;
+  shapes[p.media] = Math.round(v.videoWidth / v.videoHeight * 1000) / 1000; try { localStorage.setItem('diito-shapes', JSON.stringify(Object.fromEntries(Object.entries(shapes).slice(-300)))); } catch (x) {}
+  if (tall(p)) { clearTimeout(reshape.t); reshape.t = setTimeout(reshape, 60, p.id); }
+}, true);
+function reshape(id) {
+  if (view === 'art') { const at = V.art.children[Math.round(V.art.scrollTop / (V.art.clientHeight || 1))]; if (at) drawShelf(at.dataset.id); }
+  else if (view === '4d') { if (tube.id === id) return watch(id); const y = V['4d'].scrollTop; drawTube(); V['4d'].scrollTop = y; drape(); }
+}
+// while a tall video covers the screen, the page around it is black with white letters, like 3D
+function drape() {
+  const over = document.body.dataset; if (view !== '4d') { delete over.over; return; }
+  const el = V['4d'], y = el.scrollTop + el.clientHeight / 2, on = $$('.tall', el).some(q => q.offsetTop <= y && q.offsetTop + q.offsetHeight > y); if (on === 'over' in over) return;
+  if (on) { over.over = 1; wear([0, 0, 0]); } else { delete over.over; frame(); }
+}
+V['4d'].addEventListener('scroll', () => requestAnimationFrame(drape), { passive: true });
+document.addEventListener('timeupdate', e => { const v = e.target, a = v.closest && v.closest('.tall'); if (a && isFinite(v.duration)) $('.seek i', a).style.width = v.currentTime / v.duration * 100 + '%'; }, true);
+document.addEventListener('pointerdown', e => {
+  const s = e.target.closest && e.target.closest('.seek'); if (!s) return; const v = $('video', s.parentNode);
+  const to = q => { const r = s.getBoundingClientRect(); if (isFinite(v.duration)) { v.currentTime = Math.max(0, Math.min(.999, (q.clientX - r.left) / r.width)) * v.duration; $('i', s).style.width = v.currentTime / v.duration * 100 + '%'; } };
+  s.setPointerCapture(e.pointerId); to(e); s.onpointermove = to; s.onpointerup = s.onpointercancel = () => { s.onpointermove = null; };
+});
 const film = p => (p.kind === '4D' || p.kind === '3D' && !turns(p)) && !!p.media;
 // one video plays at a time, the one most in view, without sound. If it has a thumbnail, that shows first
 const reel = new IntersectionObserver(es => { es.forEach(e => { e.target._r = e.intersectionRatio; }); rolling(); }, { threshold: [0, .3, .6, .8, 1] });
 function rolling() {
-  const L = $$('[data-reel]', V['4d']), ok = view === '4d' && !still && !cine.on && !document.hidden, best = ok && L.filter(v => (v._r || 0) >= .6).sort((a, b) => b._r - a._r || L.indexOf(a) - L.indexOf(b))[0];
+  const L = $$('[data-reel]', V['4d']), ok = view === '4d' && !still && !cine.on && !document.hidden && !$$('.tall video', V['4d']).some(v => v._on), best = ok && L.filter(v => (v._r || 0) >= .6).sort((a, b) => b._r - a._r || L.indexOf(a) - L.indexOf(b))[0];
   for (const v of L) { const box = v.parentNode; if (v === best) { if (v._go) continue; v._go = 1; v._wait = setTimeout(() => { v.muted = true; v.play().then(() => { if (v._go) box.classList.add('rolling'); }, () => {}); }, $('.cover', box) ? 1500 : 0); } else if (v._go) { v._go = 0; clearTimeout(v._wait); v.pause(); box.classList.remove('rolling'); } }
 }
 document.addEventListener('visibilitychange', () => rolling());
@@ -332,7 +359,7 @@ const seen = new IntersectionObserver(es => es.forEach(e => { e.target._on = e.i
 document.addEventListener('error', async e => { const v = e.target, u = v.tagName === 'VIDEO' && v.getAttribute('src'); if (!u || v._full || !u.startsWith('vid/')) return; v._full = 1; const r = await fetch(u).catch(() => null); if (r && r.ok) { v.src = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'video/mp4' })); if ('reel' in v.dataset) { v._go = 0; rolling(); } else playSeen(v); } }, true);
 let loud = false; // sound stays on or off from one 3D video to the next
 // a tall video fills the whole screen, a wide one is shown whole on its artist's color
-document.addEventListener('loadedmetadata', e => { const v = e.target; if (v.closest && v.closest('.post.vid')) v.classList.toggle('flat', v.videoWidth > v.videoHeight * .9); }, true);
+document.addEventListener('loadedmetadata', e => { const v = e.target; if (v.closest && v.closest('.post.vid')) { const b = v.closest('.tall'), r = v.videoWidth / v.videoHeight, w = b && b.offsetHeight ? b.offsetWidth / b.offsetHeight : 0; v.classList.toggle('flat', r > .9 || w > 0 && Math.min(w / r, r / w) < .8); } }, true); // never cut more than a fifth away
 function playSeen(v) { if ('reel' in v.dataset) return; if (!v._w) { v._w = 1; seen.observe(v); } if (v.controls) { if (!v._on || !v.offsetParent) v.pause(); } else if (v._on && v.offsetParent) { v.muted = !loud; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else v.pause(); }
 
 function like(id, only) {
@@ -853,7 +880,7 @@ async function sameShape(L, max) {
   for (const f of L) { const i = await bmp(f), z = Math.max(w / i.naturalWidth, h / i.naturalHeight), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(i, (w - i.naturalWidth * z) / 2, (h - i.naturalHeight * z) / 2, i.naturalWidth * z, i.naturalHeight * z); out.push(await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('empty')), 'image/jpeg', .86))); }
   return out;
 }
-const secs = f => new Promise(ok => { const v = document.createElement('video'), u = URL.createObjectURL(f), end = s => { clearTimeout(t); URL.revokeObjectURL(u); ok(s); }, t = setTimeout(() => end(0), 15000); v.muted = true; v.preload = 'metadata'; v.onerror = () => end(0); v.onloadedmetadata = () => { if (!v.videoWidth) return end(0); if (isFinite(v.duration)) return end(v.duration); v.ondurationchange = () => isFinite(v.duration) && end(v.duration); v.currentTime = 1e7; }; v.src = u; });
+const secs = f => new Promise(ok => { const v = document.createElement('video'), u = URL.createObjectURL(f), end = s => { clearTimeout(t); URL.revokeObjectURL(u); ok(s); }, t = setTimeout(() => end(0), 15000); v.muted = true; v.preload = 'metadata'; v.onerror = () => end(0); v.onloadedmetadata = () => { if (!v.videoWidth) return end(0); f.ar = Math.round(v.videoWidth / v.videoHeight * 1000) / 1000; if (isFinite(v.duration)) return end(v.duration); v.ondurationchange = () => isFinite(v.duration) && end(v.duration); v.currentTime = 1e7; }; v.src = u; });
 async function marks(f) { // labels that AI tools leave inside a file
   const s = new TextDecoder('latin1').decode(await f.arrayBuffer()); return [/trainedAlgorithmicMedia/, /Stable Diffusion/i, /Midjourney/i, /DALL[·-]E/, /ComfyUI/i, /Sampler: [^,]{2,30}, CFG scale/, /Made with Google AI/i].some(r => r.test(s));
 }
@@ -872,7 +899,7 @@ async function post() {
       if (r) check = r.verdict === 'ai' ? 'review' : 'passed';
     }
     const ids = []; for (const q of blobs) { say(round ? `Hanging up ${ids.length + 1} of 6` : 'Hanging it up'); ids.push(await keep(q)); } const poster = still4 ? await keep(await shrink(still4, 1280)) : '';
-    const p = { by, kind: k, form: fm, tags, title, ai, ...(vid && f.len ? { len: f.len } : {}), ...(ids.length ? { media: ids[0] } : { text }), ...(round ? { snaps: ids } : {}), at: Date.now(), check, ...(day ? { word: day } : {}), ...(hash.length ? { hash } : {}), ...(shop ? { shop, ...(price ? { price } : {}) } : {}), ...(poster ? { poster } : {}) };
+    const p = { by, kind: k, form: fm, tags, title, ai, ...(vid && f.len ? { len: f.len } : {}), ...(k === '4D' && f.ar ? { ar: f.ar } : {}), ...(ids.length ? { media: ids[0] } : { text }), ...(round ? { snaps: ids } : {}), at: Date.now(), check, ...(day ? { word: day } : {}), ...(hash.length ? { hash } : {}), ...(shop ? { shop, ...(price ? { price } : {}) } : {}), ...(poster ? { poster } : {}) };
     if (db) await db.doc('posts/' + uid()).set(p); else posts.unshift({ ...p, id: uid() });
     mutate(s => { const a = s.accounts.find(q => q.id === by); if (a) { a.pet.points += 10; if (!a.forms.includes(fm) && fm !== 'Other') a.forms.push(fm); } }); Bank.earn('post', 10);
     drafts = {}; sheet.close(); form = 'All'; clearFeeds(); go(k.toLowerCase()); toast(check === 'review' ? 'Posted, and marked for a human look.' : 'Posted. +10 OMIINS');

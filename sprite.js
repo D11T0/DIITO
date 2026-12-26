@@ -355,9 +355,11 @@ const Sprite = (() => {
   /* everything on the fine sheet: the friend, and the halo of somebody MOZOW picked. MOZOW's own have two rings */
   function mini(look, a = 'idle', t = 1, dark, still, burst) {
     let o = pet(look, a, t, dark, still, burst); if (!/^#[0-9a-f]{6}$/.test(look.halo)) return o; o ??= new Uint32Array(F * F);
-    const c = nums(look.halo), T = [pack(c), pack(mix(c, [255, 255, 255], .55)), lum(c) < 60 ? WHITE : LINE], n = look.halos === 2 ? 2 : 1, cx = Math.round(crown[0] * FINE + 1), low = max(n * 10 - 2, Math.round(crown[1] * FINE - 8 + (calm ? 0 : S(t * 2.3) * 1.4))), ring = (x, y) => (x / 25.5) ** 2 + (y / 6.4) ** 2 <= 1 && (x / 21) ** 2 + (y / 3.4) ** 2 > 1;
-    for (let k = 0; k < n; k++) for (let y = -8; y <= 8; y++) for (let x = -27; x <= 27; x++) { // a thin line around it, white around a black one, so it shows up on anything
-      const on = ring(x, y), X = cx + x, Y = low - k * 10 + y; if (X < 0 || Y < 0 || X >= F || Y >= F || !(on || ring(x - 1, y) || ring(x + 1, y) || ring(x, y - 1) || ring(x, y + 1))) continue; o[Y * F + X] = !on ? T[2] : y > 0 && abs(x + 12) < 4 && lum(c) > 60 ? T[1] : T[0];
+    const c = nums(look.halo), own = pack(c), grey = max(...c) - min(...c) < 30, line = !grey ? 0 : lum(c) < 128 ? WHITE : LINE, n = look.halos === 2 ? 2 : 1, cx = Math.round(crown[0] * FINE + 1), low = max(n * 10 - 1, Math.round(crown[1] * FINE - 9 + (calm ? 0 : S(t * 2.3) * 1.4))), now = calm ? 2 : performance.now() / 1000;
+    const oval = (x, y, a, b) => (x / a) ** 2 + (y / b) ** 2 <= 1, ring = (x, y) => oval(x, y, 26.5, 7.9) && !oval(x, y, 19.5, 2.9), core = (x, y) => ring(x - 1, y) && ring(x + 1, y) && ring(x, y - 1) && ring(x, y + 1);
+    for (let k = 0; k < n; k++) for (let y = -9; y <= 9; y++) for (let x = -28; x <= 28; x++) { // one solid color, with what its magic is made of moving inside. Only black and white get a thin line around them, or they would vanish on their own page
+      const on = ring(x, y), X = cx + x, Y = low - k * 10 + y; if (X < 0 || Y < 0 || X >= F || Y >= F || !on && !(line && (ring(x - 1, y) || ring(x + 1, y) || ring(x, y - 1) || ring(x, y + 1)))) continue;
+      const q = on && core(x, y) && look.halom >= 0 ? Stuff.speck(look.halom, (x + 32) % 16, y > 0 ? y + 4 : y + 12, now) : null; o[Y * F + X] = !on ? line : q ? pack(q.map(Math.round)) : own;
     } return o;
   }
   // a DIITO with its friend beside it, always in front, so nothing covers it. The picture is finer when there is a friend

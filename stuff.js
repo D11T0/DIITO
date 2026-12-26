@@ -41,7 +41,9 @@ const Stuff = (() => {
   requestAnimationFrame(run);
   // four shades of a substance, for the squares that ENTROPIIA shoots
   const shades = n => pal['s' + n] ??= (n === 0 ? ['#ffffff', '#ffffff', '#ffffff', '#dcdce4'] : n === 2 ? ['#101014', '#101014', '#101014', '#3a3a46'] : [0, 0, 2, -1].map(k => '#' + colors(n)[k].map(v => Math.round(v).toString(16).padStart(2, '0')).join('')));
-  return { NAMES, shades, paint, of: a => NAMES[Magic.of(a).n], dot: n => `<canvas class="stuff" data-stuff="${n}" aria-hidden="true"></canvas>` };
+  // the substance inside a halo: nothing where the halo's own color shows, else the shade of a bright or dark bit of it
+  const speck = (n, x, y, t) => { const k = KINDS[n] ? KINDS[n](x, y, t) : 0; return n === 0 ? k > 2 ? [92, 92, 104] : null : n === 5 ? k > 2 ? [255, 132, 0] : null : k > 1 || k < -1 ? colors(n)[k] || null : null; }; // sparks are orange, white ones would look like holes in a yellow ring, and white webs would hide the black
+  return { NAMES, shades, paint, speck, of: a => NAMES[Magic.of(a).n], dot: n => `<canvas class="stuff" data-stuff="${n}" aria-hidden="true"></canvas>` };
 })();
 
 /* Looks that OMIINS buy: something that floats around a DIITO. Drawn over it in its own pixels, with its feet at 0, 0. Only for show. */
