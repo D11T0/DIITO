@@ -484,5 +484,5 @@ a.ic{color:inherit}
 /* phones leave a lot of room at the top and the bottom, so the title sits a little higher and the buttons a little lower */
 #nav{padding-bottom:calc(6px + var(--sb))}
 .side>button:first-child{margin-bottom:14px}
-.mini:not(.dive) #rail{top:calc(var(--sa) + 46px)}.mini:not(.dive) #v4d.lead>.tools{padding-top:calc(var(--sa) + 46px)}#rail{transition:transform .3s var(--ease),top .3s var(--ease)}.view .tools{transition:transform .3s var(--ease),padding .3s var(--ease)}
+#rail{top:calc(var(--bar) - 8px)}.view .tools{margin-top:-6px}#v4d.lead>.tools{margin-top:0;padding-top:calc(var(--bar) - 6px)}.mini:not(.dive) #rail{top:calc(var(--sa) + 34px)}.mini:not(.dive) #v4d.lead>.tools{padding-top:calc(var(--sa) + 34px)}#rail{transition:transform .3s var(--ease),top .3s var(--ease)}.view .tools{transition:transform .3s var(--ease),padding .3s var(--ease)}
 .duo .twin{bottom:-20px}

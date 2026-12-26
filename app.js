@@ -72,8 +72,8 @@ const LIKES = { Painting: ['paint', 'Happy accident'], Music: ['strum', 'Encore'
 const GUEST = acct('guest', 'GUEST', '#111111', Sprite.PLAIN);
 let S = cloud ? { active: '', accounts: [], comments: {} } : { active: 'black', accounts: [acct('black', 'MOZOW', '#000000', LOOK_O, HERO_O), acct('white', 'MOZOW', '#FFFFFF', LOOK_II, HERO_II)], comments: {} };
 /* Halos. MOZOW picks who has one, and the server keeps the list, so no account can give itself one. An honor has a special name, the color of the
-   halo, how many rings, and for some the magic that goes with it. The samples have theirs here */
-let honors = {}; const HONORS = { black: { title: 'THE VOID', halo: '#000000', rings: 2 }, white: { title: 'THE WORLD', halo: '#ffffff', rings: 2 }, violet: { title: 'QUEEN OF WANDS', halo: '#6200ff', rings: 1 } }, honorOf = id => { const h = Object.hasOwn(honors, id) ? honors[id] : Object.hasOwn(HONORS, id) ? HONORS[id] : null; return h && /^#[0-9a-f]{6}$/.test(h.halo) ? { title: str(h.title, 24), halo: h.halo, rings: h.rings === 2 ? 2 : 1, num: Magic.ok(h.num) ? h.num : null, at: +h.at || 0 } : null; };
+   halo, and for some the magic that goes with it. The samples have theirs here */
+let honors = {}; const HONORS = { black: { title: 'THE VOID', halo: '#c4c4cc' }, white: { title: 'THE WORLD', halo: '#c4c4cc' }, violet: { title: 'QUEEN OF WANDS', halo: '#6200ff' } }, honorOf = id => { const h = Object.hasOwn(honors, id) ? honors[id] : Object.hasOwn(HONORS, id) ? HONORS[id] : null; return h && /^#[0-9a-f]{6}$/.test(h.halo) ? { title: str(h.title, 24), halo: h.halo, num: Magic.ok(h.num) ? h.num : null, at: +h.at || 0 } : null; };
 const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, str = (v, n) => String(v ?? '').slice(0, n);
 // saved data can be older than the app, or written by somebody else, so every hero is put into shape first
 function norm(a, mine) {
@@ -90,7 +90,7 @@ function norm(a, mine) {
   b.room = Room.tidy(a.room);
   return halo(b);
 }
-function halo(b) { if (b.honor) b.look = { ...b.look, halo: b.honor.halo, halos: b.honor.rings, halom: Magic.of(b).n }; return b; }
+function halo(b) { if (b.honor) b.look = { ...b.look, halo: b.honor.halo }; return b; }
 [...SAMPLES, ...S.accounts].forEach(a => { a.honor = honorOf(a.id); halo(a); });
 let posts = [], others = [], clubs = [], ideas = [], reports = [], boss = !cloud, ready = false, queue = [], phones = {}, drafts = {};
 let db, assets, sample, me, saveT, saving = false, again = false;
@@ -189,7 +189,7 @@ const black = () => shade ? shade === 'black' : night.matches, ground = () => bl
 const paper = h => /^#(000000|ffffff)$/i.test(hexOk(h)) ? ground() : hexOk(h);
 // on a post the whole screen takes the artist's color, bars included. Everywhere else it is black or white
 const skin = (g, i) => { for (const e of [$('#app'), $('#stars')]) for (const [k, v] of [['--g', g], ['--i', i]]) g ? e.style.setProperty(k, v) : e.style.removeProperty(k); document.body.style.background = g; };
-function frame() { Sprite.night = black(); const feed = isFeed(view); if (!feed) { skin('', ''); Head.set(true, black()); } const s = document.documentElement.style; s.setProperty('--g', ground()); s.setProperty('--i', black() ? '#ffffff' : '#000000'); s.colorScheme = black() ? 'dark' : 'light'; }
+function frame() { const feed = isFeed(view); if (!feed) { skin('', ''); Head.set(true, black()); } const s = document.documentElement.style; s.setProperty('--g', ground()); s.setProperty('--i', black() ? '#ffffff' : '#000000'); s.colorScheme = black() ? 'dark' : 'light'; }
 night.addEventListener('change', () => { frame(); refresh(); });
 function wear(c) { const i = ink(c); skin(`rgb(${c.map(Math.round)})`, i); Head.set(true, i === '#ffffff'); }
 
