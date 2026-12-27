@@ -500,3 +500,7 @@ a.ic{color:inherit}
 .racks.many{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.racks h3:first-child{margin-top:0}.dress .roll{grid-auto-rows:max-content}.racks h3{grid-column:1/-1;margin:5px 0 -2px;text-align:left;font-size:20px;font-weight:400;line-height:1;opacity:.62}.dress .tworow{grid-template-columns:auto minmax(0,1fr);gap:12px;font-size:22px}
 @media(min-width:700px){.racks.many{grid-template-columns:repeat(9,minmax(0,1fr))}}
 @media(max-height:620px){.dress{height:232px}.dress:has(.roll){gap:6px}}
+
+/* profile pictures: as they are, in a ring of their color */
+.face{border-width:3px!important;border-style:solid!important;border-radius:50%!important;background-origin:border-box!important;box-sizing:border-box}.facebox .face{border-width:6px!important}
+.homeicon{display:grid;grid-template-columns:72px 1fr;gap:16px;align-items:center;margin-bottom:16px}.homeicon img{width:72px;height:72px;image-rendering:pixelated}.steps{list-style:none;margin:16px 0;padding:0;display:grid;gap:14px;font-size:22px;line-height:1.1}.steps li{display:grid;grid-template-columns:38px 1fr;gap:14px;align-items:center}.steps svg{width:34px;height:34px}
