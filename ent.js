@@ -114,7 +114,7 @@ const Ent = (() => {
   const spot = (d, a, b) => { const [X, Y, l, k] = d.at; return [X + (a * cos(l) - b * sin(l)) * k, Y + (a * sin(l) + b * cos(l)) * k]; }; // a place on somebody, 0,0 is between the feet
   function powers(ms, dt) {
     for (const d of list.values()) if (pouring(d, ms) && d.at) { // new squares leave the hand
-      const n = Magic.of(d.a).n, o = d.pour.to ? list.get(d.pour.to) || null : null, way = wayOf(Magic.ALL[n]); d.drip = (d.drip || 0) + dt * (still ? 14 : way.z > 3 ? 44 : 62); const far = o && o.at ? hypot(o.at[0] - d.at[0], o.at[1] - d.at[1]) : 70;
+      const n = Magic.of(d.a).n, o = d.pour.to ? list.get(d.pour.to) || null : null, way = wayOf(Magic.get(n)); d.drip = (d.drip || 0) + dt * (still ? 14 : way.z > 3 ? 44 : 62); const far = o && o.at ? hypot(o.at[0] - d.at[0], o.at[1] - d.at[1]) : 70;
       while (d.drip > 1) { d.drip--; if (flow.length < 420) flow.push({ from: d, to: o, way, c: Stuff.shades(n)[floor(rnd() * 4)], at: ms - rnd() * 16, for: 130 + far * 2.6, x: (rnd() - .5) * 17, y: -10 - rnd() * 32, k: rnd() * 7, dir: d.dir }); }
     }
     const L = []; flow = flow.filter(q => {
@@ -125,7 +125,7 @@ const Ent = (() => {
   }
   let signs = [];
   function label(d, ms) {
-    const v = see(d.p); if (v[2] < -.6 || !d.at) return; const [X, Y, lean, big] = d.at, h = (50 + (d.a.look.halo ? 9 : 0)) * big * Z, px = X * Z + sin(lean) * h, py = Y * Z - cos(lean) * h, f = max(16, round(W / Z < 200 ? 16 : 17)) * (Z / 1.5) * .8, talk = ms < d.sayTo && d.say, name = d.id === aim || d.id === me || list.size < 40;
+    const v = see(d.p); if (v[2] < -.6 || !d.at) return; const [X, Y, lean, big] = d.at, h = (50 + (d.a.look.halo2 ? 15 : d.a.look.halo ? 9 : 0)) * big * Z, px = X * Z + sin(lean) * h, py = Y * Z - cos(lean) * h, f = max(16, round(W / Z < 200 ? 16 : 17)) * (Z / 1.5) * .8, talk = ms < d.sayTo && d.say, name = d.id === aim || d.id === me || list.size < 40;
     x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `400 ${f}px "Jersey 15", "Jersey 10", monospace`; let y = max(f * 1.4, py - 4 * Z);
     const plate = (s, a, b, c, g) => { const w = x.measureText(s).width + f * .7, l = max(2, min(W - w - 2, a - w / 2)); for (let i = 0; i < 6 && signs.some(q => abs(q[0] - l - w / 2) < (q[1] + w) / 2 + 4 && abs(q[2] - b) < f * 1.6); i++) b = max(f * 1.2, b - f * .8); signs.push([l + w / 2, w, b]); y = b; const e = max(1, round(Z * .8)); x.fillStyle = c; x.fillRect(round(l) - e, round(b - f * 1.02) - e, round(w) + 2 * e, round(f * 1.32) + 2 * e); x.fillStyle = g; x.fillRect(round(l), round(b - f * 1.02), round(w), round(f * 1.32)); x.fillStyle = c; x.fillText(s, l + w / 2, b); };
     if (name) { plate(api.name(d.a).toUpperCase(), px, y, d.id === me ? '#ffffff' : '#000000', d.id === me ? '#000000' : '#ffffff'); y -= f * 1.75; } if (talk) bubble(d.say.toUpperCase(), px, max(f * 1.6, y), f);
@@ -155,7 +155,7 @@ const Ent = (() => {
     const r = cross(cam.f, cam.u); axes = [r, add(by(cam.u, cos(TILT)), cam.f, sin(TILT)), add(by(cam.u, sin(TILT)), cam.f, -cos(TILT))];
     const sw = W / Z, sh = H / Z, RR = R * PX, fits = cl((RR * 2 / min(sw, sh - 40) - .85) / .5), follow = sh * .56 + RR * cos(TILT); cx = sw / 2; cy = mix(max(sh - RR - 12, sh / 2 + 24), follow, fits * fits * (3 - 2 * fits));
     // on a short phone the sphere sinks a little, so your name never sits on the title
-    const you = list.get(me), top = cv.clientWidth ? 60 * sw / cv.clientWidth : 0; if (you) cy = max(cy, top + 86 + (you.a.look.halo ? 9 : 0) + RR * cos(TILT));
+    const you = list.get(me), top = cv.clientWidth ? 60 * sw / cv.clientWidth : 0; if (you) cy = max(cy, top + 86 + (you.a.look.halo2 ? 15 : you.a.look.halo ? 9 : 0) + RR * cos(TILT));
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = false; x.setTransform(Z, 0, 0, Z, 0, 0);
     
     const L = [...list.values()].map(q => [see(q.p)[2], q]).sort((a, c) => a[0] - c[0]).slice(-190); for (const [z, q] of L) if (z < 0) person(q, ms, t);

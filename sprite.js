@@ -10,7 +10,7 @@ const Sprite = (() => {
     top: ['Plain', 'O', 'II', 'Stripe', 'Heart', 'Star', 'Sweater', 'Hoodie', 'Jacket', 'Suit', 'Overalls', 'Cami'],
     legs: ['Pants', 'Baggy', 'Flares', 'Cuffs', 'Track', 'Checks', 'Boots', 'Socks', 'Shorts', 'Skirt', 'Tutu', 'Long skirt'],
     cape: ['None', 'Cape', 'Cloak', 'Scarf', 'Bow', 'Backpack', 'Shell', 'Tail', 'Jetpack', 'Bat wings', 'Butterfly wings', 'Wings'],
-    pal: ['None', 'DIITO O', 'DIITO II', 'Spider', 'Vulture', 'Bull', 'Octopus', 'Seagull', 'Deer', 'Fox', 'Bee', 'Fish', 'Heron', 'Lion', 'Falcon', 'Frog', 'Dragonfly', 'Monkey', 'Cricket', 'Salamander', 'Tortoise', 'Eel', 'Butterfly', 'Mouse', 'Bear', 'Rabbit', 'Armadillo', 'Jellyfish', 'Moth', 'Weasel', 'Snake', 'Tiger', 'Shark', 'Pony', 'Unicorn', 'Iguana', 'Dragon'] };
+    pal: ['None', 'DIITO O', 'DIITO II', 'Spider', 'Vulture', 'Bull', 'Octopus', 'Seagull', 'Deer', 'Fox', 'Bee', 'Fish', 'Heron', 'Lion', 'Falcon', 'Frog', 'Dragonfly', 'Monkey', 'Cricket', 'Salamander', 'Tortoise', 'Eel', 'Butterfly', 'Mouse', 'Bear', 'Rabbit', 'Armadillo', 'Jellyfish', 'Moth', 'Weasel', 'Snake', 'Tiger', 'Shark', 'Pony', 'Unicorn', 'Iguana', 'Dragon', 'Wolf', 'Bat', 'Goat', 'Parrot', 'Starfish'] };
   // necks cannot be picked. The turtleneck comes with the O and II tops of MOZOW's own, and the pendant with one cami
   const LOCKS = { 'mask:Visor': 15, 'cape:Scarf': 25, 'hair:Spikes': 40, 'hat:Crown': 80, 'cape:Wings': 100 };
   const PLAIN = { v: 8, skin: '#ffffff', face: 'Calm', hair: 'None', hairC: '#1c1a22', top: 'Plain', topC: '#ffffff', neck: 'None', legs: 'Pants', legsC: '#ffffff', neckC: '#e2475f', cape: 'None', capeC: '#1c1a22', mask: 'None', maskC: '#1c1a22', eyeC: '', hat: 'None', hatC: '#e8542f', pal: 'None', palC: '#f0a040' }; // no eye color means one that shows up against the face or mask
@@ -193,13 +193,21 @@ const Sprite = (() => {
     Unicorn: ['', '..............y..', '.............yy..', '...........c.y...', '..........1ccc...', '.........21ckcc..', '.........32cccccc', '........43cccccpp', '........54ccc....', '1.ccccccc5ccc....', '32cccccccccc.....', '43cccccccccc.....', '5.cccccccccc.....', '..cc.cc.cc.cc....', '..cc.cc.cc.cc....', '..yy.yy.yy.yy....'],
     Iguana: ['', '......e.e.e......', '.....e.e.e.eccc..', '....cccccccccckcc', '..ccccccccccccccc', '.ccccccccccccccc.', '.cc.cc....cceee..', 'cc.cc....cc..e...', 'c..............  '],
     Dragon: ['', '..........y..y...', '...........cccc..', '..b......ccckcccc', '.bbb.....cccccccc', 'bbbbb....ccc..ro.', 'bb.bbb..cccc..yoo', 'b...bbbcccee.....', '....ccccccee.....', 'c..cccccccee.....', 'cc.cccccceec.....', '.cccccccceec.....', '..cc.ccc.ccc.....', '.....ee..ee......'] };
-  const HUED = ['#ff1f3d', '#ff8a00', '#ffd60a', '#19d86b', '#3a8dff', '#b52bff'].map(hex), WING = hex('#e6f6ff'), ORANGE = hex('#f08a2c'), ANTLER = hex('#8a6242'), COAL = hex('#17171d');
+  // the friends of MOZOW's own three. s is blue
+  Object.assign(ZOO, {
+    Wolf: ['', '..........c..c...', '.........cc.cc...', '.........ccccc...', '.........crccrc..', '..c......cccccccK', '.cc......ccwwwww.', 'cc......ccwKwKw..', 'cc..ccccccwww....', '.cccccccccww.....', '..ccccccccc......', '..ccccccccc......', '..cc.cc.cc.cc....', '..cc.cc.cc.cc....', '..KK.KK.KK.KK....'],
+    Bat: ['fly', '.....c...c.....', '.....cc.cc.....', 'c....ccccc....c', 'cc...crcrc...cc', 'cccc.ccccc.cccc', 'crcccccKccccccr', 'crrccccccccccrr', 'crrrccccccccrrr', '.crr.ccccc.rrc.', '..c...ccc...c..', '......r.r......'],
+    Goat: ['', '........nn.......', '.......nn.n......', '......nn.ccc.....', '......n.ccccc....', '.......cccckcc...', '......cc.ccccccp.', '.........cccccc..', 'c.......cccc.w...', 'cccccccccccc.w...', '.ccccccccccc.....', '.cccccccccc......', '.wwcccccwww......', '.cc.cc.cc.cc.....', '.cc.cc.cc.cc.....', '.ss.ss.ss.ss.....'],
+    Parrot: ['', '.......ssss.....', '......ssssss....', '.....ssccckcy...', '.....ssccccyyy..', '.....sscccc.yy..', '.....sscccc.....', '....sssccccc....', '...ssssccccc....', '...sssssccc.....', '...sssssccc.....', '..sssssccc......', '..ssss.y.y......', '.sss..yy.yy.....', '.ss.............', 'ss..............'],
+    Starfish: ['hop', '.......c.......', '......ccc......', '......ccc......', '.....ccecc.....', 'cccccccccccccc.', '.ccecckcckccec.', '..cccckcckccc..', '...cccccccccc..', '...ccccppccc...', '...cccccccccc..', '..cceccccecccc.', '..cccc...cccc..', '.ccc.......ccc.'],
+  });
+  const HUED = ['#ff1f3d', '#ff8a00', '#ffd60a', '#19d86b', '#3a8dff', '#b52bff'].map(hex), WING = hex('#e6f6ff'), ORANGE = hex('#f08a2c'), ANTLER = hex('#8a6242'), COAL = hex('#17171d'), SEA = hex('#2447ff');
   const put0 = put, oval0 = oval, box0 = box;
   function friend(name, t, T, go) {
     ox = 1; const hop = go ? abs(S(t * 9)) * 1.5 : 0, w = S(t * 5), eye = (x, y) => box(x, t % 4.3 < .13 ? y + 1 : y, 1, t % 4.3 < .13 ? 1 : 2, INK), eye0 = eye, pale = lum(un(T[2])) < 105, Z = ZOO[name];
     if (Z) {
       const [how, ...Q] = Z, W = Math.max(...Q.map(r => r.length)), R = Q.map(r => [...r.padEnd(W, '.')].reverse().join('')), n = R.length, x0 = max(0, 7 - (W >> 1)), /* turned around, so its face is not behind the DIITO */ shut = t % 4.3 < .13, beat = S(t * 26) > 0, up = how === 'fly' ? 8 + S(t * 2.1) * 2.4 : how === 'swim' ? 3 + S(t * 1.7) * 1.8 : how === 'hop' ? (go ? abs(S(t * 8)) * 5 : max(0, S(t * 1.5) - .7) * 13) : hop, y0 = 45 - n - up, mid = R.findIndex(r => /[ck]/.test(r) && r.includes('k'));
-      const C1 = { a: T[0], b: T[1], e: T[4], w: WHITE, K: INK, p: PINK, r: RED, y: GOLD, o: ORANGE, n: ANTLER, v: WING, q: COAL }, full = (i, j) => R[j] && R[j][i] && !'. '.includes(R[j][i]);
+      const C1 = { a: T[0], b: T[1], e: T[4], w: WHITE, K: INK, p: PINK, r: RED, y: GOLD, o: ORANGE, n: ANTLER, s: SEA, v: WING, q: COAL }, full = (i, j) => R[j] && R[j][i] && !'. '.includes(R[j][i]);
       R.forEach((r, j) => [...r].forEach((c, i) => {
         if (c === '.' || c === ' ') return; let y = y0 + j, x = x0 + i; if (!how && !go && j < n * .6) y += S(t * 2.4) > .35 ? 1 : 0; if (how === 'swim') { if (n - j < 6) x += S(t * 4 + j * .9) * .8; } if (how === 'fly' && name === 'Moth' && !beat && abs(i - 7) > 1) x = x0 + 7 + (i - 7) * .7; if (c === 'v' && !beat) y = y0 + mid + (j - mid) * .75;
         put(x, y, c === 'k' ? (shut ? T[1] : pale ? WHITE : INK) : c === 'c' ? (!full(i, j - 1) && !full(i - 1, j) ? T[4] : !full(i + 1, j) || !full(i, j + 1) ? T[1] : T[2]) : c >= '1' && c <= '6' ? HUED[c - 1] : C1[c]);
@@ -330,17 +338,22 @@ const Sprite = (() => {
   /* everything on the fine sheet: the friend, and the halo of somebody MOZOW picked. MOZOW's own are chrome */
   function mini(look, a = 'idle', t = 1, dark, still, burst) {
     let o = pet(look, a, t, dark, still, burst); if (!/^#[0-9a-f]{6}$/.test(look.halo)) return o; o ??= new Uint32Array(F * F);
-    // a wide metal band seen a little from above: the near side outside, the far side inside, and a bright edge all the way around. The shine stays still
-    const c = nums(look.halo), chrome = max(...c) - min(...c) < 30, T = (chrome ? [[62, 65, 78], [122, 127, 142], [176, 181, 194], [212, 217, 228], [246, 248, 252]] : [mix(c, [0, 0, 0], .5), mix(c, [0, 0, 0], .24), c, mix(c, [255, 255, 255], .42), mix(c, [255, 255, 255], .84)]).map(q => pack(q.map(Math.round)));
-    const A = 25.5, B = 6.4, a2 = 23.2, b2 = 4.9, H = 6, cx = Math.round(crown[0] * FINE + 1), low = max(7, Math.round(crown[1] * FINE - 14 + (calm ? 0 : S(t * 2.3) * 1.4)));
+    const two = /^#[0-9a-f]{6}$/.test(look.halo2), top = Math.round(crown[1] * FINE - 14 + (calm ? 0 : S(t * 2.3) * 1.4)), low = max(two ? 21 : 7, top); if (two) { ring(o, look.halo, low - 14, t, 0, dark); ring(o, look.halo2, low, t, 1.3, dark); } else ring(o, look.halo, low, t, 0, dark); return o;
+  }
+  /* a wide metal band seen a little from above: the near side outside, the far side inside, and a bright edge all the way around. The light on it
+     drifts a little from side to side, and now and then a glint runs along the front */
+  function ring(o, color, low, t, late, dark) {
+    const c = nums(color), chrome = color === '#c4c4cc', sum = c[0] + c[1] + c[2], line = !dark && sum > 700 ? LINE : dark && sum < 60 ? WHITE : 0, mine = []; const T = (chrome ? [[62, 65, 78], [122, 127, 142], [176, 181, 194], [212, 217, 228], [246, 248, 252]] : [mix(c, [0, 0, 0], .5), mix(c, [0, 0, 0], .24), c, mix(c, [255, 255, 255], .42), mix(c, [255, 255, 255], .84)]).map(q => pack(q.map(Math.round)));
+    const A = 25.5, B = 6.4, a2 = 23.2, b2 = 4.9, H = 6, cx = Math.round(crown[0] * FINE + 1), drift = calm ? 0 : S((t + late) * 1.25) * .13, glint = calm ? 9 : (((t + late) * .5) % 3) * 2.4 - 1.2;
     const band = (u, L) => T[L.find(q => u < q[0])[1]], NEAR = chrome ? [[-.93, 1], [-.8, 3], [-.7, 1], [-.6, 0], [-.5, 2], [-.32, 4], [-.14, 3], [.14, 2], [.36, 1], [.52, 0], [.62, 2], [.8, 4], [.9, 2], [9, 1]] : [[-.92, 1], [-.66, 2], [-.56, 3], [-.4, 4], [-.3, 3], [.3, 2], [.6, 1], [.76, 0], [.86, 2], [.93, 3], [9, 1]], FAR = [[-.7, 1], [-.1, 0], [.4, 1], [.52, 2], [.68, 3], [.78, 2], [9, 1]], EDGE = chrome ? [[-.75, 1], [-.1, 2], [.12, 3], [.6, 2], [.8, 4], [9, 1]] : [[-.75, 2], [.55, 3], [.78, 4], [9, 2]];
     for (let y = -7; y <= 13; y++) for (let x = -26; x <= 26; x++) {
       const X = cx + x, Y = low + y, u = x / A; if (X < 0 || Y < 0 || X >= F || Y >= F || abs(u) > 1) continue; const f = B * Math.sqrt(1 - u * u), g = abs(x) < a2 ? b2 * Math.sqrt(1 - (x / a2) ** 2) : -1; let q = 0;
-      if (abs(y) <= f && abs(y) > g) q = band(y < 0 ? u : -u, EDGE); // the edge
-      else if (y > f && y <= f + H) q = y > f + H - 1.2 ? T[chrome ? 0 : 1] : band(u, NEAR); // the near side, darker where it turns under
-      else if (abs(y) <= g && y < -g + H - 1) q = band(u, FAR); // the far side, seen through the middle
-      if (q) o[Y * F + X] = q;
-    } return o;
+      if (abs(y) <= f && abs(y) > g) q = band((y < 0 ? u : -u) + drift, EDGE); // the edge
+      else if (y > f && y <= f + H) q = y > f + H - 1.2 ? T[chrome ? 0 : 1] : abs(u - glint - (y - f) * .012) < .045 ? T[4] : band(u - drift, NEAR); // the near side, darker where it turns under
+      else if (abs(y) <= g && y < -g + H - 1) q = band(u + drift, FAR); // the far side, seen through the middle
+      if (q) { o[Y * F + X] = q; mine.push(Y * F + X); }
+    }
+    if (line) { const had = new Set(mine); for (const i of mine) for (const d of [1, -1, F, -F]) if (!had.has(i + d)) o[i + d] = line; } // white on white and black on black need an edge
   }
   // a DIITO with its friend beside it, always in front, so nothing covers it. The picture is finer when there is a friend
   function full(look, anim, t, dir = 0, dark, still, rag, burst) {
