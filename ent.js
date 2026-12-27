@@ -1,9 +1,8 @@
-/* ENTROPIIA: a white sphere that grows as DIITO does. Each person has one identity in here at a time. You walk around as yours and fight with
-   the others: with your relic, or with your power, which is your substance shot out of the other hand for as long as the button is held.
+/* ENTROPIIA: a white sphere that grows as DIITO does. Each person has one identity in here at a time. You walk around as yours, and everybody fights the monsters together:
+   with a relic, or with your power, which is your substance shot out of the other hand for as long as the button is held. Nobody can hurt anybody else.
    Only people who are in here this moment have a DIITO on it. It goes when they do.
-   Beat somebody and they burst into OMIINS that fly to you, and their DIITO goes back to its room. Losing costs nothing.
-   Monsters come out of the ground for everybody at once (beast.js). They bleed rainbow, and whoever beats one gets its OMIINS.
-   Who beat whom is kept for a day so nobody is paid for it over and over. Nothing else here is saved. Places on the sphere are arrows of length 1 from its middle, and one unit is as wide as a DIITO is thick. */
+   Monsters come out of the ground for everybody at once (beast.js). They bleed rainbow, and whoever beats one gets its OMIINS. If they beat you, you go back to your room, and it costs nothing.
+   Nothing here is saved except the OMIINS. Places on the sphere are arrows of length 1 from its middle, and one unit is as wide as a DIITO is thick. */
 const Ent = (() => {
   const { sin, cos, min, max, abs, PI, round, hypot, sqrt, floor, random: rnd } = Math, still = matchMedia('(prefers-reduced-motion:reduce)').matches, N = Sprite.N, PX = 26; // PX: small squares to one unit
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], by = (a, k) => [a[0] * k, a[1] * k, a[2] * k], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -39,7 +38,7 @@ const Ent = (() => {
   function hold(v) { held = v; if (v) atLeast = performance.now() + FLOW.tap; } // the button goes down, or up again
   function pour(d, dt, ms) { // your own power, every moment
     if (keys.x || keys.y) d.want = 0; const go = (held || ms < atLeast || d.want) && !hot && !d.out, o = go ? target() : null; let on = go; if (d.want && !o) d.want = 0;
-    if (go && o && apart(o.p, d.p) * R > FLOW.reach) { if (!aim) { aim = o.id; api.aim(o.a); } on = false; const to = step(o.p, side(o.p, d.p), (FLOW.reach - .5) / R), old = d.to; d.until = 0; d.to = to; d.want = 1; if (!old || (apart(old, to) * R > .8 && ms - toldAt > 250)) tell(); } // too far: walk closer first
+    if (go && o && apart(o.p, d.p) * R > FLOW.reach) { if (aim !== o.id) { aim = o.id; api.aim(o.a); } on = false; const to = step(o.p, side(o.p, d.p), (FLOW.reach - .5) / R), old = d.to; d.until = 0; d.to = to; d.want = 1; if (!old || (apart(old, to) * R > .8 && ms - toldAt > 250)) tell(); } // too far: walk closer first
     if (on) {
       if (d.want) { d.want = 0; atLeast = ms + FLOW.tap; }       if (d.to) { d.to = null; tell(); } d.chase = ''; d.safe = 0; fuel -= dt * 1000 / FLOW.full; if (o) aimed(d, o.p); d.pour = { to: o ? o.id : '', till: ms + 160 };
       if (ms - beatAt >= FLOW.beat) { beatAt = ms; if (o) soak(d, o); send({ t: 'pour', to: o ? o.id : '' }); } if (fuel <= 0) { fuel = 0; hot = true; atLeast = 0; }
@@ -47,30 +46,26 @@ const Ent = (() => {
     const k = round(fuel * 50) + (hot ? 'h' : ''); if (k !== shownFuel) { shownFuel = k; api.fuel(fuel, hot); }
   }
   const soak = (from, to) => soaks.push({ from, to, at: performance.now() + 260 });
-  function soaked(q, ms) { // it arrives. Everybody works out on their own phone what it did to them
-    const d = q.to; if (d.mob) return d.out ? 0 : wound(d, Gear.armed(Magic.of(q.from.a).n) ? 5 : 9, q.from); if (!list.has(d.id) || d.out || ms < (d.safe || 0)) return; if (!pouring(d, ms) && !(ms < d.until && d.act === 'slash')) { d.act = 'hurt'; d.until = ms + 260; d.cut = ms; }
-    if (d.id !== me || apart(q.from.p, d.p) * R > FLOW.reach + 1.6) return; hurt(d, max(1, round((Gear.armed(Magic.of(q.from.a).n) ? 5 : 9) * (.85 + rnd() * .3) * Gear.guard(wear(d)))), q.from); // whoever has no relic hits harder with their power
-  }
+  function soaked(q) { const d = q.to; if (d.mob && !d.out) wound(d, Gear.armed(Magic.of(q.from.a).n) ? 5 : 9, q.from); } // it arrives. Whoever has no relic hits harder with their power
 
-  /* ---------- fighting: a relic swings or flies, and whoever is hit works out on their own phone what it did ---------- */
+  /* ---------- fighting: a relic swings or flies ---------- */
   let blows = [], pops = [];
   function swing(from, to, n) {
     const ms = performance.now(), g = wear(from), q = Gear.of(g.n); from.act = 'slash'; from.until = ms + 420; from.cut = ms; from.to = null; from.safe = 0; if (!to) return; if (apart(from.p, to.p) * R > .1) face3(from, to.p);
     blows.push({ from, to, a: from.p, at: ms + 130, for: q.hits === 'throw' ? 90 + apart(from.p, to.p) * R * 70 : 60, g, q, n });
   }
   const face3 = (d, p) => { const s = side(d.p, p), r = cross(cam.f, cam.u); d.dir = (round(Math.atan2(dot(s, r), -dot(s, cam.f)) / (PI / 4)) + 8) % 8; };
-  function land(b, ms) {
-    const d = b.to; if (d.mob) { // everybody counts the same, so a monster is as hurt on one phone as on another. Something swung up close hits the whole group
-      if (d.out || !Gear.armed(b.g.n) || apart(b.from.p, d.p) * R > Gear.REACH[b.q.hits] + 1.6) return; const n = max(1, round(Gear.damage(b.g, (b.n % 100) / 100))), near = b.q.hits === 'near' ? [...mobs.values()].filter(o => o !== d && !o.out && o.up > .4 && apart(o.p, d.p) * R < 1) : []; wound(d, n, b.from); for (const o of near) wound(o, max(1, round(n * .6)), b.from); return; }
-    if (!list.has(d.id) || d.out) return; if (ms < d.until && d.act === 'slash') ; else if (ms > (d.safe || 0)) { d.act = 'hurt'; d.until = ms + 260; d.cut = ms; }
-    if (d.id !== me || !Gear.armed(b.g.n)) return; if (ms < d.safe) return; if (apart(b.from.p, d.p) * R > Gear.REACH[b.q.hits] + 1.6) return; hurt(d, max(1, round(Gear.damage(b.g, (b.n % 100) / 100) * Gear.guard(wear(d)))), b.from);
+  function land(b) {
+    const d = b.to; // everybody counts the same, so a monster is as hurt on one phone as on another. Something swung up close hits the whole group
+    if (d.out || !d.mob || !Gear.armed(b.g.n) || apart(b.from.p, d.p) * R > Gear.REACH[b.q.hits] + 1.6) return;
+    const n = max(1, round(Gear.damage(b.g, (b.n % 100) / 100))), near = b.q.hits === 'near' ? [...mobs.values()].filter(o => o !== d && !o.out && o.up > .4 && apart(o.p, d.p) * R < 1) : []; wound(d, n, b.from); for (const o of near) wound(o, max(1, round(n * .6)), b.from);
   }
   function health(d, v) { const was = d.hp; d.hp = v; const n = round(was - v); if (abs(n) > 1 && !(n < 0 && abs(n) < 5)) pops.push({ d, n, at: performance.now() }); }
   function hurt(d, n, from) { // only ever about yourself
     if (d.out) return; health(d, max(0, min(FULL, d.hp - n))); if (n > 0) d.hitAt = performance.now(); if (d.hp > 0) return tellHp();
-    d.out = 1; send({ t: 'ko', by: from ? from.id : '' }); gone(d, from); api.lost(from && from.a); }
+    d.out = 1; send({ t: 'ko' }); gone(d, from); api.lost(from && from.a); }
   let hpAt = 0, hpNext = 0; function tellHp() { if (hpNext) return; const go = () => { hpNext = 0; hpAt = performance.now(); const d = on && mine(); if (d && !d.out) send({ t: 'hp', v: max(1, round(d.hp)) }); }, w = 250 - (performance.now() - hpAt); if (w <= 0) go(); else hpNext = setTimeout(go, w); }
-  // the DIITO is gone, and a handful of OMIINS jumps out, lands around it, and flies to whoever won
+  // the DIITO is gone, and and a handful of OMIINS jumps out
   let bursts = []; function gone(d, by) { d.out = 1; d.to = d.pour = null; d.goo = []; d.goneAt = performance.now(); bursts.push({ p: d.p, by, at: d.goneAt, coins: Array.from({ length: 14 }, (_, i) => ({ x: sin(i * 2.4) * (12 + i % 4 * 6), y: cos(i * 2.4) * (5 + i % 3 * 4), up: 20 + rnd() * 22, late: i * 38, tint: i })) }); if (aim === d.id) { aim = ''; api.aim(null); } }
 
   /* ---------- monsters. Every phone moves them by itself, by the same rules. Whoever is bitten works that out for themselves, like every other hit ---------- */
@@ -129,12 +124,12 @@ const Ent = (() => {
     if (m.t === 'hi') { const p = place(m.p); if (p) d.p = p; if (d.out) { d.out = 0; d.hp = FULL; } answer(); }
     if (m.t === 'hi' || m.t === 'at') { if (Number.isFinite(m.h)) d.hp = max(1, min(FULL, m.h)); }
     if (m.t === 'at') { const p = place(m.p), to = place(m.to); if (p) { const far = apart(p, d.p) * R; if (far > 3) d.p = p; else if (far > .05) d.slip = p; } d.to = to; }
-    if (m.t === 'hit' && ms - (d.blow || 0) > REST - 250) { d.blow = ms; const o = find(m.to); if (!d.out && Gear.armed(wear(d).n)) swing(d, o && o !== d ? o : null, abs(m.n | 0) % 997); }
+    if (m.t === 'hit' && ms - (d.blow || 0) > REST - 250) { d.blow = ms; const o = mobs.get(m.to); if (!d.out && Gear.armed(wear(d).n)) swing(d, o || null, abs(m.n | 0) % 997); }
     if (m.t === 'slay' && typeof m.k === 'string' && m.k.length < 24) { const b = mobs.get(m.k); if (b) slay(b, d); }
     if (m.t === 'hp' && Number.isFinite(m.v)) health(d, max(1, min(FULL, m.v)));
-    if (m.t === 'ko' && !d.out) { health(d, 0); gone(d, list.get(m.by)); if (m.by === me) api.won(d.a); else { const w = list.get(m.by); if (w) speak(w, 'Win!'); } }
+    if (m.t === 'ko' && !d.out) { health(d, 0); gone(d, null); }
     if (m.t === 'pour' && !d.out && ms - (d.beat || 0) > FLOW.beat - 120) { // nobody can shoot for longer than a full power lasts
-      d.heat = max(0, (d.heat || 0) - (ms - (d.beat || 0)) / FLOW.rest) + FLOW.beat / FLOW.full; d.beat = ms; if (d.heat > 2.4) return; const o = find(m.to), to = o && o !== d && !o.out ? o : null; d.to = null; d.safe = 0; if (to) { aimed(d, to.p); soak(d, to); } d.pour = { to: to ? to.id : '', till: ms + FLOW.beat + 220 }; }
+      d.heat = max(0, (d.heat || 0) - (ms - (d.beat || 0)) / FLOW.rest) + FLOW.beat / FLOW.full; d.beat = ms; if (d.heat > 2.4) return; const o = mobs.get(m.to), to = o && !o.out ? o : null; d.to = null; d.safe = 0; if (to) { aimed(d, to.p); soak(d, to); } d.pour = { to: to ? to.id : '', till: ms + FLOW.beat + 220 }; }
     if (m.t === 'hug') { const o = list.get(m.to); if (o && o !== d) hug(d, o); }
     if (m.t === 'do') { if (m.a === 'say') speak(d, WORDS[abs(m.n | 0) % WORDS.length]); else if (m.a === 'wave' || m.a === 'danceA') does(d, m.a, m.a === 'wave' ? 1800 : 3600); }
   }
@@ -142,13 +137,12 @@ const Ent = (() => {
 
   /* ---------- your own turn ---------- */
   const mine = () => list.get(me);
-  function nearest(folk) { const d = mine(); let best = null, low = 9; if (!folk) { for (const o of mobs.values()) if (!o.out && o.up > .5) { const a = apart(o.p, d.p) - (o.on === me ? .01 : 0); if (a < low) { low = a; best = o; } } if (low * R < 4.5) return best; best = null; low = 9; } // whatever bites comes first
-    for (const o of list.values()) if (o !== d && !o.out) { const a = apart(o.p, d.p); if (a < low) { low = a; best = o; } } return low * R < 6 ? best : null; }
-  const target = folk => { const o = folk ? list.get(aim) : find(aim); return o && !o.out ? o : nearest(folk); };
-  // your relic: walks up to whoever you chose if they are too far, then hits
+  function nearest(L) { const d = mine(); let best = null, low = 9; for (const o of L.values()) if (o !== d && !o.out && !(o.up <= .5)) { const a = apart(o.p, d.p) - (o.on === me ? .01 : 0); if (a < low) { low = a; best = o; } } return low * R < 6 ? best : null; }
+  const target = folk => { const L = folk ? list : mobs, o = L.get(aim); return o && !o.out ? o : nearest(L); }; // you hit monsters, and you hug people
+  // your relic: walks up to the monster you chose if it is too far, then hits
   let struck = 0; function strike() {
-    const d = mine(), ms = performance.now(); if (!d || d.out || ms - struck < REST || !Gear.armed(wear(d).n)) return; const o = target(); if (!o || o.out) { if (!o) api.say('Nobody is close enough. Tap somebody first.'); struck = ms; swing(d, null, 0); send({ t: 'hit', to: '', n: 0 }); return; }
-    if (!aim) { aim = o.id; api.aim(o.a); } if (apart(o.p, d.p) * R > Gear.REACH[Gear.of(wear(d).n).hits]) { d.chase = o.id; d.until = 0; return; }
+    const d = mine(), ms = performance.now(); if (!d || d.out || ms - struck < REST || !Gear.armed(wear(d).n)) return; const o = target(); if (!o || o.out) { if (!o) api.say('Nothing to hit. Watch the ground.'); struck = ms; swing(d, null, 0); send({ t: 'hit', to: '', n: 0 }); return; }
+    if (aim !== o.id) { aim = o.id; api.aim(o.a); } if (apart(o.p, d.p) * R > Gear.REACH[Gear.of(wear(d).n).hits]) { d.chase = o.id; d.until = 0; return; }
     struck = ms; d.chase = ''; const n = floor(rnd() * 997); swing(d, o, n); send({ t: 'hit', to: o.id, n }); }
   function chase(d) { const o = find(d.chase); if (!o || o.out || keys.x || keys.y) { d.chase = ''; return; } if (apart(o.p, d.p) * R <= Gear.REACH[Gear.of(wear(d).n).hits] * .92) { d.to = null; tell(); strike(); return; } const to = step(o.p, side(o.p, d.p), .8 / R), old = d.to; d.to = to; if (!old || apart(old, to) * R > .8) { if (performance.now() - toldAt > 250) tell(); } }
   function act(k) {
@@ -255,9 +249,9 @@ const Ent = (() => {
     x.fillStyle = '#b9b9c2'; for (const p of dots) { const v = see(p); if (v[2] > .08) x.fillRect(cx + v[0] * RR, cy - v[1] * RR, 1.5, 1 + v[2]); }
     const on2 = (p, q) => { const v = see(p); return v[2] > -.1 ? [cx + v[0] * RR, cy - v[1] * RR - (q || 0) * .8, v] : null; };
     for (const [z, q] of L) if (z >= 0) q.mob ? critter(q, ms, t, on2) : person(q, ms, t); drips(ms, on2);
-    soaks = soaks.filter(q => ms < q.at || soaked(q, ms)); powers(ms, dt);
+    soaks = soaks.filter(q => ms < q.at || soaked(q)); powers(ms, dt);
     blows = blows.filter(b => {
-      const u = (ms - b.at) / b.for; if (u < 0) return true; const a = apart(b.a, b.to.p), dd = side(b.a, b.to.p), high = b.to.mob ? (b.to.on ? 24 : b.to.h + b.to.K.tall) : 26; if (u >= 1) { const p = on2(b.to.p, 26); land(b, ms); if (p) pops.push({ hit: 1, x: 0, d: b.to, at: ms, c: tone(Magic.ALL[b.g.n]) }); return false; }
+      const u = (ms - b.at) / b.for; if (u < 0) return true; const a = apart(b.a, b.to.p), dd = side(b.a, b.to.p), high = b.to.mob ? (b.to.on ? 24 : b.to.h + b.to.K.tall) : 26; if (u >= 1) { const p = on2(b.to.p, 26); land(b); if (p) pops.push({ hit: 1, x: 0, d: b.to, at: ms, c: tone(Magic.ALL[b.g.n]) }); return false; }
       if (!b.q.flies) return true; const p = on2(step(b.a, dd, a * u), mix(24, high, u) + sin(u * PI) * 5), s = on2(b.from.p, 24); if (!p) return true; const c = b.g.n === 0 ? '#ffffff' : tone(Magic.ALL[b.g.n]);
       if (b.q.flies === 'line' && s) { for (const [wd, col] of [[4.4, '#000'], [2.4, c]]) { x.strokeStyle = col; x.lineWidth = wd; x.beginPath(); x.moveTo(s[0], s[1]); x.quadraticCurveTo((s[0] + p[0]) / 2, s[1] - 18, p[0], p[1]); x.stroke(); } }
       else if (b.q.flies === 'me') { const q = Sprite.relicArt(b.g.n, b.g.weapon, b.g.hue, false, 1), n = on2(step(b.a, dd, a * min(1, u + .05))) || p, spin = /Boom|Shur/.test(b.q.name) ? ms / 45 : Math.atan2(n[1] - p[1] - (n[1] - p[1]) * .5, n[0] - p[0]) + (b.q.name[0] === 'B' ? 0 : PI / 2); x.save(); x.translate(p[0], p[1]); x.rotate(spin); x.drawImage(q, -17, -17, 34, 34); x.restore(); }
