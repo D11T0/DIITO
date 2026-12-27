@@ -2,6 +2,7 @@
    the others: with your relic, or with your power, which is your substance shot out of the other hand for as long as the button is held.
    Only people who are in here this moment have a DIITO on it. It goes when they do.
    Beat somebody and they burst into OMIINS that fly to you, and their DIITO goes back to its room. Losing costs nothing.
+   Monsters come out of the ground for everybody at once (beast.js). They bleed rainbow, and whoever beats one gets its OMIINS.
    Who beat whom is kept for a day so nobody is paid for it over and over. Nothing else here is saved. Places on the sphere are arrows of length 1 from its middle, and one unit is as wide as a DIITO is thick. */
 const Ent = (() => {
   const { sin, cos, min, max, abs, PI, round, hypot, sqrt, floor, random: rnd } = Math, still = matchMedia('(prefers-reduced-motion:reduce)').matches, N = Sprite.N, PX = 26; // PX: small squares to one unit
@@ -14,12 +15,13 @@ const Ent = (() => {
   const WORDS = ['Hi.', 'Boop!', 'Art!', 'Dance?', 'Wahoo!', 'Bleep.', 'Beans.', 'Hmm.', 'Boing!', 'Weee!', 'Snack?', 'Meep.'];
 
   let cv, x, api = null, list = new Map(), me = '', aim = '', cam = { u: [0, 1, 0], f: [0, 0, -1] }, R = 4, last = 0, on = false, W = 0, H = 0, Z = 3, cx = 0, cy = 0, drag = null, loose = 0, keys = {}, spoke = 0, seenAt = {}, dots = [], ball = null;
+  let mobs = new Map(), blood = [], slot = 0, met = {}; const find = id => list.get(id) || mobs.get(id);
   const FULL = 100, REST = 850, wear = d => { const g = api.gear(d.a), k = JSON.stringify(g); if (d.wk !== k) { d.wk = k; d.worn = g; } return d.worn; }, dress2 = d => { const g = wear(d); if (d.lk !== d.a.look || d.lg !== g) { d.lk = d.a.look; d.lg = g; d.full = { ...d.a.look, gear: g }; } return d.full; };
   const size = n => 2.5 + .55 * sqrt(max(1, n));
 
   /* ---------- who lives here ---------- */
   function crowd() {
-    const L = api.people(), ids = new Set(L.map(a => a.id)); for (const k of [...list.keys()]) if (!ids.has(k)) list.delete(k); if (aim && !list.has(aim)) { aim = ''; if (on) api.aim(null); }
+    const L = api.people(), ids = new Set(L.map(a => a.id)); for (const k of [...list.keys()]) if (!ids.has(k)) list.delete(k); if (aim && !find(aim)) { aim = ''; if (on) api.aim(null); }
     for (const a of L) { const d = list.get(a.id); if (d) { d.a = a; continue; } list.set(a.id, { id: a.id, a, p: home(a.id), to: null, dir: 0, goo: [], act: '', until: 0, say: '', sayTo: 0, hp: FULL, safe: performance.now() + 4000, tick: seedOf(a.id) % 97 / 10 }); }
     const r = size(api.total()); if (abs(r - R) > .01) { R = r; const n = round(R * R * 5); dots = Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + .5) / n, q = sqrt(1 - y * y), t = i * 2.39996; return [q * cos(t), y, q * sin(t)]; }); ball = null; }
   }
@@ -33,7 +35,7 @@ const Ent = (() => {
   const HANDS = [[-13, -13], [-13, -14], [10, -18], [-11, -25], [-9, -27], [11, -25], [-10, -18], [13, -14]]; // where the free hand is, for each way of facing
   let flow = [], soaks = [], fuel = 1, hot = false, held = false, atLeast = 0, beatAt = 0, shownFuel = '';
   const pouring = (d, ms) => d.pour && ms < d.pour.till;
-  function aimed(d, p) { face3(d, p); if (d.dir % 2) d.dir = d.dir < 4 ? 2 : 6; } // it shoots left, right, up or down, so the hand always points the right way
+  function aimed(d, p) { if (apart(d.p, p) * R < .1) return; face3(d, p); if (d.dir % 2) d.dir = d.dir < 4 ? 2 : 6; } // it shoots left, right, up or down, so the hand always points the right way
   function hold(v) { held = v; if (v) atLeast = performance.now() + FLOW.tap; } // the button goes down, or up again
   function pour(d, dt, ms) { // your own power, every moment
     if (keys.x || keys.y) d.want = 0; const go = (held || ms < atLeast || d.want) && !hot && !d.out, o = go ? target() : null; let on = go; if (d.want && !o) d.want = 0;
@@ -46,19 +48,21 @@ const Ent = (() => {
   }
   const soak = (from, to) => soaks.push({ from, to, at: performance.now() + 260 });
   function soaked(q, ms) { // it arrives. Everybody works out on their own phone what it did to them
-    const d = q.to; if (!list.has(d.id) || d.out || ms < (d.safe || 0)) return; if (!pouring(d, ms) && !(ms < d.until && d.act === 'slash')) { d.act = 'hurt'; d.until = ms + 260; d.cut = ms; }
+    const d = q.to; if (d.mob) return d.out ? 0 : wound(d, Gear.armed(Magic.of(q.from.a).n) ? 5 : 9, q.from); if (!list.has(d.id) || d.out || ms < (d.safe || 0)) return; if (!pouring(d, ms) && !(ms < d.until && d.act === 'slash')) { d.act = 'hurt'; d.until = ms + 260; d.cut = ms; }
     if (d.id !== me || apart(q.from.p, d.p) * R > FLOW.reach + 1.6) return; hurt(d, max(1, round((Gear.armed(Magic.of(q.from.a).n) ? 5 : 9) * (.85 + rnd() * .3) * Gear.guard(wear(d)))), q.from); // whoever has no relic hits harder with their power
   }
 
   /* ---------- fighting: a relic swings or flies, and whoever is hit works out on their own phone what it did ---------- */
   let blows = [], pops = [];
   function swing(from, to, n) {
-    const ms = performance.now(), g = wear(from), q = Gear.of(g.n); from.act = 'slash'; from.until = ms + 420; from.cut = ms; from.to = null; from.safe = 0; if (!to) return; face3(from, to.p);
+    const ms = performance.now(), g = wear(from), q = Gear.of(g.n); from.act = 'slash'; from.until = ms + 420; from.cut = ms; from.to = null; from.safe = 0; if (!to) return; if (apart(from.p, to.p) * R > .1) face3(from, to.p);
     blows.push({ from, to, a: from.p, at: ms + 130, for: q.hits === 'throw' ? 90 + apart(from.p, to.p) * R * 70 : 60, g, q, n });
   }
   const face3 = (d, p) => { const s = side(d.p, p), r = cross(cam.f, cam.u); d.dir = (round(Math.atan2(dot(s, r), -dot(s, cam.f)) / (PI / 4)) + 8) % 8; };
   function land(b, ms) {
-    const d = b.to; if (!list.has(d.id) || d.out) return; if (ms < d.until && d.act === 'slash') ; else if (ms > (d.safe || 0)) { d.act = 'hurt'; d.until = ms + 260; d.cut = ms; }
+    const d = b.to; if (d.mob) { // everybody counts the same, so a monster is as hurt on one phone as on another. Something swung up close hits the whole group
+      if (d.out || !Gear.armed(b.g.n) || apart(b.from.p, d.p) * R > Gear.REACH[b.q.hits] + 1.6) return; const n = max(1, round(Gear.damage(b.g, (b.n % 100) / 100))), near = b.q.hits === 'near' ? [...mobs.values()].filter(o => o !== d && !o.out && o.up > .4 && apart(o.p, d.p) * R < 1) : []; wound(d, n, b.from); for (const o of near) wound(o, max(1, round(n * .6)), b.from); return; }
+    if (!list.has(d.id) || d.out) return; if (ms < d.until && d.act === 'slash') ; else if (ms > (d.safe || 0)) { d.act = 'hurt'; d.until = ms + 260; d.cut = ms; }
     if (d.id !== me || !Gear.armed(b.g.n)) return; if (ms < d.safe) return; if (apart(b.from.p, d.p) * R > Gear.REACH[b.q.hits] + 1.6) return; hurt(d, max(1, round(Gear.damage(b.g, (b.n % 100) / 100) * Gear.guard(wear(d)))), b.from);
   }
   function health(d, v) { const was = d.hp; d.hp = v; const n = round(was - v); if (abs(n) > 1 && !(n < 0 && abs(n) < 5)) pops.push({ d, n, at: performance.now() }); }
@@ -68,6 +72,51 @@ const Ent = (() => {
   let hpAt = 0, hpNext = 0; function tellHp() { if (hpNext) return; const go = () => { hpNext = 0; hpAt = performance.now(); const d = on && mine(); if (d && !d.out) send({ t: 'hp', v: max(1, round(d.hp)) }); }, w = 250 - (performance.now() - hpAt); if (w <= 0) go(); else hpNext = setTimeout(go, w); }
   // the DIITO is gone, and a handful of OMIINS jumps out, lands around it, and flies to whoever won
   let bursts = []; function gone(d, by) { d.out = 1; d.to = d.pour = null; d.goo = []; d.goneAt = performance.now(); bursts.push({ p: d.p, by, at: d.goneAt, coins: Array.from({ length: 14 }, (_, i) => ({ x: sin(i * 2.4) * (12 + i % 4 * 6), y: cos(i * 2.4) * (5 + i % 3 * 4), up: 20 + rnd() * 22, late: i * 38, tint: i })) }); if (aim === d.id) { aim = ''; api.aim(null); } }
+
+  /* ---------- monsters. Every phone moves them by itself, by the same rules. Whoever is bitten works that out for themselves, like every other hit ---------- */
+  const turned = (p, a) => { const s = side(p, [.3, 1, .2]), q = cross(p, s); return add(by(s, cos(a)), q, sin(a)); };
+  function rise(now) { // the clock says what comes and when
+    const n = floor(now / Beast.SLOT); if (n === slot) return; const first = !slot; slot = n; if (first || mobs.size > 14) return;
+    for (let lane = 0; lane < 1 + min(3, floor((list.size - 1) / 3)); lane++) for (const w of Beast.wave(n, lane)) put(w); }
+  function put(w) { const K = Beast.KINDS[w.kind], at = unit(w.at), p = w.off ? step(at, turned(at, w.turn), w.off / R) : at; mobs.set(w.id, { id: w.id, mob: w.kind, K, a: { mob: K.name }, p, hole: p, k: w.k, pick: w.pick, born: w.born, hp: K.hp, up: 0, h: 0, goo: [], bitAt: 0, on: '', prey: '', coils: K.coils ? Array(K.coils).fill(p) : null, hs: K.coils ? Array(K.coils).fill(0) : null }); }
+  const alive = o => o && !o.out;
+  function prowl(m, dt, ms, now) {
+    const K = m.K, age = now - m.born; if (age < 0) return; m.up = min(1, age / 900); if (!met[m.mob]) { met[m.mob] = 1; api.say(`${K.many}! Beat them for OMIINS.`); }
+    if (m.dig || (age > Beast.LIFE && !m.on) || age > Beast.LIFE * 1.6) { m.dig ??= now; if (m.on) { m.on = ''; m.coils = m.coils.map(() => m.p); } m.hole = m.p; m.up = max(0, 1 - (now - m.dig) / 800); m.h *= 1 - min(1, dt * 6); if (!m.up) { mobs.delete(m.id); if (aim === m.id) { aim = ''; api.aim(null); } } return; }
+    let o = list.get(m.prey); if (!alive(o)) { const L = [...list.values()].filter(alive).sort((a, b) => a.id < b.id ? -1 : 1); o = L[m.pick % L.length]; m.prey = o ? o.id : ''; m.on = ''; } if (!o || age < 1000) return;
+    const far = apart(m.p, o.p) * R, to = side(m.p, o.p), q = cross(m.p, to), go = (d, v) => { m.p = step(m.p, unit(d), min(v * dt, 1) / R); }, calm = o.safe && ms < o.safe; let bites = false;
+    if (m.mob === 'worm') {
+      if (m.on) { m.p = o.p; bites = true; }
+      else if (far > .4) go(add(to, q, sin(age / 260 + m.k) * .8), K.fast * (.6 + .5 * abs(sin(age / 230 + m.k)))); else if (!calm && [...mobs.values()].filter(w => w.on === o.id).length < 6) { m.on = o.id; m.bitAt = now; } else bites = true;
+    } else if (m.mob === 'fly') { // it circles, comes down to bite, and goes back up
+      const c = (age / 1000 + m.k) % 3.1, dive = c > 2.1, a = age / 620 + m.k, want = dive ? o.p : step(o.p, turned(o.p, a), 1.5 / R), w = apart(m.p, want) * R; if (w > .05) go(side(m.p, want), min(K.fast * (dive ? 1.5 : 1), w * 5)); m.h += ((dive ? 12 : 27 + 4 * sin(age / 180)) - m.h) * min(1, dt * 6); bites = dive && far < .6;
+    } else { const c = (age / 1000 + m.k) % 9; m.air = c > 6.4; if (far > .75) go(add(to, q, sin(age / 420 + m.k) * .55), K.fast * (m.air ? 1.7 : 1)); m.h += ((m.air ? 20 : 0) - m.h) * min(1, dt * 5); bites = far < 1; }
+    if (m.coils) { const C = m.coils, g = K.gap; C[0] = m.p; m.hs[0] = m.h; for (let i = 1; i < C.length; i++) { if (apart(C[i], C[i - 1]) * R > g) C[i] = step(C[i - 1], side(C[i - 1], C[i]), g / R); m.hs[i] += (m.hs[i - 1] - m.hs[i]) * min(1, dt * 14); } }
+    if (!bites || calm || now - m.bitAt < K.rest) return; m.bitAt = now; if (o.id !== me) return;
+    if (m.mob !== 'worm' && !pouring(o, ms) && !(ms < o.until && o.act === 'slash')) { o.act = 'hurt'; o.until = ms + 220; o.cut = ms; } hurt(o, max(1, round(K.bite * (m.mob === 'worm' ? 1 : .85 + rnd() * .3) * Gear.guard(wear(o)))), { id: '', a: m.a });
+  }
+  const bleed = (m, n, big) => { for (let i = 0; i < n && blood.length < 320; i++) { const a = rnd() * 2 * PI, v = (18 + rnd() * 52) * (big ? 1.35 : 1); blood.push({ p: m.p, y: m.on ? 20 : m.K.tall + m.h * .8, x: (rnd() - .5) * 8, vx: cos(a) * v, vy: 30 + rnd() * 70, g: sin(a) * 9, c: RAIN[floor(rnd() * 7)], z: rnd() < .3 ? 3 : 2, at: performance.now(), life: 2200 + rnd() * 1800 }); } };
+  function wound(m, n, from) {
+    if (m.out || m.up < .4) return; m.hp -= n; m.hitAt = performance.now(); pops.push({ d: m, n, at: m.hitAt }); bleed(m, 7 + min(12, n)); if (!m.on && from && from !== m && apart(m.p, from.p) * R > .1) m.p = step(m.p, side(m.p, from.p), -.22 / R); if (m.hp <= 0) slay(m, from); }
+  function slay(m, from) {
+    if (m.out) return; const won = from && from.id === me, pays = won && api.dry() ? 0 : m.K.pays, ms = performance.now(); m.out = 1; mobs.delete(m.id); bleed(m, m.mob === 'roach' ? 60 : m.mob === 'fly' ? 34 : 18, true); if (aim === m.id) { aim = ''; api.aim(null); }
+    bursts.push({ p: m.p, by: from, at: ms, small: 1, coins: Array.from({ length: pays }, (_, i) => ({ x: sin(i * 2.4 + m.k) * (7 + i % 4 * 5), y: cos(i * 2.4 + m.k) * (3 + i % 3 * 3), up: 12 + rnd() * 18, late: i * 38, tint: i + m.pick })) });
+    if (won) { send({ t: 'slay', k: m.id }); setTimeout(() => { if (!on) return; const d = mine(); if (d && pays) pops.push({ d, gain: pays, at: performance.now() }); }, 1200 + pays * 20); api.loot(pays, m.K); }
+  }
+  function critter(m, ms, t, on2) {
+    const now = Date.now(), g = on2(m.p), bit = cl(1 - (now - m.bitAt) / 260), host = m.on && list.get(m.on); if (m.up < 1 && !m.on) { const h = on2(m.hole); if (h) Beast.hole(x, h[0], h[1], m.mob === 'worm' ? 6 : m.mob === 'fly' ? 10 : 12, min(1, sin(m.up * PI) * 1.7), t, m.k); }
+    if (!g || now < m.born || (m.mob !== 'roach' && m.up < .35)) { m.at = null; return; } if (m.on && !(host && host.at)) return;
+    const shake = ms - (m.hitAt || 0) < 130 ? (floor(ms / 30) % 2 ? 2 : -2) : 0, H = m.h * .8; m.at = [g[0], g[1] - H - m.K.tall, 0, 1];
+    if (aim === m.id) { x.strokeStyle = '#000'; x.lineWidth = 2; x.setLineDash([4, 3]); x.lineDashOffset = -t * 12; x.beginPath(); x.ellipse(g[0], g[1], m.mob === 'worm' ? 11 : 16, m.mob === 'worm' ? 5 : 7, 0, 0, 7); x.stroke(); x.setLineDash([]); }
+    if (m.mob === 'fly') { const pr = list.get(m.prey), left = !(pr && pr.at) || pr.at[0] < g[0]; x.fillStyle = 'rgb(0 0 0/.22)'; x.beginPath(); x.ellipse(g[0], g[1], 9 - m.h * .1, 3.4, 0, 0, 7); x.fill(); Beast.buzz(x, g[0] + shake, g[1] - (H + 6) * m.up, t, m.k, left, bit); m.at[1] = g[1] - (H + 6) * m.up; }
+    else if (host) { // it hangs on by its mouth and the rest of it wriggles
+      const a0 = (m.k % 1) * 2 * PI, ox = cos(a0) * 9, oy = -9 - (m.k * 7.3 % 1) * 24, out = ox < 0 ? PI : 0, L = [spot(host, ox, oy)]; for (let i = 1; i < 7; i++) { const w = out + sin(t * 9 + i * .7 + m.k) * .55 * (ox < 0 ? -1 : 1); L.push(spot(host, ox + cos(w) * i * 2.7, oy + sin(w) * i * 2.7 + i * .4)); } L[0][0] += shake; m.at = [L[0][0], L[0][1], 0, 1]; Beast.worm(x, L, t, m.k, bit); }
+    else {
+      const L = []; m.coils.forEach((c, i) => { if (i && m.up < 1 && apart(c, m.hole) * R < .1 + (1 - m.up) * .3) return; const v = on2(c); if (!v) return; const hh = m.hs[i] * .8, lift = m.mob === 'worm' ? 3 + (i ? abs(sin(t * 8 - i * .8 + m.k)) * 4 : 4 + 2 * sin(t * 6 + m.k)) : 5 + (i ? 0 : 1); L.push([v[0] + shake + (m.mob === 'worm' && i ? sin(t * 9 + i + m.k) * 1.2 : 0), v[1] - hh - lift]); if (m.mob === 'roach' && i % 2 === 0) { x.fillStyle = 'rgb(0 0 0/.16)'; x.beginPath(); x.ellipse(v[0], v[1], 7, 3, 0, 0, 7); x.fill(); } }); if (!L.length) return; if (m.dig && m.up < .7) L.length = max(1, round(L.length * m.up)); if (L.length === 1 && m.mob === 'roach') L.push([L[0][0], L[0][1] + 5]); Beast[m.mob](x, L, t, m.k, bit, m.h > 4); m.at = [L[0][0], L[0][1], 0, 1]; }
+    if (m.hp < m.K.hp) { const w = m.mob === 'roach' ? 26 : m.mob === 'fly' ? 18 : 12, [a, b] = m.at, h = b - (m.mob === 'worm' ? 11 : m.mob === 'fly' ? 17 : 15); box2('#000', a - w / 2 - 1, h, w + 2, 4); box2('#fff', a - w / 2, h + 1, w, 2); box2('#ff3dbb', a - w / 2, h + 1, max(1, w * m.hp / m.K.hp), 2); }
+  }
+  function drips(ms, on2) { blood = blood.filter(q => { // it flies, lands, and dries up
+    const u = (ms - q.at) / 1000; if (ms - q.at > q.life) return false; const g = on2(q.p); if (!g) return true; const land = (q.vy + sqrt(q.vy * q.vy + 2 * 260 * q.y)) / 260, w = min(u, land), z = max(1, round(q.z * min(1, (q.life - ms + q.at) / 500))), h = max(0, q.y + q.vy * w - 130 * w * w); box2(q.c, g[0] + q.x + q.vx * w * .6, g[1] + q.g * min(1, w / land) - h, u > land ? z + 1 : z, z); return true; }); }
 
   /* ---------- talking to everybody else who is here ---------- */
   const send = m => { if (api && api.net) api.net.send({ ...m, id: me }); }, r3 = p => p.map(v => round(v * 1000) / 1000);
@@ -80,11 +129,12 @@ const Ent = (() => {
     if (m.t === 'hi') { const p = place(m.p); if (p) d.p = p; if (d.out) { d.out = 0; d.hp = FULL; } answer(); }
     if (m.t === 'hi' || m.t === 'at') { if (Number.isFinite(m.h)) d.hp = max(1, min(FULL, m.h)); }
     if (m.t === 'at') { const p = place(m.p), to = place(m.to); if (p) { const far = apart(p, d.p) * R; if (far > 3) d.p = p; else if (far > .05) d.slip = p; } d.to = to; }
-    if (m.t === 'hit' && ms - (d.blow || 0) > REST - 250) { d.blow = ms; const o = list.get(m.to); if (!d.out && Gear.armed(wear(d).n)) swing(d, o && o !== d ? o : null, abs(m.n | 0) % 997); }
+    if (m.t === 'hit' && ms - (d.blow || 0) > REST - 250) { d.blow = ms; const o = find(m.to); if (!d.out && Gear.armed(wear(d).n)) swing(d, o && o !== d ? o : null, abs(m.n | 0) % 997); }
+    if (m.t === 'slay' && typeof m.k === 'string' && m.k.length < 24) { const b = mobs.get(m.k); if (b) slay(b, d); }
     if (m.t === 'hp' && Number.isFinite(m.v)) health(d, max(1, min(FULL, m.v)));
     if (m.t === 'ko' && !d.out) { health(d, 0); gone(d, list.get(m.by)); if (m.by === me) api.won(d.a); else { const w = list.get(m.by); if (w) speak(w, 'Win!'); } }
     if (m.t === 'pour' && !d.out && ms - (d.beat || 0) > FLOW.beat - 120) { // nobody can shoot for longer than a full power lasts
-      d.heat = max(0, (d.heat || 0) - (ms - (d.beat || 0)) / FLOW.rest) + FLOW.beat / FLOW.full; d.beat = ms; if (d.heat > 2.4) return; const o = list.get(m.to), to = o && o !== d && !o.out ? o : null; d.to = null; d.safe = 0; if (to) { aimed(d, to.p); soak(d, to); } d.pour = { to: to ? to.id : '', till: ms + FLOW.beat + 220 }; }
+      d.heat = max(0, (d.heat || 0) - (ms - (d.beat || 0)) / FLOW.rest) + FLOW.beat / FLOW.full; d.beat = ms; if (d.heat > 2.4) return; const o = find(m.to), to = o && o !== d && !o.out ? o : null; d.to = null; d.safe = 0; if (to) { aimed(d, to.p); soak(d, to); } d.pour = { to: to ? to.id : '', till: ms + FLOW.beat + 220 }; }
     if (m.t === 'hug') { const o = list.get(m.to); if (o && o !== d) hug(d, o); }
     if (m.t === 'do') { if (m.a === 'say') speak(d, WORDS[abs(m.n | 0) % WORDS.length]); else if (m.a === 'wave' || m.a === 'danceA') does(d, m.a, m.a === 'wave' ? 1800 : 3600); }
   }
@@ -92,17 +142,18 @@ const Ent = (() => {
 
   /* ---------- your own turn ---------- */
   const mine = () => list.get(me);
-  function nearest() { const d = mine(); let best = null, low = 9; for (const o of list.values()) if (o !== d && !o.out) { const a = apart(o.p, d.p); if (a < low) { low = a; best = o; } } return low * R < 6 ? best : null; }
-  const target = () => { const o = list.get(aim); return o && !o.out ? o : nearest(); };
+  function nearest(folk) { const d = mine(); let best = null, low = 9; if (!folk) { for (const o of mobs.values()) if (!o.out && o.up > .5) { const a = apart(o.p, d.p) - (o.on === me ? .01 : 0); if (a < low) { low = a; best = o; } } if (low * R < 4.5) return best; best = null; low = 9; } // whatever bites comes first
+    for (const o of list.values()) if (o !== d && !o.out) { const a = apart(o.p, d.p); if (a < low) { low = a; best = o; } } return low * R < 6 ? best : null; }
+  const target = folk => { const o = folk ? list.get(aim) : find(aim); return o && !o.out ? o : nearest(folk); };
   // your relic: walks up to whoever you chose if they are too far, then hits
   let struck = 0; function strike() {
     const d = mine(), ms = performance.now(); if (!d || d.out || ms - struck < REST || !Gear.armed(wear(d).n)) return; const o = target(); if (!o || o.out) { if (!o) api.say('Nobody is close enough. Tap somebody first.'); struck = ms; swing(d, null, 0); send({ t: 'hit', to: '', n: 0 }); return; }
     if (!aim) { aim = o.id; api.aim(o.a); } if (apart(o.p, d.p) * R > Gear.REACH[Gear.of(wear(d).n).hits]) { d.chase = o.id; d.until = 0; return; }
     struck = ms; d.chase = ''; const n = floor(rnd() * 997); swing(d, o, n); send({ t: 'hit', to: o.id, n }); }
-  function chase(d) { const o = list.get(d.chase); if (!o || o.out || keys.x || keys.y) { d.chase = ''; return; } if (apart(o.p, d.p) * R <= Gear.REACH[Gear.of(wear(d).n).hits] * .92) { d.to = null; tell(); strike(); return; } const to = step(o.p, side(o.p, d.p), .8 / R), old = d.to; d.to = to; if (!old || apart(old, to) * R > .8) { if (performance.now() - toldAt > 250) tell(); } }
+  function chase(d) { const o = find(d.chase); if (!o || o.out || keys.x || keys.y) { d.chase = ''; return; } if (apart(o.p, d.p) * R <= Gear.REACH[Gear.of(wear(d).n).hits] * .92) { d.to = null; tell(); strike(); return; } const to = step(o.p, side(o.p, d.p), .8 / R), old = d.to; d.to = to; if (!old || apart(old, to) * R > .8) { if (performance.now() - toldAt > 250) tell(); } }
   function act(k) {
     const d = mine(), ms = performance.now(); if (!d || d.out) return; d.chase = ''; if (ms - spoke < 500) return; spoke = ms;
-    if (k === 'hug') { const o = target(); if (!o) return api.say('Nobody is close enough to hug.'); if (apart(o.p, d.p) * R > 1.4) { d.to = step(o.p, side(o.p, d.p), .75 / R); d.then = o.id; tell(); return; } hug(d, o); send({ t: 'hug', to: o.id }); return; }
+    if (k === 'hug') { const o = target(1); if (!o) return api.say('Nobody is close enough to hug.'); if (apart(o.p, d.p) * R > 1.4) { d.to = step(o.p, side(o.p, d.p), .75 / R); d.then = o.id; tell(); return; } hug(d, o); send({ t: 'hug', to: o.id }); return; }
     const n = floor(rnd() * WORDS.length); if (k === 'say') speak(d, WORDS[n]); else does(d, k, k === 'wave' ? 1800 : 3600); send({ t: 'do', a: k, n });
   }
   // eight ways to face. Somebody walking along the line between two keeps the one they have
@@ -150,11 +201,11 @@ const Ent = (() => {
   const spot = (d, a, b) => { const [X, Y, l, k] = d.at; return [X + (a * cos(l) - b * sin(l)) * k, Y + (a * sin(l) + b * cos(l)) * k]; }; // a place on somebody, 0,0 is between the feet
   function powers(ms, dt) {
     for (const d of list.values()) if (pouring(d, ms) && d.at) { // new squares leave the hand
-      const n = Magic.of(d.a).n, o = d.pour.to ? list.get(d.pour.to) : null, way = wayOf(Magic.ALL[n]); d.drip = (d.drip || 0) + dt * (still ? 14 : way.z > 3 ? 44 : 62); const far = o && o.at ? hypot(o.at[0] - d.at[0], o.at[1] - d.at[1]) : 70;
-      while (d.drip > 1) { d.drip--; if (flow.length < 420) flow.push({ from: d, to: o, way, c: Stuff.shades(n)[floor(rnd() * 4)], at: ms - rnd() * 16, for: 130 + far * 2.6, x: (rnd() - .5) * 17, y: -10 - rnd() * 32, k: rnd() * 7, dir: d.dir }); }
+      const n = Magic.of(d.a).n, o = d.pour.to ? find(d.pour.to) || null : null, way = wayOf(Magic.ALL[n]); d.drip = (d.drip || 0) + dt * (still ? 14 : way.z > 3 ? 44 : 62); const far = o && o.at ? hypot(o.at[0] - d.at[0], o.at[1] - d.at[1]) : 70;
+      while (d.drip > 1) { d.drip--; if (flow.length < 420) flow.push({ from: d, to: o, way, c: Stuff.shades(n)[floor(rnd() * 4)], at: ms - rnd() * 16, for: 130 + far * 2.6, x: (rnd() - .5) * (o && o.mob ? 8 : 17), y: o && o.mob ? (rnd() - .5) * 7 : -10 - rnd() * 32, k: rnd() * 7, dir: d.dir }); }
     }
     const L = []; flow = flow.filter(q => {
-      const u = (ms - q.at) / q.for, w = q.way; if (!q.from.at || (q.to && (!q.to.at || q.to.out))) return false; if (u >= 1) { if (q.to) { q.to.goo.push({ x: abs(q.y) > 24 ? q.x : q.x * .6, y: q.y, c: q.c, w, at: ms }); if (q.to.goo.length > 28) q.to.goo.shift(); } return false; }
+      const u = (ms - q.at) / q.for, w = q.way; if (!q.from.at || (q.to && (!q.to.at || q.to.out))) return false; if (u >= 1) { if (q.to && !q.to.mob) { q.to.goo.push({ x: abs(q.y) > 24 ? q.x : q.x * .6, y: q.y, c: q.c, w, at: ms }); if (q.to.goo.length > 28) q.to.goo.shift(); } return false; }
       if (see(q.from.p)[2] < -.15 || (q.to && see(q.to.p)[2] < -.15)) return true; const A = spot(q.from, ...HANDS[q.dir]), a = q.dir * PI / 4, B = q.to ? spot(q.to, q.x, q.y) : [A[0] + sin(a) * 74 + q.x, A[1] + cos(a) * 60 + q.x * .8], l = hypot(B[0] - A[0], B[1] - A[1]) || 1, s = (sin(u * 9 + q.k) * (w.wob || 0) + (w.jag ? ((floor(u * 7) + floor(q.at / 90)) % 2 ? 1 : -1) * w.jag : 0)) * sin(u * PI);
       L.push([q.c, A[0] + (B[0] - A[0]) * u - (B[1] - A[1]) / l * s, A[1] + (B[1] - A[1]) * u + (B[0] - A[0]) / l * s - sin(u * PI) * (w.arc || 0), q.to || u < .6 ? w.z : max(1, round(w.z * (1 - u) * 2.5))]); return true;
     }); squares(L);
@@ -162,7 +213,7 @@ const Ent = (() => {
   function spoils(ms, on2) {
     bursts = bursts.filter(b => {
       const t = ms - b.at, g = on2(b.p); if (t > 2300) return false; if (!g) return true; const w = b.by && list.has(b.by.id) && !b.by.out && b.by.at ? spot(b.by, 0, -22) : null;
-      if (t < 160) { for (let i = 0; i < 10; i++) { const a = i * .63, z = 8 + t / 9; box2('#000', g[0] + sin(a) * z - 2, g[1] - 22 + cos(a) * z - 2, 5, 5); box2(RAIN[i % 7], g[0] + sin(a) * z - 1, g[1] - 22 + cos(a) * z - 1, 3, 3); } }
+      if (t < 160 && !b.small) { for (let i = 0; i < 10; i++) { const a = i * .63, z = 8 + t / 9; box2('#000', g[0] + sin(a) * z - 2, g[1] - 22 + cos(a) * z - 2, 5, 5); box2(RAIN[i % 7], g[0] + sin(a) * z - 1, g[1] - 22 + cos(a) * z - 1, 3, 3); } }
       b.coins.forEach((q, i) => {
         const u = cl(t / 560), hop = u < .7 ? sin(u / .7 * PI * .5 + PI * .5 * (u / .7)) * q.up : sin((u - .7) / .3 * PI) * 5, a = g[0] + q.x * u, h = g[1] + q.y * u - 22 * (1 - u) - max(0, hop); if (!w) { if (t < 1700 || floor(t / 80) % 2) coin(a, h, ms, q.tint); return; }
         const f = cl((t - 780 - q.late) / 420); if (f >= 1) { if (t - 1200 - q.late < 120) box2(RAIN[i % 7], w[0] + q.x * .5 - 1, w[1] + q.y - 1, 3, 3); return; } const e = f * f; coin(a + (w[0] - a) * e, h + (w[1] - h) * e - sin(f * PI) * 16, ms, q.tint);
@@ -176,6 +227,8 @@ const Ent = (() => {
     const plate = (s, a, b, c, g) => { const w = x.measureText(s).width + f * .7, l = max(2, min(W - w - 2, a - w / 2)); for (let i = 0; i < 6 && signs.some(q => abs(q[0] - l - w / 2) < (q[1] + w) / 2 + 4 && abs(q[2] - b) < f * 1.6); i++) b = max(f * 1.2, b - f * .8); signs.push([l + w / 2, w, b]); y = b; x.fillStyle = c; x.fillRect(round(l - Z * .8), round(b - f * 1.02 - Z * .8), round(w + Z * 1.6), round(f * 1.32 + Z * 1.6)); x.fillStyle = g; x.fillRect(round(l), round(b - f * 1.02), round(w), round(f * 1.32)); x.fillStyle = c; x.fillText(s, l + w / 2, b); };
     if (name) { plate(api.name(d.a).toUpperCase(), px, y, d.id === me ? '#ffffff' : '#000000', d.id === me ? '#000000' : '#ffffff'); y -= f * 1.75; } if (talk) plate(d.say.toUpperCase(), px, max(f * 1.2, y), '#000000', '#ffd60a');
   }
+
+  function tagged(m) { if (!m.at || m.out || m.on) return; const f = max(16, round(W / Z < 200 ? 16 : 17)) * (Z / 1.5) * .8, s = m.K.name, X = m.at[0] * Z, Y = (m.at[1] - (m.mob === 'worm' ? 15 : 21)) * Z; x.font = `400 ${f}px "Jersey 15", "Jersey 10", monospace`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; const w = x.measureText(s).width + f * .7; x.fillStyle = '#fff'; x.fillRect(round(X - w / 2 - Z * .8), round(Y - f * 1.02 - Z * .8), round(w + Z * 1.6), round(f * 1.32 + Z * 1.6)); x.fillStyle = '#000'; x.fillRect(round(X - w / 2), round(Y - f * 1.02), round(w), round(f * 1.32)); x.fillStyle = '#fff'; x.fillText(s, X, Y); }
 
   function move(d, dt, ms) {
     if (d.id === me && !d.out) { if (d.hp < FULL && ms - (d.hitAt || 0) > 6000) { const b = d.hp; d.hp = min(FULL, d.hp + dt * 4); if (floor(b / 10) !== floor(d.hp / 10)) send({ t: 'hp', v: round(d.hp) }); } if (d.chase) chase(d); pour(d, dt, ms); }
@@ -196,27 +249,28 @@ const Ent = (() => {
     // on a short phone the sphere sinks a little, so your name never sits on the title
     const you = list.get(me), top = cv.clientWidth ? 60 * sw / cv.clientWidth : 0; if (you) cy = max(cy, top + 66 + (you.a.look.halo ? 9 : 0) + RR * cos(TILT));
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = false; x.setTransform(Z, 0, 0, Z, 0, 0);
-    const L = [...list.values()].map(q => [see(q.p)[2], q]).sort((a, c) => a[0] - c[0]).slice(-160); for (const [z, q] of L) if (z < 0) person(q, ms, t);
+    const now = Date.now(); rise(now); for (const m of [...mobs.values()]) prowl(m, dt, ms, now);
+    const L = [...list.values(), ...mobs.values()].map(q => [see(q.p)[2] + (q.on ? .0005 : 0), q]).sort((a, c) => a[0] - c[0]).slice(-190); for (const [z, q] of L) if (z < 0) q.mob ? q.at = null : person(q, ms, t);
     ball ??= sphere(); x.drawImage(ball, cx - ball.width / 2, cy - ball.height / 2);
     x.fillStyle = '#b9b9c2'; for (const p of dots) { const v = see(p); if (v[2] > .08) x.fillRect(cx + v[0] * RR, cy - v[1] * RR, 1.5, 1 + v[2]); }
     const on2 = (p, q) => { const v = see(p); return v[2] > -.1 ? [cx + v[0] * RR, cy - v[1] * RR - (q || 0) * .8, v] : null; };
-    for (const [z, q] of L) if (z >= 0) person(q, ms, t);
+    for (const [z, q] of L) if (z >= 0) q.mob ? critter(q, ms, t, on2) : person(q, ms, t); drips(ms, on2);
     soaks = soaks.filter(q => ms < q.at || soaked(q, ms)); powers(ms, dt);
     blows = blows.filter(b => {
-      const u = (ms - b.at) / b.for; if (u < 0) return true; const a = apart(b.a, b.to.p), dd = side(b.a, b.to.p); if (u >= 1) { land(b, ms); const p = on2(b.to.p, 26); if (p) pops.push({ hit: 1, x: 0, d: b.to, at: ms, c: tone(Magic.ALL[b.g.n]) }); return false; }
-      if (!b.q.flies) return true; const p = on2(step(b.a, dd, a * u), 24 + sin(u * PI) * 5), s = on2(b.from.p, 24); if (!p) return true; const c = b.g.n === 0 ? '#ffffff' : tone(Magic.ALL[b.g.n]);
+      const u = (ms - b.at) / b.for; if (u < 0) return true; const a = apart(b.a, b.to.p), dd = side(b.a, b.to.p), high = b.to.mob ? (b.to.on ? 24 : b.to.h + b.to.K.tall) : 26; if (u >= 1) { const p = on2(b.to.p, 26); land(b, ms); if (p) pops.push({ hit: 1, x: 0, d: b.to, at: ms, c: tone(Magic.ALL[b.g.n]) }); return false; }
+      if (!b.q.flies) return true; const p = on2(step(b.a, dd, a * u), mix(24, high, u) + sin(u * PI) * 5), s = on2(b.from.p, 24); if (!p) return true; const c = b.g.n === 0 ? '#ffffff' : tone(Magic.ALL[b.g.n]);
       if (b.q.flies === 'line' && s) { for (const [wd, col] of [[4.4, '#000'], [2.4, c]]) { x.strokeStyle = col; x.lineWidth = wd; x.beginPath(); x.moveTo(s[0], s[1]); x.quadraticCurveTo((s[0] + p[0]) / 2, s[1] - 18, p[0], p[1]); x.stroke(); } }
       else if (b.q.flies === 'me') { const q = Sprite.relicArt(b.g.n, b.g.weapon, b.g.hue, false, 1), n = on2(step(b.a, dd, a * min(1, u + .05))) || p, spin = /Boom|Shur/.test(b.q.name) ? ms / 45 : Math.atan2(n[1] - p[1] - (n[1] - p[1]) * .5, n[0] - p[0]) + (b.q.name[0] === 'B' ? 0 : PI / 2); x.save(); x.translate(p[0], p[1]); x.rotate(spin); x.drawImage(q, -17, -17, 34, 34); x.restore(); }
       else stamp(b.q.flies === 'wave' ? 'star' : b.q.flies, c, p[0], p[1], 1.5); return true; });
-    pops = pops.filter(q => { const u = (ms - q.at) / (q.hit ? 200 : 900); if (u >= 1 || !q.d.at) return false; const [X, Y, l, k] = q.d.at; if (q.hit) { for (let i = 0; i < 7; i++) { const w = i * .9, z = 6 + u * 16; box2('#000', X + sin(w) * z - 2, Y - 24 * k + cos(w) * z - 2, 5, 5); box2(i % 2 ? '#fff' : q.c, X + sin(w) * z - 1, Y - 24 * k + cos(w) * z - 1, 3, 3); } return true; } return true; });
+    pops = pops.filter(q => { const u = (ms - q.at) / (q.hit ? 200 : 900); if (u >= 1 || !q.d.at) return false; const [X, Y0, l, k] = q.d.at, Y = Y0 + (q.d.mob ? 24 * k : 0); if (q.hit) { for (let i = 0; i < 7; i++) { const w = i * .9, z = 6 + u * 16; box2('#000', X + sin(w) * z - 2, Y - 24 * k + cos(w) * z - 2, 5, 5); box2(i % 2 ? '#fff' : q.c, X + sin(w) * z - 1, Y - 24 * k + cos(w) * z - 1, 3, 3); } return true; } return true; });
     spoils(ms, on2); x.setTransform(1, 0, 0, 1, 0, 0); signs = [];
-    x.textAlign = 'center'; for (const q of pops) if (!q.hit && q.d.at) { const [X, Y, l, k] = q.d.at, u = (ms - q.at) / 900, z = 26 * Z / 1.5; x.font = `400 ${z}px "Jersey 10", "Jersey 15", monospace`; x.globalAlpha = cl((1 - u) * 3); const t1 = q.n > 0 ? '-' + q.n : '+' + -q.n, a = (X + 20 * k) * Z, b = (Y - 34 * k - u * 22) * Z; x.lineWidth = z / 5; x.lineJoin = 'round'; x.strokeStyle = '#000'; x.strokeText(t1, a, b); x.fillStyle = q.n > 0 ? '#fff' : '#19e06b'; x.fillText(t1, a, b); x.globalAlpha = 1; } for (const [z, q] of L.reverse()) label(q, ms);
+    x.textAlign = 'center'; for (const q of pops) if (!q.hit && q.d.at) { const [X, Y, l, k] = q.d.at, u = (ms - q.at) / 900, z = 26 * Z / 1.5; x.font = `400 ${z}px "Jersey 10", "Jersey 15", monospace`; x.globalAlpha = cl((1 - u) * 3); const t1 = q.gain ? '+' + q.gain : q.n > 0 ? '-' + q.n : '+' + -q.n, a = (X + (q.d.mob ? 9 : 20) * k) * Z, b = (Y - (q.d.mob ? 6 : 34) * k - u * 22) * Z; x.lineWidth = z / 5; x.lineJoin = 'round'; x.strokeStyle = '#000'; x.strokeText(t1, a, b); x.fillStyle = q.gain ? RAIN[floor(ms / 90) % 7] : q.n > 0 ? '#fff' : '#19e06b'; x.fillText(t1, a, b); x.globalAlpha = 1; } for (const [z, q] of L.reverse()) if (!q.mob) label(q, ms); else if (q.id === aim) tagged(q);
   }
 
   /* ---------- fingers and keys ---------- */
   const pt = e => { const b = cv.getBoundingClientRect(), k = W / b.width / Z; return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
   const ground = (X, Y) => { const a = (X - cx) / (R * PX), b = (cy - Y) / (R * PX), d = a * a + b * b; if (d > 1) return null; const c = sqrt(1 - d); return unit(add(add(by(axes[0], a), axes[1], b), axes[2], c)); };
-  function who(X, Y) { let best = null, low = 26; for (const d of list.values()) { if (d.id === me || d.out || !d.at || see(d.p)[2] < -.1) continue; const [a, b, l, k] = d.at, h = 22 * k, u = hypot((X - a - sin(l) * h) * 1.25, (Y - b + cos(l) * h) * .85); if (u < low) { low = u; best = d; } } return best; }
+  function who(X, Y) { let best = null, low = 26; for (const d of list.values()) { if (d.id === me || d.out || !d.at || see(d.p)[2] < -.1) continue; const [a, b, l, k] = d.at, h = 22 * k, u = hypot((X - a - sin(l) * h) * 1.25, (Y - b + cos(l) * h) * .85); if (u < low) { low = u; best = d; } } for (const m of mobs.values()) if (m.at && !m.out && m.up > .4) { const u = hypot(X - m.at[0], Y - m.at[1]) * (m.mob === 'worm' ? 1.3 : .95); if (u < low) { low = u; best = m; } } return best; }
   function down(e) { if (!axes) return; drag = { x: e.clientX, y: e.clientY, far: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (q) {} }
   function moved(e) { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.far += hypot(dx, dy); drag.x = e.clientX; drag.y = e.clientY; if (drag.far < 9) return; const k = W / cv.getBoundingClientRect().width / Z / (R * PX), r = axes[0]; cam.u = unit(add(add(cam.u, r, -dx * k), cam.f, dy * k)); cam.f = side(cam.u, add(cam.u, cam.f)); loose = performance.now() + 2500; }
   function up(e) {
@@ -231,7 +285,7 @@ const Ent = (() => {
 
   /* a: { people, own, heard, name, say, aim, fuel, net } */
   function enter(canvas, id, a) {
-    leave(); cv = canvas; x = cv.getContext('2d'); api = a; me = id; aim = ''; R = 0; flow = []; soaks = []; bursts = []; blows = []; pops = []; fuel = 1; hot = held = false; atLeast = beatAt = 0; shownFuel = ''; struck = 0; keys = {}; seenAt = {}; drag = null; loose = 0; crowd(); const d = mine(); if (!d) return; d.to = d.pour = null; d.goo = []; d.out = 0; d.want = 0; d.chase = ''; d.hp = FULL; d.safe = performance.now() + 4000; cam.u = d.p; cam.f = side(d.p, [.1, 1, .2]); on = true; last = 0;
+    leave(); cv = canvas; x = cv.getContext('2d'); api = a; me = id; aim = ''; R = 0; flow = []; soaks = []; bursts = []; blows = []; pops = []; mobs = new Map(); blood = []; slot = 0; met = {}; fuel = 1; hot = held = false; atLeast = beatAt = 0; shownFuel = ''; struck = 0; keys = {}; seenAt = {}; drag = null; loose = 0; crowd(); const d = mine(); if (!d) return; d.to = d.pour = null; d.goo = []; d.out = 0; d.want = 0; d.chase = ''; d.hp = FULL; d.safe = performance.now() + 4000; cam.u = d.p; cam.f = side(d.p, [.1, 1, .2]); on = true; last = 0;
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', moved); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); does(d, 'wave', 1500); if (api.net) api.net.open(heard, hello); requestAnimationFrame(frame);
   }
   function leave() { if (!on) return; send({ t: 'bye' }); on = false; if (api.net) api.net.close(); }
@@ -245,5 +299,5 @@ const Ent = (() => {
       q.putImageData(im, 0, 0);
     }; paint(performance.now());
   }
-  return { enter, leave, hold, strike, act, crowd: () => { if (on) crowd(); }, peek, get on() { return on; }, get me() { return me; }, debug: { list, size, heard, get R() { return R; }, aim: id => { aim = id; }, cam } };
+  return { enter, leave, hold, strike, act, crowd: () => { if (on) crowd(); }, peek, get on() { return on; }, get me() { return me; }, debug: { list, size, heard, get mobs() { return mobs; }, put, beat: (id, by) => slay(mobs.get(id), list.get(by)), get R() { return R; }, aim: id => { aim = id; }, cam } };
 })();

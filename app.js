@@ -1171,13 +1171,19 @@ function entHeard(m) { // true when whoever sent this is in there
 }
 const entLine = () => { const m = entAll(), w = m === 1 ? 'identity' : 'identities'; return cloud && !cloud.user ? `${m} ${w} in DIITO` : `${entPeople().length} of ${m} ${w} inside`; };
 function entTell() { Ent.crowd(); const q = $('#entn'), d = $('.door small', V.explore); if (q) { q.textContent = entLine(); const t = $('#entsay'); if (t && t.dataset.hint) t.textContent = entHint(); } if (d) d.textContent = entLine(); }
-const entHint = () => entPeople().length > 1 ? Gear.armed(Magic.of(person(entAs) || acc()).n) ? 'Tap someone, then hit or shoot.' : 'Tap someone, then hold to shoot.' : 'Nobody else is in here right now.';
+const entHint = () => entPeople().length > 1 ? Gear.armed(Magic.of(person(entAs) || acc()).n) ? 'Tap someone, then hit or shoot.' : 'Tap someone, then hold to shoot.' : 'Watch the ground. Monsters come out of it.';
 setInterval(() => { let n = 0; for (const [k, v] of inNow) if (Date.now() - v.at >= HERE) { inNow.delete(k); n = 1; } if (n) entTell(); }, 3000);
 // while Explore is open it listens too, so the count under the sphere is true
 let peeking = false; function entPeek() { const want = view === 'explore' && !document.hidden && !!(cloud && cloud.user); if (want === peeking) return; peeking = want; if (want) cloud.live.open(entHeard, () => cloud.live.send({ t: 'who', id: '' })); else if (!Ent.on) cloud.live.close(); }
 document.addEventListener('visibilitychange', entPeek);
 const entDoor = () => `<button class="door" data-go="ent" aria-label="Go to ENTROPIIA. ${entLine()}"><canvas data-peek></canvas><b class="wide" data-text="ENTROPIIA">ENTROPIIA</b><small>${entLine()}</small></button>`;
 const peek = () => { const c = $('[data-peek]', V.explore); if (c) Ent.peek(c); };
+// OMIINS from monsters go into the purse together every few seconds. The server pays up to 100 a day for them, and keeps count
+const Hunt = { n: 0, t: 0, none: '', day: () => new Date().toISOString().slice(0, 10), dry: () => Hunt.none === Hunt.day(),
+  add(n) { if (!n) return; Hunt.n += n; clearTimeout(Hunt.t); Hunt.t = setTimeout(Hunt.pay, Hunt.n > 30 ? 0 : 4000); },
+  async pay() { clearTimeout(Hunt.t); const n = Math.min(40, Hunt.n); if (!n) return; Hunt.n -= n; if (!cloud) return Bank.earn('hunt', n); if (!cloud.user) return;
+    try { purse = await cloud.bank('earn', { kind: 'hunt', n }); shown(); if (purse.hunt >= 100 && !Hunt.dry()) { Hunt.none = Hunt.day(); toast('That is all 100 monster OMIINS for today. More tomorrow.'); } } catch (e) {} if (Hunt.n) Hunt.pay(); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) Hunt.pay(); });
 function drawEnt() {
   if (Ent.on && entAs === Ent.me) return Ent.crowd();
   const L = S.accounts, a = L.find(q => q.id === entAs);
@@ -1186,8 +1192,9 @@ function drawEnt() {
   const tip = $('#entsay'), rest = () => { tip.dataset.hint = 1; tip.textContent = entHint(); }; rest(); let back = 0; const say = t => { clearTimeout(back); delete tip.dataset.hint; tip.textContent = t; back = setTimeout(rest, 3500); };
   Ent.enter($('#world'), a.id, { people: entPeople, total: entAll, heard: entHeard, own: id => S.accounts.some(q => q.id === id), name: p => p.honor ? `${p.name} • ${p.honor.title}` : full(p), say, net: cloud && cloud.user ? cloud.live : null, gear: gearOf, aura: auraOf,
     won: p => { say(`You beat ${full(p)}.`); setTimeout(() => { const had = purse ? purse.coins : 0; Bank.load().then(() => { const got = (purse ? purse.coins : 0) - had; const n = purse ? purse.streak || 0 : 0; toast(`${n > 1 ? `${n} in a row! ` : ''}You beat ${full(p)}.${got > 0 ? ` +${omiins(got)}` : ''}`); }); }, 1900); },
-    lost: p => { const id = a.id; if (cloud && cloud.user && p) cloud.bank('fell', { winner_hero: p.id }).catch(() => {}); setTimeout(() => { if (view !== 'ent' || Ent.me !== id) return; if (S.active !== id) mutate(s => { s.active = id; }); homeTab = 'care'; guest = null; go('home'); toast(p ? `${full(p)} sent you back to your room.` : 'Back to your room.'); }, 2100); },
-    aim: p => { clearTimeout(back); if (!p) return rest(); delete tip.dataset.hint; tip.innerHTML = `<button class="who" data-who="${esc(p.id)}">${esc(full(p))}</button> ${esc(Stuff.of(p))}`; },
+    dry: () => Hunt.dry(), loot: (n, k) => Hunt.add(n),
+    lost: p => { const id = a.id; if (p && p.mob) p = { ...p, bug: 1 }; if (cloud && cloud.user && p && !p.bug) cloud.bank('fell', { winner_hero: p.id }).catch(() => {}); setTimeout(() => { if (view !== 'ent' || Ent.me !== id) return; if (S.active !== id) mutate(s => { s.active = id; }); homeTab = 'care'; guest = null; go('home'); toast(p && p.bug ? `A ${p.mob} sent you back to your room.` : p ? `${full(p)} sent you back to your room.` : 'Back to your room.'); }, 2100); },
+    aim: p => { clearTimeout(back); if (!p) return rest(); delete tip.dataset.hint; if (p.mob) { tip.textContent = `${p.mob}. ${{ PARASIITE: 'Weak, but they latch on.', FLII: 'Quick. Hit it when it comes down.', ROACHII: 'Rare, tough and bites hard.' }[p.mob]}`; return; } tip.innerHTML = `<button class="who" data-who="${esc(p.id)}">${esc(full(p))}</button> ${esc(Stuff.of(p))}`; },
     fuel: (n, hot) => { const b = $('[data-power]', V.ent); if (b) { b.style.setProperty('--fuel', n); b.toggleAttribute('data-hot', hot); } } });
   // held down, it keeps shooting. The page must not scroll, select or open a menu under the finger
   const b = $('[data-power]', V.ent), down = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} Ent.hold(true); }, up = () => Ent.hold(false), key = v => e => { if (e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); if (!e.repeat) Ent.hold(v); };
