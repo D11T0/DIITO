@@ -71,12 +71,9 @@ const DIITO = { ...acct('diito', 'DIITO', '#000000', Sprite.PLAIN, { face: 'img/
 const LIKES = { Painting: ['paint', 'Happy accident'], Music: ['strum', 'Encore'], Cooking: ['cook', 'Needs salt'], Reading: ['read', 'One more page'], Making: ['type', 'Almost done'], Movies: ['watch', 'Shh, good part'], Dancing: ['danceA', 'Watch this'], Gardening: ['water', 'Grow'], Daydreaming: ['dream', 'Hmm'] };
 const GUEST = acct('guest', 'GUEST', '#111111', Sprite.PLAIN);
 let S = cloud ? { active: '', accounts: [], comments: {} } : { active: 'black', accounts: [acct('black', 'MOZOW', '#000000', LOOK_O, HERO_O), acct('white', 'MOZOW', '#FFFFFF', LOOK_II, HERO_II)], comments: {} };
-// MOZOW's own three, in the private preview. The public app has them from the server
-const TRIO = () => [['mozxxix', '#404040', { ...LOOK_O, top: 'Plain', topC: '#404040', legsC: '#ff0000', eyeC: '#ff0000', pal: 'Wolf' }, { num: 29, tag: 'XXIX', face: HERO_O.face }], ['mozxxxi', '#BFBFBF', { ...LOOK_II, top: 'Plain', topC: '#bfbfbf', legsC: '#0000ff', eyeC: '#0000ff', pal: 'Goat' }, { num: 31, tag: 'XXXI', face: HERO_II.face }], ['mozxxxvi', '#FFFFFF', { ...LOOK_II, top: 'Plain', legsC: '#121216', cape: 'Cloak', capeC: '#121216', pal: 'Starfish' }, { num: 36, tag: 'XXXVI', face: HERO_II.face }]].map(([id, hex, look, x]) => Magic.befriend(acct(id, 'MOZOW', hex, look, x)));
-const trio = (raw) => { if (!cloud && S.accounts.some(a => a.id === 'black')) for (const a of TRIO()) if (!S.accounts.some(q => q.id === a.id)) S.accounts.push(raw ? a : norm(a, true)); };
 /* Halos. MOZOW picks who has one, and the server keeps the list, so no account can give itself one. An honor has a special name, the color of the
    halo, and for some the magic that goes with it. The samples have theirs here */
-let honors = {}; const HONORS = { black: { title: 'THE VOID', halo: '#c4c4cc' }, white: { title: 'THE WORLD', halo: '#c4c4cc' }, violet: { title: 'QUEEN OF WANDS', halo: '#6200ff' }, ...(cloud ? {} : { mozxxix: { title: 'THE MACHINE', halo: '#404040', halo2: '#ff0000', num: 29 }, mozxxxi: { title: 'THE MONSTER', halo: '#bfbfbf', halo2: '#0000ff', num: 31 }, mozxxxvi: { title: 'THE WIZARD', halo: '#ffffff', halo2: '#000000', num: 36 } }) }, honorOf = id => { const h = Object.hasOwn(honors, id) ? honors[id] : Object.hasOwn(HONORS, id) ? HONORS[id] : null; return h && /^#[0-9a-f]{6}$/.test(h.halo) ? { title: str(h.title, 24), halo: h.halo, halo2: /^#[0-9a-f]{6}$/.test(h.halo2) ? h.halo2 : '', num: Magic.ok(h.num) ? h.num : null, at: +h.at || 0 } : null; };
+let honors = {}; const HONORS = { black: { title: 'THE VOID', halo: '#c4c4cc' }, white: { title: 'THE WORLD', halo: '#c4c4cc' }, violet: { title: 'QUEEN OF WANDS', halo: '#6200ff' } }, honorOf = id => { const h = Object.hasOwn(honors, id) ? honors[id] : Object.hasOwn(HONORS, id) ? HONORS[id] : null; return h && /^#[0-9a-f]{6}$/.test(h.halo) ? { title: str(h.title, 24), halo: h.halo, halo2: /^#[0-9a-f]{6}$/.test(h.halo2) ? h.halo2 : '', num: Magic.ok(h.num) ? h.num : null, at: +h.at || 0 } : null; };
 const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, str = (v, n) => String(v ?? '').slice(0, n);
 // saved data can be older than the app, or written by somebody else, so every hero is put into shape first
 function norm(a, mine) {
@@ -95,7 +92,7 @@ function norm(a, mine) {
   return halo(b);
 }
 function halo(b) { if (b.honor) b.look = { ...b.look, halo: b.honor.halo, ...(b.honor.halo2 ? { halo2: b.honor.halo2 } : {}) }; return b; }
-trio(1); [...SAMPLES, ...S.accounts].forEach(a => { a.honor = honorOf(a.id); halo(a); });
+[...SAMPLES, ...S.accounts].forEach(a => { a.honor = honorOf(a.id); halo(a); });
 let posts = [], others = [], clubs = [], ideas = [], reports = [], boss = !cloud, ready = false, queue = [], phones = {}, drafts = {};
 let db, assets, sample, me, saveT, saving = false, again = false;
 
@@ -146,7 +143,7 @@ async function push() {
   try { await db.doc('people/' + me).set(clone(S)); } catch (e) { toast('That did not save. Check your connection and try again.'); }
   saving = false; if (again) { again = false; push(); }
 }
-function adopt(d) { if (d && d.accounts && d.accounts.length) { S = { comments: {}, ...clone(d) }; S.accounts = S.accounts.map(a => norm(a, true)); } trio(); ready = true; queue.splice(0).forEach(f => f(S)); }
+function adopt(d) { if (d && d.accounts && d.accounts.length) { S = { comments: {}, ...clone(d) }; S.accounts = S.accounts.filter(a => !/^moz(xxix|xxxi|xxxvi)$/.test(a.id)); if (!S.accounts.some(a => a.id === S.active) && S.accounts[0]) S.active = S.accounts[0].id; S.accounts = S.accounts.map(a => norm(a, true)); } ready = true; queue.splice(0).forEach(f => f(S)); }
 
 let met = false;
 async function connect() {
@@ -181,7 +178,7 @@ async function connect() {
   if (boss) db.collection('reports').onSnapshot(s => { reports = s.docs.map(x => ({ ...x.data(), id: x.id })); }, () => {});
 }
 
-function syncMine(d) { const x = d && d.data(); if (x) for (const a of x.accounts || []) { const m = S.accounts.find(q => q.id === a.id); if (m) { m.strikes = a.strikes; m.banned = a.banned; } else if (Object.hasOwn(honors, a.id)) { S.accounts.push(norm(a, true)); if (!sheet.open) refresh(); } } } // an identity that was given while the app was open
+function syncMine(d) { const x = d && d.data(); if (x) for (const a of x.accounts || []) { const m = S.accounts.find(q => q.id === a.id); if (m) { m.strikes = a.strikes; m.banned = a.banned; } } }
 
 /* ---------- color: the app is black or white, a post is its artist's hex ---------- */
 const rgb = h => { const n = parseInt(hexOk(h).slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
@@ -882,12 +879,12 @@ function photoUI() {
   c.onpointerdown = e => { d = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (!d) return; const k = 480 / c.getBoundingClientRect().width; photo.x += (e.clientX - d[0]) * k; photo.y += (e.clientY - d[1]) * k; d = [e.clientX, e.clientY]; drawPhoto(); }; c.onpointerup = c.onpointercancel = () => { d = null; };
 }
 function profile(a) {
-  if (cloud && !cloud.user) return join(); const isNew = !a; photo = null; if (isNew && S.accounts.filter(q => !Magic.rare(q.num)).length >= MOST) return toast('Four identities is the most for now.'); const first = S.accounts[0]; a = a || { name: first ? first.name : '', tag: '', num: null, bio: '', forms: [] };
+  if (cloud && !cloud.user) return join(); const isNew = !a; photo = null; if (isNew && S.accounts.length >= MOST) return toast('Four identities is the most for now.'); const first = S.accounts[0]; a = a || { name: first ? first.name : '', tag: '', num: null, bio: '', forms: [] };
   const named = isNew && first ? `<div class="f"><span>Your superhero name</span><strong class="wide hero">${esc(a.name)}</strong><input type="hidden" id="pname" value="${esc(a.name)}"><small>All your identities share it. The Roman numeral tells them apart.</small></div>`
     : `<label class="f"><span>Your superhero name</span><input id="pname" value="${esc(a.name)}" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false"><small>${S.accounts.length > 1 ? 'Changing it changes the name of all your identities.' : 'Letters only. Every identity you make shares it.'}</small></label>`;
   open(isNew ? (first ? 'New identity' : 'Create your hero') : 'Edit', `<form data-form-profile="${isNew ? '' : esc(a.id)}" novalidate>${named}
   <div class="f"><span>Your picture</span><label class="pick" id="facepick"><span>${bare(a) ? `<img ${worn(a)} alt="Your picture">` : 'Choose a picture'}</span><input type="file" id="pface" accept="image/png,image/jpeg,image/webp" aria-label="Choose a picture"></label><div id="facebox"></div>${cloud ? '<small>Everyone can see it.</small>' : ''}</div>
-    ${a.honor && a.honor.num !== null ? `<div class="f"><span>Your magic</span><input type="hidden" id="pnum" value="${a.honor.num}"><div class="mine">${spellLine(Magic.get(a.honor.num))}</div><p class="note">${boss ? `Only you have this one, ${esc(a.honor.title)}.` : `MOZOW chose this magic for you, ${esc(a.honor.title)}.`}</p></div>` : `<div class="f"><span>Your magic</span><input type="hidden" id="pnum" value="${Magic.ok(a.num) && !KEPT().includes(a.num) ? a.num : ''}"><div class="mine" id="spell" aria-live="polite">${spellLine(Magic.ok(a.num) && !KEPT().includes(a.num) && Magic.ALL[a.num])}</div>${Magic.chart(a.num, [...S.accounts.filter(q => q.id !== a.id && Magic.ok(q.num)).map(q => q.num), ...KEPT()])}</div>`}
+    ${a.honor && a.honor.num !== null ? `<div class="f"><span>Your magic</span><input type="hidden" id="pnum" value="${a.honor.num}"><div class="mine">${spellLine(Magic.get(a.honor.num))}</div><p class="note">MOZOW chose this magic for you, ${esc(a.honor.title)}.</p></div>` : `<div class="f"><span>Your magic</span><input type="hidden" id="pnum" value="${Magic.ok(a.num) && !KEPT().includes(a.num) ? a.num : ''}"><div class="mine" id="spell" aria-live="polite">${spellLine(Magic.ok(a.num) && !KEPT().includes(a.num) && Magic.ALL[a.num])}</div>${Magic.chart(a.num, [...S.accounts.filter(q => q.id !== a.id && Magic.ok(q.num)).map(q => q.num), ...KEPT()])}</div>`}
   ${cloud || S.phone ? '' : `<label class="f"><span>Phone</span><input id="pphone" type="tel" autocomplete="tel" placeholder="With country code"><small>Only you can see it.</small></label>`}
   <label class="f"><span>About</span><textarea id="pbio" maxlength="120" rows="2">${esc(a.bio)}</textarea></label>
   <p class="err" id="perr" role="alert"></p><button class="btn">Save</button></form>`);

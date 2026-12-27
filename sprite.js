@@ -10,7 +10,7 @@ const Sprite = (() => {
     top: ['Plain', 'O', 'II', 'Stripe', 'Heart', 'Star', 'Sweater', 'Hoodie', 'Jacket', 'Suit', 'Overalls', 'Cami'],
     legs: ['Pants', 'Baggy', 'Flares', 'Cuffs', 'Track', 'Checks', 'Boots', 'Socks', 'Shorts', 'Skirt', 'Tutu', 'Long skirt'],
     cape: ['None', 'Cape', 'Cloak', 'Scarf', 'Bow', 'Backpack', 'Shell', 'Tail', 'Jetpack', 'Bat wings', 'Butterfly wings', 'Wings'],
-    pal: ['None', 'DIITO O', 'DIITO II', 'Spider', 'Vulture', 'Bull', 'Octopus', 'Seagull', 'Deer', 'Fox', 'Bee', 'Fish', 'Heron', 'Lion', 'Falcon', 'Frog', 'Dragonfly', 'Monkey', 'Cricket', 'Salamander', 'Tortoise', 'Eel', 'Butterfly', 'Mouse', 'Bear', 'Rabbit', 'Armadillo', 'Jellyfish', 'Moth', 'Weasel', 'Snake', 'Tiger', 'Shark', 'Pony', 'Unicorn', 'Iguana', 'Dragon', 'Wolf', 'Bat', 'Goat', 'Parrot', 'Starfish'] };
+    pal: ['None', 'DIITO O', 'DIITO II', 'Spider', 'Vulture', 'Bull', 'Octopus', 'Seagull', 'Deer', 'Fox', 'Bee', 'Fish', 'Heron', 'Lion', 'Falcon', 'Frog', 'Dragonfly', 'Monkey', 'Cricket', 'Salamander', 'Tortoise', 'Eel', 'Butterfly', 'Mouse', 'Bear', 'Rabbit', 'Armadillo', 'Jellyfish', 'Moth', 'Weasel', 'Snake', 'Tiger', 'Shark', 'Pony', 'Unicorn', 'Iguana', 'Dragon'] };
   // necks cannot be picked. The turtleneck comes with the O and II tops of MOZOW's own, and the pendant with one cami
   const LOCKS = { 'mask:Visor': 15, 'cape:Scarf': 25, 'hair:Spikes': 40, 'hat:Crown': 80, 'cape:Wings': 100 };
   const PLAIN = { v: 8, skin: '#ffffff', face: 'Calm', hair: 'None', hairC: '#1c1a22', top: 'Plain', topC: '#ffffff', neck: 'None', legs: 'Pants', legsC: '#ffffff', neckC: '#e2475f', cape: 'None', capeC: '#1c1a22', mask: 'None', maskC: '#1c1a22', eyeC: '', hat: 'None', hatC: '#e8542f', pal: 'None', palC: '#f0a040' }; // no eye color means one that shows up against the face or mask
@@ -193,21 +193,13 @@ const Sprite = (() => {
     Unicorn: ['', '..............y..', '.............yy..', '...........c.y...', '..........1ccc...', '.........21ckcc..', '.........32cccccc', '........43cccccpp', '........54ccc....', '1.ccccccc5ccc....', '32cccccccccc.....', '43cccccccccc.....', '5.cccccccccc.....', '..cc.cc.cc.cc....', '..cc.cc.cc.cc....', '..yy.yy.yy.yy....'],
     Iguana: ['', '......e.e.e......', '.....e.e.e.eccc..', '....cccccccccckcc', '..ccccccccccccccc', '.ccccccccccccccc.', '.cc.cc....cceee..', 'cc.cc....cc..e...', 'c..............  '],
     Dragon: ['', '..........y..y...', '...........cccc..', '..b......ccckcccc', '.bbb.....cccccccc', 'bbbbb....ccc..ro.', 'bb.bbb..cccc..yoo', 'b...bbbcccee.....', '....ccccccee.....', 'c..cccccccee.....', 'cc.cccccceec.....', '.cccccccceec.....', '..cc.ccc.ccc.....', '.....ee..ee......'] };
-  // the friends of MOZOW's own three. s is blue
-  Object.assign(ZOO, {
-    Wolf: ['', '..........c..c...', '.........cc.cc...', '.........ccccc...', '.........crccrc..', '..c......cccccccK', '.cc......ccwwwww.', 'cc......ccwKwKw..', 'cc..ccccccwww....', '.cccccccccww.....', '..ccccccccc......', '..ccccccccc......', '..cc.cc.cc.cc....', '..cc.cc.cc.cc....', '..KK.KK.KK.KK....'],
-    Bat: ['fly', '.....c...c.....', '.....cc.cc.....', 'c....ccccc....c', 'cc...crcrc...cc', 'cccc.ccccc.cccc', 'crcccccKccccccr', 'crrccccccccccrr', 'crrrccccccccrrr', '.crr.ccccc.rrc.', '..c...ccc...c..', '......r.r......'],
-    Goat: ['', '........nn.......', '.......nn.n......', '......nn.ccc.....', '......n.ccccc....', '.......cccckcc...', '......cc.ccccccp.', '.........cccccc..', 'c.......cccc.w...', 'cccccccccccc.w...', '.ccccccccccc.....', '.cccccccccc......', '.wwcccccwww......', '.cc.cc.cc.cc.....', '.cc.cc.cc.cc.....', '.ss.ss.ss.ss.....'],
-    Parrot: ['', '.......ssss.....', '......ssssss....', '.....ssccckcy...', '.....ssccccyyy..', '.....sscccc.yy..', '.....sscccc.....', '....sssccccc....', '...ssssccccc....', '...sssssccc.....', '...sssssccc.....', '..sssssccc......', '..ssss.y.y......', '.sss..yy.yy.....', '.ss.............', 'ss..............'],
-    Starfish: ['hop', '.......c.......', '......ccc......', '......ccc......', '.....ccecc.....', 'cccccccccccccc.', '.ccecckcckccec.', '..cccckcckccc..', '...cccccccccc..', '...ccccppccc...', '...cccccccccc..', '..cceccccecccc.', '..cccc...cccc..', '.ccc.......ccc.'],
-  });
-  const HUED = ['#ff1f3d', '#ff8a00', '#ffd60a', '#19d86b', '#3a8dff', '#b52bff'].map(hex), WING = hex('#e6f6ff'), ORANGE = hex('#f08a2c'), ANTLER = hex('#8a6242'), COAL = hex('#17171d'), SEA = hex('#2447ff');
+  const HUED = ['#ff1f3d', '#ff8a00', '#ffd60a', '#19d86b', '#3a8dff', '#b52bff'].map(hex), WING = hex('#e6f6ff'), ORANGE = hex('#f08a2c'), ANTLER = hex('#8a6242'), COAL = hex('#17171d');
   const put0 = put, oval0 = oval, box0 = box;
   function friend(name, t, T, go) {
     ox = 1; const hop = go ? abs(S(t * 9)) * 1.5 : 0, w = S(t * 5), eye = (x, y) => box(x, t % 4.3 < .13 ? y + 1 : y, 1, t % 4.3 < .13 ? 1 : 2, INK), eye0 = eye, pale = lum(un(T[2])) < 105, Z = ZOO[name];
     if (Z) {
       const [how, ...Q] = Z, W = Math.max(...Q.map(r => r.length)), R = Q.map(r => [...r.padEnd(W, '.')].reverse().join('')), n = R.length, x0 = max(0, 7 - (W >> 1)), /* turned around, so its face is not behind the DIITO */ shut = t % 4.3 < .13, beat = S(t * 26) > 0, up = how === 'fly' ? 8 + S(t * 2.1) * 2.4 : how === 'swim' ? 3 + S(t * 1.7) * 1.8 : how === 'hop' ? (go ? abs(S(t * 8)) * 5 : max(0, S(t * 1.5) - .7) * 13) : hop, y0 = 45 - n - up, mid = R.findIndex(r => /[ck]/.test(r) && r.includes('k'));
-      const C1 = { a: T[0], b: T[1], e: T[4], w: WHITE, K: INK, p: PINK, r: RED, y: GOLD, o: ORANGE, n: ANTLER, s: SEA, v: WING, q: COAL }, full = (i, j) => R[j] && R[j][i] && !'. '.includes(R[j][i]);
+      const C1 = { a: T[0], b: T[1], e: T[4], w: WHITE, K: INK, p: PINK, r: RED, y: GOLD, o: ORANGE, n: ANTLER, v: WING, q: COAL }, full = (i, j) => R[j] && R[j][i] && !'. '.includes(R[j][i]);
       R.forEach((r, j) => [...r].forEach((c, i) => {
         if (c === '.' || c === ' ') return; let y = y0 + j, x = x0 + i; if (!how && !go && j < n * .6) y += S(t * 2.4) > .35 ? 1 : 0; if (how === 'swim') { if (n - j < 6) x += S(t * 4 + j * .9) * .8; } if (how === 'fly' && name === 'Moth' && !beat && abs(i - 7) > 1) x = x0 + 7 + (i - 7) * .7; if (c === 'v' && !beat) y = y0 + mid + (j - mid) * .75;
         put(x, y, c === 'k' ? (shut ? T[1] : pale ? WHITE : INK) : c === 'c' ? (!full(i, j - 1) && !full(i - 1, j) ? T[4] : !full(i + 1, j) || !full(i, j + 1) ? T[1] : T[2]) : c >= '1' && c <= '6' ? HUED[c - 1] : C1[c]);

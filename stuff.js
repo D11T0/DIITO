@@ -2,7 +2,7 @@
    Every canvas with data-stuff is painted, 16 by 16 pixels. Each kind says how bright one pixel is, from -3 (dark) to 3 (light). */
 const Stuff = (() => {
   const N = 16, { sin, cos, floor, abs, min, max, hypot, atan2, PI } = Math;
-  const NAMES = ['Webs', 'Smoke', 'Ink', 'Clouds', 'Blood', 'Sparks', 'Water', 'Fire', 'Plants', 'Radio waves', 'Clay', 'Slime', 'Potions', 'Sand', 'Electricity', 'Brains', 'Gold', 'Snow', 'Gum', 'Magma', 'Sting', 'X-rays', 'Wood', 'Thread', 'Heat', 'Cold', 'Makeup', 'Poison']; Object.assign(NAMES, { 29: 'Magnetism', 31: 'Matter', 36: 'Omnific' });
+  const NAMES = ['Webs', 'Smoke', 'Ink', 'Clouds', 'Blood', 'Sparks', 'Water', 'Fire', 'Plants', 'Radio waves', 'Clay', 'Slime', 'Potions', 'Sand', 'Electricity', 'Brains', 'Gold', 'Snow', 'Gum', 'Magma', 'Sting', 'X-rays', 'Wood', 'Thread', 'Heat', 'Cold', 'Makeup', 'Poison'];
   const hash = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - floor(v); }, blob = (x, y, t, s = .5) => sin(x * s + t) + sin(y * s * 1.2 - t * .8) + sin((x + y) * s * .7 + t * 1.3);
   // thick liquid running down the glass, slow or fast, with drops at the ends and a shine along the left
   const drip = (speed, long, thick) => (x, y, t) => { const c = floor(x / thick), r = hash(c, 3), head = (t * speed * (.5 + r) + r * 40) % 34 - 6, d = head - y, mid = x % thick; if (d >= -1 && d < 2 && thick > 1 && mid < thick - 1) return mid === 0 ? 2 : 1; if (d >= 2 && d < long) return mid === 0 ? 1 : 0; return y < 3 + sin(x * .9 + t) ? 0 : hash(x, y) > .93 ? -2 : -1; };
@@ -30,12 +30,6 @@ const Stuff = (() => {
     (x, y, t) => { const v = sin(y * .9 - t * 5 + sin(x * .7 + t * 2) * 1.4); return v > .75 ? 3 : v > .3 ? 1 : v > -.5 ? 0 : -1; },
     (x, y, t) => { const a = abs(x - 7.5), b = abs(y - 7.5), g = floor(t * 1.5) % 4; if (a < 1 || b < 1 || abs(a - b) < .8) return a + b < 5 + g ? 3 : 1; return abs(a + b - 7) < .7 ? 2 : hash(x, y) > .9 ? 1 : 0; },
     (x, y, t) => { for (let i = 0; i < 5; i++) { const p = (t * .8 + i / 5) % 1, cx = floor(hash(i, 1) * 13 + 1), cy = floor(hash(i, 2) * 13 + 1), d = abs(x - cx) + abs(y - cy); if (p < .5 && (d === 0 || d === 1 && p > .12 && p < .38)) return 3; } return (x * .8 + y + sin(t) * 2) % 8 < 4 ? 0 : 1; }, bubbles(9, 3)];
-  // MOZOW's own three. 10 is the second color
-  Object.assign(KINDS, {
-    29: (x, y, t) => { const pole = (a, b) => atan2(b - 7.5, a), v = (pole(x - 3, y) - pole(x - 12, y)) * 2.6 + t * .9, k = v - floor(v); if (hypot(x - 3, y - 7.5) < 1.8 || hypot(x - 12, y - 7.5) < 1.8) return 10; return k < .3 ? 10 : k < .45 ? 2 : -1; }, // the lines between two poles
-    31: (x, y, t) => { for (let i = 0; i < 4; i++) { const a = t * (.6 + i * .17) + i * 1.6, r = 2 + i * 1.3, cx = 7.5 + cos(a) * r, cy = 7.5 + sin(a * 1.3) * r, d = hypot(x - cx, y - cy); if (d < 2.4) return d < 1 ? 3 : 10; } return blob(x, y, t * .5) > .5 ? 1 : -1; }, // small bodies that circle and melt together
-    36: (x, y, t) => { const a = atan2(y - 7.5, x - 7.5), r = hypot(x - 7.5, y - 7.5), v = sin(a * 2 + r * .7 - t * 1.6); return r < 1.3 ? 9 : v > .1 ? 10 : v > -.12 ? -2 : 0; }, // everything turning into its opposite
-  });
   const px = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), pal = {};
   const colors = n => pal[n] ??= (() => { const m = Magic.get(n), c = px(m.hex), l = (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255; return Object.fromEntries([[10, px(m.two || m.hex)], ...[-3, -2, -1, 0, 1, 2, 3].map(k => [k, k < 0 ? mix(c, [0, 0, 0], -k * (l < .12 ? .2 : .2)) : mix(c, [255, 255, 255], k * (l < .3 ? .15 : .22))]), [8, px('#101014')], [9, n ? [255, 255, 255] : px('#ffffff')]]); })();
   function paint(cv, t) {
@@ -46,7 +40,7 @@ const Stuff = (() => {
   function run(ms) { requestAnimationFrame(run); if (document.hidden || ms - last < (calm ? 900 : 90)) return; last = ms; for (const cv of document.querySelectorAll('canvas[data-stuff]')) if (cv.offsetParent) paint(cv, calm ? 2 : ms / 1000 + +cv.dataset.stuff); }
   requestAnimationFrame(run);
   // four shades of a substance, for the squares that ENTROPIIA shoots
-  const shades = n => pal['s' + n] ??= (n === 0 ? ['#ffffff', '#ffffff', '#ffffff', '#dcdce4'] : n > 27 ? [Magic.get(n).hex, Magic.get(n).two, Magic.get(n).hex, Magic.get(n).two] : n === 2 ? ['#101014', '#101014', '#101014', '#3a3a46'] : [0, 0, 2, -1].map(k => '#' + colors(n)[k].map(v => Math.round(v).toString(16).padStart(2, '0')).join('')));
+  const shades = n => pal['s' + n] ??= (n === 0 ? ['#ffffff', '#ffffff', '#ffffff', '#dcdce4'] : n === 2 ? ['#101014', '#101014', '#101014', '#3a3a46'] : [0, 0, 2, -1].map(k => '#' + colors(n)[k].map(v => Math.round(v).toString(16).padStart(2, '0')).join('')));
   return { NAMES, shades, paint, of: a => NAMES[Magic.of(a).n], dot: n => `<canvas class="stuff" data-stuff="${n}" aria-hidden="true"></canvas>` };
 })();
 

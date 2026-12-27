@@ -31,11 +31,7 @@ The Champion|Brown|#462810||Heat|Tiger|Zircon|Columbine|spark
 The Inventor|Navy|#122159||Cold|Shark|Iolite|Bluebell|flake
 Queen of Clubs|Pink|#ff80fe||Makeup|Pony, unicorn|Spinel|Peony|puff
 King of Spades|Sage|#275b0a||Poisons|Iguana, dragon|Jade|Sage|drop`.split('\n').map((r, n) => { const [title, color, hex, two, magic, animal, stone, flower, shot] = r.split('|'); return { n, num: roman(n), title, color, hex: hex.toUpperCase(), two, magic, animal, stone, flower, shot }; });
-  // three more that only MOZOW has. They have two colors, and they are not on the chart
-  const MORE = Object.fromEntries(`29|The Machine|Dark grey, red|#404040|#ff0000|Magnetism, omnipotence|Wolf, bat|Obsidian|Rose|bolt
-31|The Monster|Light grey, blue|#bfbfbf|#0000ff|Matter, soul, omnivorous|Goat, parrot|Pearl|Hydrangea|lump
-36|The Wizard|White, black|#ffffff|#000000|Omnific|Starfish|Hematite|Orchid|zing`.split('\n').map(r => { const [n, title, color, hex, two, magic, animal, stone, flower, shot] = r.split('|'); return [n, { n: +n, num: roman(+n), title, color, hex: hex.toUpperCase(), two, magic, animal, stone, flower, shot }]; }));
-  const get = n => ALL[n] || MORE[n], ok = n => Number.isInteger(n) && !!get(n), rare = n => !!MORE[n];
+  const get = n => ALL[n], ok = n => Number.isInteger(n) && !!get(n);
   // the closest color for somebody who joined back when it was any hex. Hue counts most
   const hsl = h => { const v = parseInt(h.slice(1), 16), [r, g, b] = [v >> 16, v >> 8 & 255, v & 255].map(q => q / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2; return [d ? (M === r ? (g - b) / d + 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6 * 60 : 0, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l]; }, known = {};
   const near = hex => known[hex] ??= (() => { const [h, s, l] = hsl(hex); let best = 0, low = 9; for (let i = 0; i < 28; i++) { const [a, b, c] = hsl(ALL[i].hex), dh = Math.min(Math.abs(h - a), 360 - Math.abs(h - a)) / 180, d = dh * 3 * Math.min(s, b) + Math.abs(s - b) + Math.abs(l - c) * (Math.min(s, b) > .3 ? 1.3 : 2); if (d < low) { low = d; best = i; } } return best; })();
@@ -54,5 +50,5 @@ King of Spades|Sage|#275b0a||Poisons|Iguana, dragon|Jade|Sage|drop`.split('\n').
     const ring = RING.map((n, i) => `${i ? 'A97 92 0 0 1 ' : 'M'}${at(n)[0]} ${at(n)[1]}`).join('') + `A97 92 0 0 1 ${at(27)[0]} ${at(27)[1]}`, ties = TIES.map(([a, b]) => `M${at(a)[0]} ${at(a)[1]}L${at(b)[0]} ${at(b)[1]}`).join('') + ring;
     return `<div class="chart" role="group" aria-label="The magic of IIDON"><svg viewBox="${X} ${Y} ${W} ${H}" aria-hidden="true"><path class="tie" d="${ties}"/>${Object.values(MAP).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}<path class="tie in" d="${ties}"/>${Object.values(MAP).map(([x, y, r]) => `<circle class="in" cx="${x}" cy="${y}" r="${r - 3.5}"/>`).join('')}${Object.entries(MAP).map(([n, [, , , x, y]]) => x ? `<text x="${x}" y="${y}">${roman(+n)}</text>` : '').join('')}</svg>${Object.entries(MAP).sort((a, b) => a[0] - b[0]).map(([n, [x, y, r]]) => { const m = ALL[n]; return `<button type="button" data-pnum="${n}" aria-pressed="${pick === +n}" ${taken.includes(+n) ? 'disabled' : ''} aria-label="${m.num}, ${m.title}, ${m.color}, ${m.magic}" style="left:${pc(x - X, W)};top:${pc(y - Y, H)};--r:${pc(r * 2, W)}"><i style="background:${fill(m)}"></i></button>`; }).join('')}</div>`;
   }
-  return { ALL, get, rare, ok, of, near, fill, friends, befriend, chart, roman };
+  return { ALL, get, ok, of, near, fill, friends, befriend, chart, roman };
 })();
