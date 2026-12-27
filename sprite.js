@@ -36,6 +36,8 @@ const Sprite = (() => {
     lay.fill(0); fn(); if (!flat) for (let i = N; i < N * N - N; i++) if (!lay[i] && main[i] && (lay[i - N] || lay[i - 1] || lay[i + 1] || (!soft && lay[i + N]))) main[i] = soft ? shadow(main[i]) : LINE;
     for (let i = 0; i < lay.length; i++) if (lay[i]) main[i] = lay[i];
   }
+  // clothes somebody drew in DIITO DESIIGNER. An empty square shows what is underneath
+  const inked = {}, dye = (o, x, y, W) => { const c = o.ink[y * W + x]; return c && c !== '.' ? inked[c] ??= hex(Design.color(c)) : 0; };
   const NAILS = ['#c9a2f2', '#8fc4f5', '#a4e0a8', '#f7e27a', '#f59aa8'].map(hex); let gaze = null; // -1 left, 0 ahead, 1 right: where the eyes go when a finger is near
 
   // what it can eat, whole first and then after each bite
@@ -55,9 +57,7 @@ const Sprite = (() => {
     if (a === 'low') { P.hy = 2 + b * .3; P.eyes = 'low'; P.mouth = 'sad'; arms(.08); }
     if (a === 'wave') { P.aR = 2.35 + S(t * 9) * .12; P.eR = .35 + S(t * 9) * .45; P.mouth = 'open'; P.lean = 1; }
     if (a === 'claws') { arms(1.9 + S(t * 8) * .14); P.eL = P.eR = 1; P.claws = 1; }
-    if (a === 'slash') { const u = min(1, t / .42), e = u < .3 ? -u / .3 : u < .62 ? -1 + (u - .3) / .32 * 2.6 : 1.6 * (1 - (u - .62) / .38); P.aR = 1.35 - e * .55; P.eR = .2; P.turn = e * 1.05; P.x = -2 + e * 1.4; P.lean = e * 1.6; P.eyes = 'open'; P.see = 0; P.sway = -e * 2; }
     if (a === 'shoot') { P.shoot = 1; P.eyes = 'open'; P.see = 0; P.aL = 1.5; P.eL = S(t * 40) * .06; P.x = -abs(S(t * 20)) * .8; }
-    if (a === 'hurt') { const u = min(1, t / .4); P.x = -3 * S(u * Math.PI); P.lean = -3 * S(u * Math.PI); P.eyes = 'shut'; arms(.7); }
     if (a === 'jump') { const u = abs(S(t * 5)); P.y = -7 * u; arms(.5 + u * 1.8); P.eL = P.eR = .2; P.mouth = 'open'; P.eyes = 'happy'; P.lL = P.lR = u * 1.6; P.sway = 1 - u * 2; }
     if (FOOD[a]) { const u = t % 1.1; P.aL = P.aR = .95; P.eL = P.eR = -2.1; P.food = a; P.lift = u > .45 && u < .8 ? 1 : 0; P.bite = min(FOOD[a].length - 1, Math.floor((t + .45) / 1.1)); P.mouth = P.lift ? 'open' : 'chew'; P.free = 1; }
     if (a === 'drink') { const u = t % 1.4; P.aL = P.aR = .95; P.eL = P.eR = -2.1; P.cup = max(0, 4 - Math.floor((t + .5) / 1.4)); P.lift = u > .4 ? 1 : 0; P.eyes = P.lift ? 'shut' : P.eyes; P.free = 1; }
@@ -211,34 +211,12 @@ const Sprite = (() => {
     if (name === 'Butterfly') { const x = 36 + S(t * 1.1) * 2, y = 10 + S(t * 1.9) * 5, f = .25 + .75 * abs(S(t * 9)); for (const s of [-1, 1]) { oval(x + s * 3.2 * f, y - 2, 3.4 * f, 3, T); oval(x + s * 2.6 * f, y + 2.4, 2.6 * f, 2.2, [T[0], T[0], T[1], T[2], T[2]]); } box(x, y - 3, 1, 7, INK); }
   }
 
-  /* Relics and armor. A relic is a small drawing that turns around the hand; its colors come from its level. See gear.js */
-  const STEEL = tone('#b9bfce'), WOOD = hex('#8a5a35'), DARKW = hex('#3a3248');
-  function relic(n, level, hue, x, z, turn, t, flip) {
-    const { rows, gx, gy } = Gear.of(n), T = tone(hue), c = level > 1 ? T : STEEL, s = S(turn), k = C(turn), shine = level > 3 && !calm;
-    const ink1 = { m: SILVER, h: level > 2 ? DARKW : WOOD, '@': level > 2 ? DARKW : WOOD, g: GOLD, w: WHITE, k: hex('#2b3550'), 2: SILVER, 3: T[2], 4: GOLD };
-    for (let j = -26; j <= 26; j++) for (let i = -26; i <= 26; i++) { // every square asks which square of the drawing it is
-      const a = Math.round(i * k + j * s) * (flip ? -1 : 1) + gx, b = Math.round(-i * s + j * k) + gy, q = rows[b] && rows[b][a]; if (!q || q === '.' || +q > level) continue;
-      put(x + i, z + j, q === 'c' ? c[rows[b][a + 1] === '.' || !rows[b][a + 1] || (a + b) % 7 === 0 ? 1 : 2] : shine && q === 'm' && Math.floor(a + b * 2 - t * 9) % 11 === 0 ? HUED[(b + 60 | 0) % 6] : ink1[q]);
-    }
-  }
-  function helm(L, X, Y, d, T) { // a helmet that hugs the head and leaves the face open
-    const n = L.helmet, side = d === 2, f = d === 1 ? 2 : 0, top = -11, trim = n > 2 ? GOLD : SILVER;
-    for (let y = top; y <= 4; y++) { const v = y < -1 ? (y + 1) / 10.6 : 0, w = Math.round(10.4 * (1 - abs(v) ** 2.7) ** (1 / 2.3)) - (y > 2 ? y - 2 : 0); for (let x = -w; x <= w; x++) if (d > 2 || y < -4 || (side ? x < 1 : abs(x - f) > 7)) put(X + x, Y + y, y === 4 || (y === -5 && (d > 2 || !side || x > 0)) ? (n > 2 ? GOLD : T[0]) : round(T, x / 10.4, v)); }
-    if (n > 1) { if (side) for (let x = -7; x < 8; x++) put(X + x, Y + top + (abs(x) > 5 ? 1 : 0), trim); else for (let y = top; y <= (d > 2 ? 3 : -6); y++) box(X + f - 1, Y + y, 2, 1, trim); }
-    if (n > 2) for (const q of side ? [-1] : [-1, 1]) limb(X + q * (side ? 2 : 9), Y - 6, Math.PI - q * .75, 4.4, 3, [T[1], T[1], T[2], T[3], T[4]], 1); // horns
-    if (n > 3) { for (let i = 0; i < 6; i++) { const h = [2, 3, 4, 4, 3, 2][i]; box(X + (side ? i * 2 - 6 : i * .5 - 1.5 + f), Y + top - h, side ? 2 : 1, h, HUED[i]); } if (d < 3) box(X + (side ? 8 : f - 1), Y - 7, 2, 2, WHITE); } // a crest of every color
-  }
-  function plate(L, X, B, d, T) { // the chest plate, over the clothes
-    const n = L.chest, side = d === 2, away = d > 2, W = side ? 4 : 5; for (let j = 0; j < 8; j++) for (let x = -W; x <= W; x++) put(X + x, B + 1 + j, T[x > W - 2 ? 1 : x < -W + 2 && j < 4 ? 4 : 2]);
-    if (!away) { const m = X + (side ? 2 : d === 1 ? 1 : 0); if (n < 3) box(m, B + 2, 1, 6, T[0]); else { box(m - 1, B + 3, 3, 3, GOLD); put(m, B + 4, n > 3 ? WHITE : T[0]); } box(X - W + 1, B + 6, W * 2 - 1, 1, T[0]); } else box(X, B + 2, 1, 6, T[0]);
-    if (n > 1) for (const q of side ? [0] : [-1, 1]) { const x = X + q * 6; oval(x, B + 2.4, n > 2 ? 3.4 : 2.7, n > 2 ? 2.8 : 2.2, (u, v) => v > .35 ? (n > 2 ? GOLD : SILVER) : round(T, u, v)); if (n > 3 && q) limb(x + q, B + 1, Math.PI - q * .8, 4, 3, [WHITE, WHITE, WHITE, WHITE], .8); }
-  }
   // half the width of every row, from the top down. The head is an acorn, widest at the ears just under halfway
   const HEAD = [4, 6, 7, 7, 8, 8, 8, 8, 9, 9, 9, 8, 6, 5, 4], SIDE = [4, 6, 7, 7, 8, 8, 8, 8, 8, 8, 8, 7, 6, 5, 4];
   // still: leaves blinking to whoever asks, so a loop of a few drawings runs without a jump. 'shut' is a blink
   function render(look, a, t, d, dark, still, rag) {
-    const L = { ...PLAIN, ...look }, P = pose(a, t), R = Math.round, G = L.gear, W0 = G && Gear.of(G.n), armed = G && G.weapon && W0.held !== 'face';
-    if (G) { if (G.helmet) L.hat = 'None'; if (G.legs) { L.legs = 'Pants'; L.legsC = G.hue; } if (armed) { if (P.aR < 1 && !P.free) { P.aR = .98; P.eR = .3; } if (W0.held === 'both' && P.aL < 1 && !P.free) { P.aL = .98; P.eL = .3; } } } P.t = t; if (rag) flop(rag, P); for (const k of ['x', 'y', 'lean']) P[k] = R(P[k]); P.hy = R(P.hy * .6); P.lL = R(P.lL * .7); P.lR = R(P.lR * .7);
+    const L = { ...PLAIN, ...look }, M = L.made || {}, P = pose(a, t), R = Math.round;
+    if (M.top) { L.top = 'Plain'; } if (M.legs) L.legs = 'Pants'; if (M.hat) L.hat = 'None'; P.t = t; if (rag) flop(rag, P); for (const k of ['x', 'y', 'lean']) P[k] = R(P[k]); P.hy = R(P.hy * .6); P.lL = R(P.lL * .7); P.lR = R(P.lR * .7);
     if (still) { P.see = 0; if (P.eyes === 'open' || (P.eyes === 'shut' && !/sleep|bed|drink/.test(a))) P.eyes = still === 'shut' ? 'shut' : 'open'; if (a === 'idle' && !rag) P.sway = S(t * 2.3) * .8; }
     const sit = P.sit ? 3 : 0, X = 24 + P.x, F = 45 + P.y, B = F - 14 + sit, HX = X + P.lean, HY = B - 6 + P.hy;
     const sk = tone(L.skin), hr = tone(L.hairC), tp = tone(L.topC), lg = tone(L.legsC), cp = tone(L.capeC), side = d === 2, away = d > 2, f = d === 1 || side, cami = L.top === 'Cami', mark = lum(nums(L.topC)) < 140 ? WHITE : LINE, sleeve = cami ? sk : tp; main.fill(0);
@@ -255,8 +233,7 @@ const Sprite = (() => {
       const n = P.sit ? 8 : L.cape === 'Cloak' ? 13 : 11, w0 = side ? 2.5 : 5; for (let i = 1; i < n; i++) { const w = w0 + i * (side ? .16 : .3) + (L.cape === 'Cloak' ? 1 : 0), m = X + (side ? -2 - i * .12 : 0) + P.sway * i * .09 - (side ? P.wind * i * .3 : 0); for (let x = -w; x <= w; x++) put(m + x, B + i, cp[S(x * .95 + S(i * .16 + t * 2) * .8) > -.7 ? 2 : 1]); }
     });
     const caped = L.cape !== 'None' && L.cape !== 'Scarf', collar = /^(Cape|Cloak)$/.test(L.cape); if (caped && !away) cape(); if (!away) layer(() => behind(L.hair, HX - (f ? 2 : 0), HY, hr, P));
-    let grip = [X + 7, B + 9], grip2 = [X - 7, B + 9]; const GT = G && tone(G.hue), carry = (x, z, left) => relic(G.n, G.weapon, G.hue, x, z, (P.turn || 0) * (left ? -1 : 1), t, left);
-    if (armed && away) layer(() => { carry(X + 10, B + 6); if (W0.held === 'both') carry(X - 10, B + 6, 1); });
+    let grip = [X + 7, B + 9], grip2 = [X - 7, B + 9];
     const arm = (s, q, bend, far) => layer(() => { // shoulder, elbow, hand
       const x = side ? X : X + s * 4.6, g = side ? q < 1 ? P.swing * (far ? .8 : -.8) : q : s * q, SL = s > 0 || side ? [sleeve[1], sleeve[1], sleeve[2], sleeve[2]] : [sleeve[2], sleeve[2], sleeve[2], sleeve[2]], e = limb(x, B + 2.6, g, 3, 2.6, SL, 2.6), w = limb(e[0], e[1], g + (side && q < 1 ? .3 : s * bend), 2.6, 2.4, SL, 2.2); oval(w[0] + S(g) * .4, w[1] + C(g) * .4, 1.4, 1.4, sk[2]);
       if (P.claws) { const u = g + s * bend; for (let i = -1; i <= 1; i++) put(w[0] + S(u + i * .6) * 2.8, w[1] + C(u + i * .6) * 2.8, NAILS[i + 1 + (s > 0 ? 1 : 0)]); } if (s > 0 && !far) grip = w; else if (s < 0) grip2 = w;
@@ -265,12 +242,14 @@ const Sprite = (() => {
     const bare = /^(Shorts|Skirt|Tutu|Long skirt|Socks)$/.test(L.legs), shorts = L.legs === 'Shorts' || L.legs === 'Socks', boot = hex('#4a3226'), cloth = (j, i, s) => { // one square of a leg: j down, i across, 0 to 2
       if (bare) return shorts && j < 1 ? lg[2] : L.legs === 'Socks' && j > 1 ? (j & 1 ? WHITE : lg[2]) : sk[i > 1 ? 1 : 2]; const k = L.legs;
       if (k === 'Cuffs' && j === 3) return lg[1]; if (k === 'Boots' && j > 1) return boot; if (k === 'Track' && i === (s < 0 ? 0 : 2)) return WHITE; if (k === 'Checks') return lg[(i + j) & 1 ? 0 : 2]; return lg[i > 1 ? 1 : 2]; }, leg = s => { // rounded at the foot, and part of the body, so no line runs across the hips
-      const n = 4 - (s < 0 ? P.lL : P.lR); for (let j = 0; j < n; j++) { const x = side ? X - 1 + R(P.swing * s * 2 * (j + 1) / n) : X + (s < 0 ? -4 : 2) + (P.held ? s : 0), w = (L.legs === 'Baggy' ? 1 : 0) + (L.legs === 'Flares' ? max(0, j - 1) : 0) + (L.legs === 'Boots' && j > 1 ? 1 : 0); for (let i = 0; i < 3 + w; i++) put(x + (s < 0 && !side ? i - w : i), B + 10 + j, cloth(j, min(2, i), s)); }
+      const n = 4 - (s < 0 ? P.lL : P.lR); for (let j = 0; j < n; j++) { const x = side ? X - 1 + R(P.swing * s * 2 * (j + 1) / n) : X + (s < 0 ? -4 : 2) + (P.held ? s : 0), w = (L.legs === 'Baggy' ? 1 : 0) + (L.legs === 'Flares' ? max(0, j - 1) : 0) + (L.legs === 'Boots' && j > 1 ? 1 : 0); for (let i = 0; i < 3 + w; i++) put(x + (s < 0 && !side ? i - w : i), B + 10 + j, M.legs && dye(M.legs, (s < 0 && !side ? 0 : 6) + (away ? 2 - i : i), j + 1, 9) || cloth(j, min(2, i), s)); }
     };
     if (P.sit) layer(() => { for (const s of side ? [1] : [-1, 1]) { const K = bare ? sk : L.legs === 'Boots' ? [boot, boot, boot] : lg; box(side ? X + 1 : X + (s < 0 ? -5 : 2), B + 8, side ? 6 : 4, 3, K[2]); } }); else if (side) layer(() => leg(-1));
     layer(() => { // body
       const W = side ? [2, 3, 3, 3, 3, 3, 3, 3, 3] : [4, 4, 4, 4, 4, 4, 4, 4, 4], g = d === 1 ? 1 : 0, row = (j, c) => { for (let x = -W[j]; x <= W[j]; x++) { const q = typeof c === 'function' ? c(x) : c; put(X + x, B + 1 + j, Array.isArray(q) ? q[x >= W[j] - (side ? 0 : 1) || j < 1 ? 1 : 2] : q); } };
       if (!P.sit) { if (!side) leg(-1); leg(1); } for (let j = 0; j < 9; j++) row(j, j > 7 && !bare ? lg : tp); if (cami) { row(0, sk); row(1, sk); for (const x of side ? [0] : [-3, 3]) box(X + x, B + 1, 1, 2, tp[2]); }
+      if (M.top || M.legs) for (let j = 0; j < 9; j++) for (let x = -W[j]; x <= W[j]; x++) { // from the side it wraps around: the front half, then the back
+        const k = W[j] - x, i = side ? (k < 4 ? 5 + k : 12 - k) : away ? 4 - x : x + 4, c = j > 7 && M.legs ? dye(M.legs, i, 0, 9) : M.top ? dye(M.top, i, j, 9) : 0; if (c) put(X + x, B + 1 + j, c); }
       if (L.top === 'Stripe') for (const j of [2, 4, 6]) row(j, mark); const mx = X + g; if (!away && !side) {
         if (L.top === 'O') art(mx - 2, B + 3, ['.###.', '#...#', '#...#', '#...#', '.###.'], mark); if (L.top === 'II') { box(mx - 2, B + 3, 2, 5, mark); box(mx + 1, B + 3, 2, 5, mark); } if (L.top === 'Heart') art(mx - 2, B + 4, ['.#.#.', '#####', '.###.', '..#..'], RED); if (L.top === 'Star') art(mx - 2, B + 3, ['..#..', '#####', '.###.', '.#.#.'], mark);
         if (L.top === 'Hoodie') { box(mx - 2, B + 6, 5, 2, tp[1]); for (const x of [-1, 1]) box(mx + x, B + 2, 1, 3, WHITE); } if (L.top === 'Jacket') { for (let j = 1; j < 9; j++) box(mx - 1, B + j, 3, 1, j < 2 ? sk[1] : WHITE); box(mx + 3, B + 5, 1, 1, GOLD); } if (L.top === 'Suit') { art(mx - 2, B + 1, ['wwwww', '.www.', '..w..'], WHITE); box(mx, B + 2, 1, 4, RED); for (const j of [6, 8]) put(mx, B + j, mark); } }
@@ -282,9 +261,7 @@ const Sprite = (() => {
       if (L.neck === 'Pendant' && L.top === 'Cami' && !away) { for (const [x, y] of [[-2, 1], [2, 1], [-1, 2], [1, 2], [0, 3], [0, 4]]) put(mx + x, B + y, SILVER); }
       if (!away && /^(Backpack|Jetpack)$/.test(L.cape)) for (const x of side ? [0] : [-3, 3]) box(X + x, B + 1, 1, 5, cp[2]);
     });
-    if (G && G.legs > 1 && !P.sit) layer(() => { const n = G.legs; for (const s of side ? [1] : [-1, 1]) { const x = side ? X - 1 + R(P.swing * s) : X + (s < 0 ? -4 : 2), y = B + 10 - R((s < 0 ? P.lL : P.lR) * .6); box(x, y + 1, 3, 1, n > 2 ? GOLD : SILVER); if (n > 2) box(x - (s < 0 ? 1 : 0), y + 3, 4, 1, GOLD); if (n > 3) { put(x + (s < 0 ? -1 : 3), y + 1, WHITE); put(x + (s < 0 ? -2 : 4), y, WHITE); } } box(X - (side ? 3 : 4), B + 9, side ? 7 : 9, 1, n > 2 ? GOLD : SILVER); }, true);
-    if (G && G.chest) layer(() => plate(G, X, B, d, GT));
-    if (!side && !P.food && P.cup === undefined) layer(() => { if (G && G.chest) return; for (const s of [-1, 1]) if (!up(s < 0 ? P.aL : P.aR)) box(X + s * 5, B + 2, 1, 4, sleeve[s > 0 ? 1 : 2]); }, true);
+    if (!side && !P.food && P.cup === undefined) layer(() => { for (const s of [-1, 1]) if (!up(s < 0 ? P.aL : P.aR)) box(X + s * 5, B + 2, 1, 4, sleeve[s > 0 ? 1 : 2]); }, true);
     if (side && !up(P.aR) && !P.food && P.cup === undefined) arm(1, P.aR, P.eR);
     if (caped) { if (away) cape(); else if (collar) layer(() => { oval(X, B + 1.4, side ? 3.4 : 5, 1.4, cp[2]); put(X + (d === 1 ? 1 : 0), B + 2, GOLD); }); }
     if (L.neck === 'Turtleneck' && /^(O|II)$/.test(L.top)) layer(() => box(X - (side ? 3 : 4), B, side ? 6 : 9, 2, tp[2]));
@@ -302,12 +279,10 @@ const Sprite = (() => {
         if (L.mask === 'Monocle' && one) { rim(0, 1); for (let j = 5; j < 8; j++) put(q + 2, HY + j, GOLD); } if (L.mask === 'Eyepatch' && one) { box(q - 1, HY, 4, 4, gk[2]); put(q, HY + 4, gk[2]); put(q + 1, HY + 4, gk[2]); for (let x = -9; x < 9; x++) if (HX + x < q) put(HX + x, HY - 1 - (q - HX - x) * .3, gk[2]); } });
       const m = HX + [0, 3, 7][d]; if (P.mouth === 'open' && (P.food || a === 'eat')) { box(m - 1, HY + 3, 3, 3, LINE); put(m, HY + 5, RED); } else if (P.mouth === 'chew') box(m - (t * 8 & 1), HY + 5, 2, 1, line);
     }, true);
-    const low = COVER.test(L.hat) || !!(G && G.helmet); layer(() => hair(L.hair, HX, HY, d, hr, P, low), false, true); if (L.hat !== 'None') layer(() => hat(L.hat, HX, HY, d, tone(L.hatC), P, L.hair)); if (G && G.helmet) layer(() => helm(G, HX, HY, d, GT));
+    const low = COVER.test(L.hat); layer(() => hair(L.hair, HX, HY, d, hr, P, low), false, true); if (L.hat !== 'None') layer(() => hat(L.hat, HX, HY, d, tone(L.hatC), P, L.hair)); if (M.hat) layer(() => { for (let j = 0; j < 16; j++) for (let i = 0; i < 21; i++) { const c = dye(M.hat, away || d === 2 ? 20 - i : i, j, 21); if (c) put(HX - 10 + i, HY - 20 + j, c); } });
     if (L.halo) { let y = 0; const q = R(HX); while (y < 44 && !main.subarray(y * N + q - 6, y * N + q + 7).some(Boolean)) y++; crown = [q, y]; }
-    if (G && G.weapon && W0.held === 'face' && !away) layer(() => { relic(G.n, G.weapon, G.hue, HX + [0, 3, 7][d], HY + (G.n ? 2 : 3), 0, t); if (side) for (let y = 0; y < N; y++) for (let x = HX + 11; x < N; x++) lay[y * N + x] = 0; });
     if (L.cape === 'Scarf') layer(() => { limb(X - 3, B + 1, -.12 - P.sway * .06, 7, 2.4, q => q > .85 ? cp[1] : cp[2], 3); oval(X, B + .4, side ? 4 : 5.4, 1.3, cp[2]); });
     if (P.shoot) arm(-1, [1.05, 1.3, 1.55, 2.1, 2.5][d], P.eL); else if (up(P.aL) && !side) arm(-1, P.aL, P.eL); if (up(P.aR)) arm(1, P.aR, P.eR);
-    if (armed && !away) { const hand = (q, left) => { layer(() => carry(q[0] + (W0.held === 'front' ? 1 : 0), q[1], left)); if (W0.held === 'hand') layer(() => box(q[0] - 1, q[1] - 1, 2, 2, sk[2]), true); }; hand(grip); if (W0.held === 'both' && !side) hand(grip2, 1); }
     const [x, z] = grip, dk = tone('#4a4a5c');
     if (P.food || P.cup !== undefined) { // held in both hands, up to the face for every bite
       const y = B + 3 - P.lift * 2, m = X + [0, 3, 4][min(2, d)]; layer(() => { if (P.food) FOOD[P.food][P.bite].forEach((r, j) => [...r].forEach((q, i) => q !== '.' && put(m - 2 + i, y + j - 1, SNACK[q]))); else for (let j = 0; j < 6; j++) box(m - 2, y + j - 1, 5, 1, j >= 6 - P.cup - 1 ? hex('#4db5f0') : hex('#e6f6ff')); });
@@ -382,11 +357,6 @@ const Sprite = (() => {
     if (MINI[name]) { const c = document.createElement('canvas'), O = name === 'DIITO O', p = DIITOS.mascot(MINI[name], O ? (dark ? '#fff' : '') : dark ? '' : '#000'); c.width = c.height = 48; c.getContext('2d').drawImage(p, 14, Math.round((48 - p.height) / 2)); const q = c.toDataURL(); seen.set(k, q); return q; }
     lay.fill(0); ox = 0; friend(name, 1.2, tone(c), false); ox = 0; const o = new Uint32Array(N * N); let l = N, r = 0, u = N, d = 0; const line = dark ? WHITE : LINE; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; o[i] = lay[i] || ((x && lay[i - 1]) || (x < N - 1 && lay[i + 1]) || (y && lay[i - N]) || (y < N - 1 && lay[i + N]) ? line : 0); if (o[i]) { l = min(l, x); r = max(r, x); u = min(u, y); d = max(d, y); } }
     const a = document.createElement('canvas'), b = document.createElement('canvas'), n = 24; a.width = a.height = N; b.width = b.height = n; a.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(o.buffer), N, N), 0, 0); b.getContext('2d').drawImage(a, Math.round((n - (r - l + 1)) / 2) - l, Math.round((n - (d - u + 1)) / 2) - u); const q = b.toDataURL(); seen.set(k, q); return q; };
-  // a relic on its own, for its button and for when it flies. 28 squares each way, the grip in the middle when it is thrown
-  const lone = new Map(); function relicArt(n, level, hue, dark, thrown) {
-    const k = [n, level, hue, dark, thrown].join(); if (lone.has(k)) return lone.get(k); const { rows, gx, gy } = Gear.of(n), w = Math.max(...rows.map(q => q.length)), M = 28, c = document.createElement('canvas'); lay.fill(0); ox = 0; relic(n, level, hue, 24 - (w >> 1) + gx, 24 - (rows.length >> 1) + gy, 0, 0);
-    const o = outlined(dark), im = new ImageData(M, M), q = new Uint32Array(im.data.buffer); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) q[y * M + x] = o[(y + 10) * N + x + 10]; c.width = c.height = M; c.getContext('2d').putImageData(im, 0, 0); lone.set(k, c); return c;
-  }
   // one snack, as a picture for a button, whole or after some bites
   const bits = {}; const snack = (k, n = 0) => bits[k + n] ??= (() => { const r = FOOD[k][Math.min(n, FOOD[k].length - 1)], c = document.createElement('canvas'), x = c.getContext('2d'), im = x.createImageData(9, 9), o = new Uint32Array(im.data.buffer), a = 1, on = (i, j) => r[j - a] && r[j - a][i - a - 1] && r[j - a][i - a - 1] !== '.'; c.width = c.height = 9; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) if (on(i, j)) o[j * 9 + i] = SNACK[r[j - a][i - a - 1]]; else if (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1)) o[j * 9 + i] = LINE; x.putImageData(im, 0, 0); return c.toDataURL(); })();
   const shots = {};
@@ -394,5 +364,5 @@ const Sprite = (() => {
     const k = JSON.stringify(look); if (shots[k]) return shots[k]; const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, 200, 200);
     x.drawImage(draw({ ...look, pal: 'None' }, 'idle', 1.6), 9, 9, 30, 30, 0, 0, 200, 200); return shots[k] = c.toDataURL();
   }
-  return { relicArt, PARTS, LOCKS, PLAIN, FOODS: Object.keys(FOOD), data, mini, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
+  return { PARTS, LOCKS, PLAIN, FOODS: Object.keys(FOOD), data, mini, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
 })();
