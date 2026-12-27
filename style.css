@@ -496,7 +496,7 @@ a.ic{color:inherit}
 
 /* the wardrobe: what to change stays put on top, and only what there is to pick from moves */
 .dress:has(.roll){overflow:hidden}.dress .roll{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none;align-content:start}.roll::-webkit-scrollbar{display:none}
-.kinds{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}.kinds button{height:44px;display:grid;place-items:center;opacity:.42;border-bottom:3px solid transparent}.kinds svg{width:26px;height:24px}.kinds [aria-pressed=true]{opacity:1;border-color:var(--i)}
+.kitbar{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}.kitbar button{height:44px;display:grid;place-items:center;opacity:.42;border-bottom:3px solid transparent}.kitbar svg{width:26px;height:24px}.kitbar [aria-pressed=true]{opacity:1;border-color:var(--i)}
 .racks.many{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.racks h3:first-child{margin-top:0}.dress .roll{grid-auto-rows:max-content}.racks h3{grid-column:1/-1;margin:5px 0 -2px;text-align:left;font-size:20px;font-weight:400;line-height:1;opacity:.62}.dress .tworow{grid-template-columns:auto minmax(0,1fr);gap:12px;font-size:22px}
 @media(min-width:700px){.racks.many{grid-template-columns:repeat(9,minmax(0,1fr))}}
 @media(max-height:620px){.dress{height:232px}.dress:has(.roll){gap:6px}}
