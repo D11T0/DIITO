@@ -74,7 +74,7 @@ const Ent = (() => {
     const n = floor(now / Beast.SLOT); if (n === slot) return; const first = !slot; slot = n; if (first || mobs.size > 14) return;
     for (let lane = 0; lane < 1 + min(3, floor((list.size - 1) / 3)); lane++) for (const w of Beast.wave(n, lane)) put(w); }
   function put(w) { const K = Beast.KINDS[w.kind], at = unit(w.at), p = w.off ? step(at, turned(at, w.turn), w.off / R) : at; mobs.set(w.id, { id: w.id, mob: w.kind, K, a: { mob: K.name }, p, hole: p, k: w.k, pick: w.pick, born: w.born, hp: K.hp, up: 0, h: 0, goo: [], bitAt: 0, on: '', prey: '', coils: K.coils ? Array(K.coils).fill(p) : null, hs: K.coils ? Array(K.coils).fill(0) : null }); }
-  const alive = o => o && !o.out;
+  const alive = o => o && !o.out, tiny = m => m.mob === 'worm' || m.mob === 'mite';
   function prowl(m, dt, ms, now) {
     const K = m.K, age = now - m.born; if (age < 0) return; m.up = min(1, age / 900); if (!met[m.mob]) { met[m.mob] = 1; api.say(`${K.many}! Beat them for OMIINS.`); }
     if (m.dig || (age > Beast.LIFE && !m.on) || age > Beast.LIFE * 1.6) { m.dig ??= now; if (m.on) { m.on = ''; m.coils = m.coils.map(() => m.p); } m.hole = m.p; m.up = max(0, 1 - (now - m.dig) / 800); m.h *= 1 - min(1, dt * 6); if (!m.up) { mobs.delete(m.id); if (aim === m.id) { aim = ''; api.aim(null); } } return; }
@@ -83,12 +83,14 @@ const Ent = (() => {
     if (m.mob === 'worm') {
       if (m.on) { m.p = o.p; bites = true; }
       else if (far > .4) go(add(to, q, sin(age / 260 + m.k) * .8), K.fast * (.6 + .5 * abs(sin(age / 230 + m.k)))); else if (!calm && [...mobs.values()].filter(w => w.on === o.id).length < 6) { m.on = o.id; m.bitAt = now; } else bites = true;
+    } else if (m.mob === 'mite') { // it runs in little bursts and nibbles at your feet
+      const want = step(o.p, turned(o.p, m.k), .45 / R), w = apart(m.p, want) * R; if (w > .08) go(side(m.p, want), min(K.fast * (.35 + 1.1 * max(0, sin(age / 170 + m.k))), w * 5)); bites = far < .7;
     } else if (m.mob === 'fly') { // it circles, comes down to bite, and goes back up
       const c = (age / 1000 + m.k) % 3.1, dive = c > 2.1, a = age / 620 + m.k, want = dive ? o.p : step(o.p, turned(o.p, a), 1.5 / R), w = apart(m.p, want) * R; if (w > .05) go(side(m.p, want), min(K.fast * (dive ? 1.5 : 1), w * 5)); m.h += ((dive ? 12 : 27 + 4 * sin(age / 180)) - m.h) * min(1, dt * 6); bites = dive && far < .6;
     } else { const c = (age / 1000 + m.k) % 9; m.air = c > 6.4; if (far > .75) go(add(to, q, sin(age / 420 + m.k) * .55), K.fast * (m.air ? 1.7 : 1)); m.h += ((m.air ? 20 : 0) - m.h) * min(1, dt * 5); bites = far < 1; }
     if (m.coils) { const C = m.coils, g = K.gap; C[0] = m.p; m.hs[0] = m.h; for (let i = 1; i < C.length; i++) { if (apart(C[i], C[i - 1]) * R > g) C[i] = step(C[i - 1], side(C[i - 1], C[i]), g / R); m.hs[i] += (m.hs[i - 1] - m.hs[i]) * min(1, dt * 14); } }
     if (!bites || calm || now - m.bitAt < K.rest) return; m.bitAt = now; if (o.id !== me) return;
-    if (m.mob !== 'worm' && !pouring(o, ms) && !(ms < o.until && o.act === 'slash')) { o.act = 'hurt'; o.until = ms + 220; o.cut = ms; } hurt(o, max(1, round(K.bite * (m.mob === 'worm' ? 1 : .85 + rnd() * .3) * Gear.guard(wear(o)))), { id: '', a: m.a });
+    if (!tiny(m) && !pouring(o, ms) && !(ms < o.until && o.act === 'slash')) { o.act = 'hurt'; o.until = ms + 220; o.cut = ms; } hurt(o, max(1, round(K.bite * (tiny(m) ? 1 : .85 + rnd() * .3) * Gear.guard(wear(o)))), { id: '', a: m.a });
   }
   const bleed = (m, n, big) => { for (let i = 0; i < n && blood.length < 320; i++) { const a = rnd() * 2 * PI, v = (18 + rnd() * 52) * (big ? 1.35 : 1); blood.push({ p: m.p, y: m.on ? 20 : m.K.tall + m.h * .8, x: (rnd() - .5) * 8, vx: cos(a) * v, vy: 30 + rnd() * 70, g: sin(a) * 9, c: RAIN[floor(rnd() * 7)], z: rnd() < .3 ? 3 : 2, at: performance.now(), life: 2200 + rnd() * 1800 }); } };
   function wound(m, n, from) {
@@ -99,16 +101,17 @@ const Ent = (() => {
     if (won) { send({ t: 'slay', k: m.id }); setTimeout(() => { if (!on) return; const d = mine(); if (d && pays) pops.push({ d, gain: pays, at: performance.now() }); }, 1200 + pays * 20); api.loot(pays, m.K); }
   }
   function critter(m, ms, t, on2) {
-    const now = Date.now(), g = on2(m.p), bit = cl(1 - (now - m.bitAt) / 260), host = m.on && list.get(m.on); if (m.up < 1 && !m.on) { const h = on2(m.hole); if (h) Beast.hole(x, h[0], h[1], m.mob === 'worm' ? 6 : m.mob === 'fly' ? 10 : 12, min(1, sin(m.up * PI) * 1.7), t, m.k); }
+    const now = Date.now(), g = on2(m.p), bit = cl(1 - (now - m.bitAt) / 260), host = m.on && list.get(m.on); if (m.up < 1 && !m.on) { const h = on2(m.hole); if (h) Beast.hole(x, h[0], h[1], tiny(m) ? 6 : m.mob === 'fly' ? 10 : 12, min(1, sin(m.up * PI) * 1.7), t, m.k); }
     if (!g || now < m.born || (m.mob !== 'roach' && m.up < .35)) { m.at = null; return; } if (m.on && !(host && host.at)) return;
     const shake = ms - (m.hitAt || 0) < 130 ? (floor(ms / 30) % 2 ? 2 : -2) : 0, H = m.h * .8; m.at = [g[0], g[1] - H - m.K.tall, 0, 1];
-    if (aim === m.id) { x.strokeStyle = '#000'; x.lineWidth = 2; x.setLineDash([4, 3]); x.lineDashOffset = -t * 12; x.beginPath(); x.ellipse(g[0], g[1], m.mob === 'worm' ? 11 : 16, m.mob === 'worm' ? 5 : 7, 0, 0, 7); x.stroke(); x.setLineDash([]); }
-    if (m.mob === 'fly') { const pr = list.get(m.prey), left = !(pr && pr.at) || pr.at[0] < g[0]; x.fillStyle = 'rgb(0 0 0/.22)'; x.beginPath(); x.ellipse(g[0], g[1], 9 - m.h * .1, 3.4, 0, 0, 7); x.fill(); Beast.buzz(x, g[0] + shake, g[1] - (H + 6) * m.up, t, m.k, left, bit); m.at[1] = g[1] - (H + 6) * m.up; }
+    if (aim === m.id) { x.strokeStyle = '#000'; x.lineWidth = 2; x.setLineDash([4, 3]); x.lineDashOffset = -t * 12; x.beginPath(); x.ellipse(g[0], g[1], tiny(m) ? 11 : 16, tiny(m) ? 5 : 7, 0, 0, 7); x.stroke(); x.setLineDash([]); }
+    if (m.mob === 'fly') { const pr = list.get(m.prey), left = !(pr && pr.at) || pr.at[0] < g[0]; x.fillStyle = 'rgb(0 0 0/.22)'; x.beginPath(); x.ellipse(g[0], g[1], 9 - m.h * .1, 3.4, 0, 0, 7); x.fill(); Beast.buzz(x, g[0] + shake, g[1] - (H + 6) * m.up, t, m.k, left); m.at[1] = g[1] - (H + 6) * m.up; }
+    else if (m.mob === 'mite') Beast.mite(x, g[0] + shake, g[1] - 3, t, m.k);
     else if (host) { // it hangs on by its mouth and the rest of it wriggles
       const a0 = (m.k % 1) * 2 * PI, ox = cos(a0) * 9, oy = -9 - (m.k * 7.3 % 1) * 24, out = ox < 0 ? PI : 0, L = [spot(host, ox, oy)]; for (let i = 1; i < 7; i++) { const w = out + sin(t * 9 + i * .7 + m.k) * .55 * (ox < 0 ? -1 : 1); L.push(spot(host, ox + cos(w) * i * 2.7, oy + sin(w) * i * 2.7 + i * .4)); } L[0][0] += shake; m.at = [L[0][0], L[0][1], 0, 1]; Beast.worm(x, L, t, m.k, bit); }
     else {
       const L = []; m.coils.forEach((c, i) => { if (i && m.up < 1 && apart(c, m.hole) * R < .1 + (1 - m.up) * .3) return; const v = on2(c); if (!v) return; const hh = m.hs[i] * .8, lift = m.mob === 'worm' ? 3 + (i ? abs(sin(t * 8 - i * .8 + m.k)) * 4 : 4 + 2 * sin(t * 6 + m.k)) : 5 + (i ? 0 : 1); L.push([v[0] + shake + (m.mob === 'worm' && i ? sin(t * 9 + i + m.k) * 1.2 : 0), v[1] - hh - lift]); if (m.mob === 'roach' && i % 2 === 0) { x.fillStyle = 'rgb(0 0 0/.16)'; x.beginPath(); x.ellipse(v[0], v[1], 7, 3, 0, 0, 7); x.fill(); } }); if (!L.length) return; if (m.dig && m.up < .7) L.length = max(1, round(L.length * m.up)); if (L.length === 1 && m.mob === 'roach') L.push([L[0][0], L[0][1] + 5]); Beast[m.mob](x, L, t, m.k, bit, m.h > 4); m.at = [L[0][0], L[0][1], 0, 1]; }
-    if (m.hp < m.K.hp) { const w = m.mob === 'roach' ? 26 : m.mob === 'fly' ? 18 : 12, [a, b] = m.at, h = b - (m.mob === 'worm' ? 11 : m.mob === 'fly' ? 17 : 15); box2('#000', a - w / 2 - 1, h, w + 2, 4); box2('#fff', a - w / 2, h + 1, w, 2); box2('#ff3dbb', a - w / 2, h + 1, max(1, w * m.hp / m.K.hp), 2); }
+    if (m.hp < m.K.hp) { const w = m.mob === 'roach' ? 26 : m.mob === 'fly' ? 18 : 12, [a, b] = m.at, h = b - (tiny(m) ? 11 : m.mob === 'fly' ? 17 : 15); box2('#000', a - w / 2 - 1, h, w + 2, 4); box2('#fff', a - w / 2, h + 1, w, 2); box2('#ff3dbb', a - w / 2, h + 1, max(1, w * m.hp / m.K.hp), 2); }
   }
   function drips(ms, on2) { blood = blood.filter(q => { // it flies, lands, and dries up
     const u = (ms - q.at) / 1000; if (ms - q.at > q.life) return false; const g = on2(q.p); if (!g) return true; const land = (q.vy + sqrt(q.vy * q.vy + 2 * 260 * q.y)) / 260, w = min(u, land), z = max(1, round(q.z * min(1, (q.life - ms + q.at) / 500))), h = max(0, q.y + q.vy * w - 130 * w * w); box2(q.c, g[0] + q.x + q.vx * w * .6, g[1] + q.g * min(1, w / land) - h, u > land ? z + 1 : z, z); return true; }); }
@@ -222,7 +225,7 @@ const Ent = (() => {
     if (name) { plate(api.name(d.a).toUpperCase(), px, y, d.id === me ? '#ffffff' : '#000000', d.id === me ? '#000000' : '#ffffff'); y -= f * 1.75; } if (talk) plate(d.say.toUpperCase(), px, max(f * 1.2, y), '#000000', '#ffd60a');
   }
 
-  function tagged(m) { if (!m.at || m.out || m.on) return; const f = max(16, round(W / Z < 200 ? 16 : 17)) * (Z / 1.5) * .8, s = m.K.name, X = m.at[0] * Z, Y = (m.at[1] - (m.mob === 'worm' ? 15 : 21)) * Z; x.font = `400 ${f}px "Jersey 15", "Jersey 10", monospace`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; const w = x.measureText(s).width + f * .7; x.fillStyle = '#fff'; x.fillRect(round(X - w / 2 - Z * .8), round(Y - f * 1.02 - Z * .8), round(w + Z * 1.6), round(f * 1.32 + Z * 1.6)); x.fillStyle = '#000'; x.fillRect(round(X - w / 2), round(Y - f * 1.02), round(w), round(f * 1.32)); x.fillStyle = '#fff'; x.fillText(s, X, Y); }
+  function tagged(m) { if (!m.at || m.out || m.on) return; const f = max(16, round(W / Z < 200 ? 16 : 17)) * (Z / 1.5) * .8, s = m.K.name, X = m.at[0] * Z, Y = (m.at[1] - (tiny(m) ? 15 : 21)) * Z; x.font = `400 ${f}px "Jersey 15", "Jersey 10", monospace`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; const w = x.measureText(s).width + f * .7; x.fillStyle = '#fff'; x.fillRect(round(X - w / 2 - Z * .8), round(Y - f * 1.02 - Z * .8), round(w + Z * 1.6), round(f * 1.32 + Z * 1.6)); x.fillStyle = '#000'; x.fillRect(round(X - w / 2), round(Y - f * 1.02), round(w), round(f * 1.32)); x.fillStyle = '#fff'; x.fillText(s, X, Y); }
 
   function move(d, dt, ms) {
     if (d.id === me && !d.out) { if (d.hp < FULL && ms - (d.hitAt || 0) > 6000) { const b = d.hp; d.hp = min(FULL, d.hp + dt * 4); if (floor(b / 10) !== floor(d.hp / 10)) send({ t: 'hp', v: round(d.hp) }); } if (d.chase) chase(d); pour(d, dt, ms); }
@@ -264,7 +267,7 @@ const Ent = (() => {
   /* ---------- fingers and keys ---------- */
   const pt = e => { const b = cv.getBoundingClientRect(), k = W / b.width / Z; return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
   const ground = (X, Y) => { const a = (X - cx) / (R * PX), b = (cy - Y) / (R * PX), d = a * a + b * b; if (d > 1) return null; const c = sqrt(1 - d); return unit(add(add(by(axes[0], a), axes[1], b), axes[2], c)); };
-  function who(X, Y) { let best = null, low = 26; for (const d of list.values()) { if (d.id === me || d.out || !d.at || see(d.p)[2] < -.1) continue; const [a, b, l, k] = d.at, h = 22 * k, u = hypot((X - a - sin(l) * h) * 1.25, (Y - b + cos(l) * h) * .85); if (u < low) { low = u; best = d; } } for (const m of mobs.values()) if (m.at && !m.out && m.up > .4) { const u = hypot(X - m.at[0], Y - m.at[1]) * (m.mob === 'worm' ? 1.3 : .95); if (u < low) { low = u; best = m; } } return best; }
+  function who(X, Y) { let best = null, low = 26; for (const d of list.values()) { if (d.id === me || d.out || !d.at || see(d.p)[2] < -.1) continue; const [a, b, l, k] = d.at, h = 22 * k, u = hypot((X - a - sin(l) * h) * 1.25, (Y - b + cos(l) * h) * .85); if (u < low) { low = u; best = d; } } for (const m of mobs.values()) if (m.at && !m.out && m.up > .4) { const u = hypot(X - m.at[0], Y - m.at[1]) * (tiny(m) ? 1.3 : .95); if (u < low) { low = u; best = m; } } return best; }
   function down(e) { if (!axes) return; drag = { x: e.clientX, y: e.clientY, far: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (q) {} }
   function moved(e) { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.far += hypot(dx, dy); drag.x = e.clientX; drag.y = e.clientY; if (drag.far < 9) return; const k = W / cv.getBoundingClientRect().width / Z / (R * PX), r = axes[0]; cam.u = unit(add(add(cam.u, r, -dx * k), cam.f, dy * k)); cam.f = side(cam.u, add(cam.u, cam.f)); loose = performance.now() + 2500; }
   function up(e) {
