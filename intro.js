@@ -1,7 +1,7 @@
-/* The opening, a cartoon of about four and a half seconds that plays by itself. DIITO II's eyes fill the screen, the view pops back, DIITO O drops on II's head,
+/* The opening. DIITO O and DIITO II float around the screen until somebody taps, because phones allow sound only after a tap. The tap starts a cartoon of about
+   five seconds: O shoots off, II flies up close until its eyes fill the screen, the view pops back, DIITO O drops on II's head,
    II springs up and throws O out of the picture, O lands next to II, and the thump shoots D I I T O out of the floor as tall colored blocks.
-   They slam down into the title, rings of color fly out, and the title hops to its real place at the top of the app. Sound plays where the
-   browser allows it without a tap. Where it doesn't, a tap turns it on for the rest. A tap while it is on goes straight to the end. */
+   They slam down into the title, rings of color fly out, and the title hops to its real place at the top of the app. A second tap goes straight to the end. */
 // MOZOW's two mascots, also used by the title in head.js. '#' is black, 'w' is white, '.' is nothing. gaze gives the rows with the eyes closed ('z') or looking left or right
 const DIITOS = (() => {
   const ears = n => Array(n), II = [
@@ -120,15 +120,28 @@ const Intro = (() => {
     say.forEach((e, i) => { const w = calm ? 1 : over(at(SLAM + 330 + i * 110, SLAM + 560 + i * 110)); e.style.color = ink; e.style.opacity = (w > 0 ? 1 : 0) * (1 - (calm ? go : at(OUT, OUT + 120))); e.style.transform = `translateY(${(1 - w) * 90}%) scaleY(${mix(.3, 1, w)})`; });
     if (calm) { cv.style.opacity = 1 - go; }
   }
+  // before the tap: the two drift around and look where they are going. After it, O shoots off the top and II comes so close that only its eyes are left
+  const NEAR = 420, tap = box.querySelector('button'); let clock = 0, hit = -1, spot = null;
+  const drift = i => { const s = calm ? 0 : clock / 1000, h = H / U / 2, a = i ? 2.2 : .5, X = R - 34, Y = h - 66, f = i ? [.53, .41] : [.44, .6]; return { x: X * sin(s * f[0] + a), y: Y * sin(s * f[1] + a * 1.7) + 36 + 3 * sin(s * 2.3 + a), way: calm ? 0 : cos(s * f[0] + a), w: 1 + .04 * sin(s * 3 + a), blink: !calm && (s + i * 1.3) % 3.4 < .13 }; };
+  function wait() {
+    const dark = matchMedia('(prefers-color-scheme:dark)').matches, live = typeof Head !== 'undefined' && Head.pose ? Head.pose() : {}, night = live.ready ? live.dark : dark, ground = night ? '#000' : '#fff', { II, O } = DIITOS, u = hit < 0 ? 0 : cl((clock - hit) / NEAR);
+    x.setTransform(K, 0, 0, K, -L * K, -T * K); x.imageSmoothingEnabled = false; x.fillStyle = ground; x.fillRect(L, T, R - L, B - T); root.style.background = u ? '#fff' : ground; tap.style.color = night ? '#fff' : '#000'; line.style.visibility = 'hidden';
+    const [o, two] = spot || [drift(0), drift(1)], face = d => d.blink ? 'z' : d.way > .35 ? '>' : d.way < -.35 ? '<' : ''; if (u) disc(two.x, two.y - 40, hypot(R, B) * 2.2 * soft(min(1, u * 1.5)), '#fff', 5);
+    doll(O, night ? '#fff' : '', o.x, mix(o.y, T - 60, u * u * u), 3, u ? 1 - .25 * u : o.w, u ? 1 + .5 * u : 2 - o.w, u ? '' : face(o));
+    const z = mix(3, 22, u ** 3), c = soft(u); doll(II, u ? '#000' : '', mix(two.x, 0, c), mix(two.y, 0, c) + (z - 3) / 19 * 341 * 1, z, u ? 1 : two.w, u ? 1 : 2 - two.w, u ? '' : face(two));
+  }
+  function start() { if (hit >= 0) return; spot = [drift(0), drift(1)]; hit = clock; box.classList.remove('wait'); tap.remove(); setTimeout(finish, 12000); /* whatever happens, the app gets shown */ if (au) au.resume().then(() => { if (hit >= 0 && t === 0) note(au, mouth, au.currentTime + .01, 300, .34, { to: 1500, vol: .22 }); }, () => {}); if (calm) t = SLAM + 1; }
   function finish() { if (done) return; done = true; if (typeof Head !== 'undefined') Head.bye(); if (au) setTimeout(() => au.close().catch(() => {}), 1200); root.style.background = ''; root.classList.remove('opening', 'landing'); removeEventListener('resize', size); box.remove(); }
   function tick(ms) {
-    if (done) return; requestAnimationFrame(tick); t += last ? min(ms - last, 50) : 0; last = ms;
+    if (done) return; requestAnimationFrame(tick); const step = last ? min(ms - last, 50) : 0; last = ms; clock += step;
+    if (hit < 0 || !calm && t === 0 && (clock - hit < NEAR || au && !heard() && clock - hit < 900)) return wait(); // the sound gets a moment to wake up
+    t += step || 1;
     for (; cue < cues.length && t >= cues[cue][0]; cue++) if (heard() && t - cues[cue][0] < 120) cues[cue][1](au, mouth, au.currentTime + .01);
     if (t >= END) return finish(); draw();
   }
-  const skip = () => { if (t < OUT) { t = OUT; draw(); } };
-  const poke = () => { if (!au || heard()) skip(); else au.resume().catch(() => {}); };
-  setTimeout(finish, 12000); // whatever happens, the app gets shown
-  cues.sort((a, b) => a[0] - b[0]); root.classList.add('opening', 'landing'); if (calm) t = SLAM + 1; size(); draw(); addEventListener('resize', size); box.addEventListener('click', poke); requestAnimationFrame(tick);
-  return { cues, room, END, skip, finish, hold: ms => { done = true; t = ms; size(); draw(); } };
+  const skip = () => { if (t > 350 && t < OUT) { t = OUT; draw(); } };
+  const poke = () => { if (hit < 0) return start(); if (!au || heard()) skip(); else au.resume().catch(() => {}); };
+  cues.sort((a, b) => a[0] - b[0]); let came = 0; try { came = sessionStorage.getItem('opened'); sessionStorage.removeItem('opened'); } catch (e) {} if (came) { finish(); return { finish, skip: finish }; } // they just joined or signed in, so they have already seen it
+  root.classList.add('opening', 'landing'); box.classList.add('wait'); size(); wait(); addEventListener('resize', size); box.addEventListener('click', poke); requestAnimationFrame(tick);
+  return { cues, room, END, skip, finish, start, hold: ms => { done = true; tap.remove(); t = ms; size(); draw(); }, still: (c, h = -1) => { done = true; size(); clock = h < 0 ? c : h; spot = h < 0 ? null : [drift(0), drift(1)]; hit = h; clock = c; wait(); } };
 })();

@@ -151,7 +151,7 @@ async function connect() {
   sample = null; use('sample')?.then(s => sample = s); use('assets')?.then(a => assets = a);
   const [d, u] = await Promise.all([use('db'), use('user')]); if (cloud) boss = cloud.admin; else if (u) u.isOwner().then(b => { boss = b; });
   if (!d || !u) { try { const l = localStorage.getItem('diito'); adopt(l && JSON.parse(l)); } catch (e) { ready = true; } refresh(); Bank.load(); return; }
-  db = d; me = await u.id(); if (cloud && !me) { ready = true; } if (cloud && me) try { if (sessionStorage.getItem('newcode')) codeSheet(crew); else crew(); } catch (e) {}
+  db = d; me = await u.id(); if (cloud && !me) { ready = true; } if (cloud && me) try { const go2 = sessionStorage.getItem('newcode') ? () => codeSheet(crew) : crew, shut = setInterval(() => { if (document.documentElement.classList.contains('opening')) return; clearInterval(shut); go2(); }, 100); } catch (e) {}
   db.collection('people').onSnapshot(s => {
     others = s.docs.filter(x => x.id !== me).map(x => x.data()).filter(Boolean).map(o => ({ votes: obj(o.votes), comments: obj(o.comments), accounts: (Array.isArray(o.accounts) ? o.accounts : []).map(a => norm(a)) }));
     entTell();
@@ -365,7 +365,7 @@ document.addEventListener('error', async e => { const v = e.target, u = v.tagNam
 let loud = false; // sound stays on or off from one 3D video to the next
 // a tall video fills the whole screen, a wide one is shown whole on its artist's color
 document.addEventListener('loadedmetadata', e => { const v = e.target; if (v.closest && v.closest('.post.vid')) { const b = v.closest('.tall'), r = v.videoWidth / v.videoHeight, w = b && b.offsetHeight ? b.offsetWidth / b.offsetHeight : 0; v.classList.toggle('flat', r > .9 || w > 0 && Math.min(w / r, r / w) < .8); } }, true); // never cut more than a fifth away
-function playSeen(v) { if (v.closest('#v4d')) return; if (!v._w) { v._w = 1; seen.observe(v); } if (v.controls) { if (!v._on || !v.offsetParent) v.pause(); } else if (v._on && v.offsetParent) { v.muted = !loud; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else v.pause(); }
+function playSeen(v) { if (v.closest('#v4d,[data-open]')) return; /* the small pictures of a video never play */ if (!v._w) { v._w = 1; seen.observe(v); } if (v.controls) { if (!v._on || !v.offsetParent) v.pause(); } else if (v._on && v.offsetParent) { v.muted = !loud; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else v.pause(); }
 
 function like(id, only) {
   const on = !!acc().likes[id]; if (on && only) return; const p = all().find(q => q.id === id), a = S.active;
@@ -1088,7 +1088,7 @@ function join(mode = 'up') {
 }
 async function auth(mode) {
   const ph = $('#aphone').value.replace(/\D/g, ''), pw = $('#apass').value; if (ph.length < 8 || ph.length > 15) return err('Enter a full phone number with its country code.'); if (pw.length < 8) return err('The password needs at least 8 characters.'); if (mode === 'up' && !$('#aage').checked) return err('Tick the box to say you are 13 or older.');
-  const b = $('form > .btn', sheet); b.disabled = true; err(''); try { if (mode === 'reset') await cloud.reset(ph, $('#acode').value.toUpperCase().replace(/[^0-9A-F]/g, ''), pw); else await cloud[mode === 'up' ? 'signup' : 'login'](ph, pw); try { if (mode !== 'in') sessionStorage.setItem('newcode', '1'); if (mode === 'up') localStorage.setItem('crew', '0'); else localStorage.removeItem('crew'); } catch (e) {} location.reload(); } catch (e) { b.disabled = false; err(e.message); }
+  const b = $('form > .btn', sheet); b.disabled = true; err(''); try { if (mode === 'reset') await cloud.reset(ph, $('#acode').value.toUpperCase().replace(/[^0-9A-F]/g, ''), pw); else await cloud[mode === 'up' ? 'signup' : 'login'](ph, pw); try { if (mode !== 'in') sessionStorage.setItem('newcode', '1'); if (mode === 'up') localStorage.setItem('crew', '0'); else localStorage.removeItem('crew'); sessionStorage.setItem('opened', '1'); } catch (e) {} location.reload(); } catch (e) { b.disabled = false; err(e.message); }
 }
 
 // the only way back in without the password, so it is shown at sign-up and can be made again any time
