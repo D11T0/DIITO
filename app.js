@@ -200,7 +200,7 @@ if (cloud && cloud.user && porch) { const t = setInterval(() => { if (!ready || 
 function go(v, id = null) {
   if (out()) { v = 'explore'; id = null; only = ''; } document.body.toggleAttribute('data-out', out());
   if (!S.accounts.length && ready && cloud && cloud.user && !id && (v === 'home' || v === 'you' || v === 'ent')) return profile();
-  if (v !== 'ent') Ent.leave(); setTimeout(entPeek); if (v === 'ent' && view !== 'ent') entAs = S.accounts.length === 1 ? acc().id : ''; if (v === 'frats') club = id; if (v !== 'chat') { pal = null; if (cloud) cloud.room = ''; } if (v === 'wiib' && view !== v) Wiib.home(); if (v === 'home') enter(id); if (view !== v && view !== 'art' && v !== 'art') from = view; view = v; document.body.dataset.view = v; frame(); if (v === 'you') { if (who !== id) tab = 'All'; who = id; }
+  if (v !== 'explore') denOrder = null; if (v !== 'ent') Ent.leave(); setTimeout(entPeek); if (v === 'ent' && view !== 'ent') entAs = S.accounts.length === 1 ? acc().id : ''; if (v === 'frats') club = id; if (v !== 'chat') { pal = null; if (cloud) cloud.room = ''; } if (v === 'wiib' && view !== v) Wiib.home(); if (v === 'home') enter(id); if (view !== v && view !== 'art' && v !== 'art') from = view; view = v; document.body.dataset.view = v; frame(); if (v === 'you') { if (who !== id) tab = 'All'; who = id; }
   for (const k in V) V[k].hidden = k !== v; Head.fit(false); document.body.classList.remove('dive'); V['4d']._live = null;
   $$('#nav [data-go]').forEach(b => b.dataset.go === (v === 'art' && !who ? 'you' : v) && !((v === 'you' || v === 'frats') && id) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const feed = isFeed(v); $('#chips').style.visibility = feed || v === '4d' ? '' : 'hidden';
@@ -424,24 +424,72 @@ function drawExplore() {
 }
 
 /* ---------- THE DIITOS ---------- */
-// one room for every person, newest first. The id of a hero begins with the moment it was made
+// one room for every person. The id of a hero begins with the moment it was made
 const bornAt = id => { const t = parseInt(String(id).slice(1, 9), 36); return t > 16e11 && t <= Date.now() + 864e5 ? t : 0; };
-const dwellers = () => [{ accounts: S.accounts, active: S.active, own: 1 }, ...others].map(o => { const L = (o.accounts || []).filter(a => a.name && okay(a)); return { a: L.find(a => a.id === o.active) || L[0], own: o.own, born: Math.min(...L.map(a => bornAt(a.id))) }; }).filter(m => m.a).sort((x, y) => y.born - x.born);
-const denHall = () => `<div class="hallhead"><h1 class="wide">The DIITOS</h1><p>Everyone's digital twin</p></div><div class="lobby">${dwellers().map(({ a, own }) => `<div><button class="glimpse" data-den="${esc(a.id)}" ${own ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${own ? 'Your room' : `Visit ${esc(a.name)}'s room`}"></button><button class="wide" data-who="${esc(a.id)}" aria-label="${esc(a.name)}'s profile">${esc(a.name)}</button></div>`).join('')}</div>`;
-const denPics = new Map(); let denTurn = 0;
-// the pictures are kept when the page is written again, so nothing blinks
-function denHang() { $$('[data-den]', V.explore).forEach(b => { let c = denPics.get(b.dataset.den); if (!c) { c = document.createElement('span'); c.append(document.createElement('canvas')); c.setAttribute('aria-hidden', 'true'); denPics.set(b.dataset.den, c); } b.append(c); }); }
-function denDraw(c, id) {
-  c._dark = black(); c._at = performance.now(); const a = person(id); if (!a) return; const t = still ? 1 : performance.now() / 1000 + bornAt(id) % 7, lid = t % 4.3 < .13 ? 'shut' : 'on';
-  if (!Room.ok) { c.width = c.height = Sprite.N; return Sprite.show(c, a.look, mood(a.pet), t, 0, black(), lid); }
-  Room.turn(0, Room.TILT); const [x, y, vw, vh, far] = Room.frame([[0, 0]], -1, 0, Room.TILT), w = Math.round(vw * Room.UNIT), h = Math.round(vh * Room.UNIT); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-  Room.draw(c, { rooms: [{ hex: Magic.of(a).hex, room: a.room, art: artOf(a), at: [0, 0] }], doors: [], eye: [x, y], far, folk: [{ look: a.look, anim: mood(a.pet), t, dir: 0, cell: 0, x: 0, y: 0, z: Room.LANE, lid }], t, still: true, dark: black() });
+const homesOf = () => [{ accounts: S.accounts, active: S.active, own: 1 }, ...others];
+const dwellers = () => homesOf().map(o => { const L = (o.accounts || []).filter(a => a.name && okay(a)); return { a: L.find(a => a.id === o.active) || L[0], own: o.own, born: Math.min(...L.map(a => bornAt(a.id))) }; }).filter(m => m.a).sort((x, y) => y.born - x.born);
+// a smiley for a room is for the person who lives there, whichever identity is home. One per person, however many identities they have
+const roomKeys = id => kin(id).map(k => 'room-' + k), roomOn = id => { const K = roomKeys(id); return S.accounts.some(a => K.some(k => a.likes[k])); };
+const roomCount = id => { const K = roomKeys(id); return homesOf().filter(o => (o.accounts || []).some(a => okay(a) && K.some(k => obj(a.likes)[k]))).length; };
+const roomSmile = a => { const own = S.accounts.some(q => q.id === a.id), n = roomCount(a.id), on = !own && roomOn(a.id); return `<button class="rsmile${on ? ' on' : ''}" data-rlike="${esc(a.id)}" ${own ? 'disabled' : `aria-pressed="${on}"`} aria-label="${own ? `Your room has ${n} ${n === 1 ? 'smiley' : 'smileys'}` : `Like ${esc(a.name)}'s room, ${n}`}">${I.smile}<b>${n || ''}</b></button>`; };
+function roomLike(id) {
+  if (cloud && !cloud.user) return join(); if (!S.accounts.length) return profile(); const a = person(id); if (!a || S.accounts.some(q => q.id === id)) return; const on = roomOn(id), K = roomKeys(id), me1 = S.active;
+  if (!on) { Head.cheer(); const d = denLife.get(id); if (d && !still) Object.assign(d, { anim: 'love', until: performance.now() + 2200, to: null, zap: null }); try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
+  mutate(s => { for (const c of s.accounts) for (const k of K) delete c.likes[k]; const c = s.accounts.find(q => q.id === me1); if (!on && c) c.likes['room-' + id] = 1; });
+  $$(`[data-rlike="${CSS.escape(id)}"]`).forEach(b => { b.outerHTML = roomSmile(a); });
 }
-// one room at a time, and only the ones in sight, so a phone stays cool. New ones come first
+let denTab = 'top', denOrder = null; // the order stays as it is while somebody looks, so nothing jumps from under a finger
+function denList() {
+  let L = dwellers(); if (denTab === 'friends') L = L.filter(m => !m.own && onto(m.a.id)); if (denTab === 'top') { const n = new Map(L.map(m => [m, roomCount(m.a.id)])); L.sort((x, y) => n.get(y) - n.get(x) || y.born - x.born); }
+  if (denOrder && $('.lobby', V.explore)) { const at = m => { const i = denOrder.indexOf(m.a.name); return i < 0 ? -1 : i; }; L.sort((x, y) => at(x) - at(y)); } denOrder = L.map(m => m.a.name); return L;
+}
+const denHall = () => { const L = denList(); return `<div class="hallhead"><h1><canvas data-iidon="THE DIITOS" data-fat width="600" height="100" role="img" aria-label="The DIITOS"></canvas></h1><p>Everyone's digital twin</p><div class="tabs">${[['top', 'Top'], ['new', 'New'], ['friends', 'Friends']].map(([k, n]) => `<button data-den1="${k}" aria-pressed="${denTab === k}">${n}</button>`).join('')}</div></div>${L.length ? `<div class="lobby">${L.map(({ a, own }) => `<div><button class="glimpse" data-den="${esc(a.id)}" ${own ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${own ? 'Your room' : `Visit ${esc(a.name)}'s room`}"></button><div class="plate"><button class="wide" style="--n:${[...a.name].length}" data-who="${esc(a.id)}" aria-label="${esc(a.name)}'s profile">${esc(a.name)}</button>${roomSmile(a)}</div></div>`).join('')}</div>` : '<div class="empty lobby1"><p>Follow someone and their room shows up here.</p></div>'}`; };
+const denPics = new Map(), denLife = new Map(); let denTurn = 0;
+// the pictures are kept when the page is written again, so nothing blinks
+function denHang() { $$('[data-den]', V.explore).forEach(b => { let c = denPics.get(b.dataset.den); if (!c) { c = document.createElement('span'); c.append(document.createElement('canvas'), Object.assign(document.createElement('em'), { hidden: true })); c.setAttribute('aria-hidden', 'true'); denPics.set(b.dataset.den, c); } b.append(c); }); }
+const NONSENSE = ['I ate a pixel', 'Who moved my floor?', 'I am the moon', 'My fridge is haunted', 'Beans have feelings', 'I forgot my knees', 'Is this lava?', 'I live in a phone', 'Do not wake the bed', 'I invented Tuesday', 'My hair is thinking', 'I smell purple', 'Big soup energy', 'I lost to a chair', 'Sock. Just one.', 'The wall winked', 'I speak spoon', 'Gravity is rude', 'I am 400 squares', 'Hello, giant thumb', 'I dreamed of toast', 'My poster stares', 'I can hear cheese', 'Nobody saw that', 'I am very tall', 'Where do I end?', 'Left foot is boss', 'I paid rent in glitter', 'Do clouds itch?', 'Art is my snack'];
+let toldN = []; const quip = a => { if (Math.random() < .3) return babble(a.pet); const L = NONSENSE.filter(w => !toldN.includes(w)), w = L[Math.random() * L.length | 0]; toldN.push(w); if (toldN.length > 20) toldN.shift(); return w; }; // nobody repeats what somebody else just said
+// what a DIITO gets up to in its little room: it walks, plays, talks nonsense and now and then lets its magic out
+function denStep(d, a, ms) {
+  const dt = Math.min(.25, (ms - (d.ms || ms)) / 1000); d.ms = ms; if (d.zap && ms - d.zap.at > ZAP) d.zap = null;
+  if (ms > d.talk) { if (d.say) { d.say = ''; d.talk = ms + rnd(2500, 8000); } else { d.say = quip(a); d.talk = ms + 2600; } }
+  if (d.zap) return; if (d.to !== null) { const l = d.to - d.x, st = 1.7 * dt; d.dir = l > 0 ? 2 : 6; d.anim = 'walk'; if (Math.abs(l) <= st) { d.x = d.to; d.to = null; d.dir = 0; d.anim = ''; d.next = ms + rnd(300, 2200); } else d.x += Math.sign(l) * st; return; }
+  if (d.anim && ms > d.until) { d.anim = ''; d.dir = 0; } if (d.anim || ms < d.next) return; const r = Math.random();
+  if (r < .55) d.to = Math.max(-1.75, Math.min(1.75, d.x + (Math.random() < .5 ? -1 : 1) * rnd(.7, 2.4))); else if (r < .75) { d.zap = zapOf(d, a, ms); d.dir = d.zap.side > 0 ? 2 : 6; d.say = `${Stuff.of(a)}!`; d.talk = ms + 1900; } else { const L = likesOf(a), k = ['wave', 'jump', 'danceA', 'love', 'claws', ...L.map(q => LIKES[q][0])]; d.anim = k[Math.floor(Math.random() * k.length)]; d.until = ms + rnd(1500, 3600); d.t0 = ms; } d.next = ms + rnd(500, 1800);
+}
+/* A DIITO's own magic, let loose in a room. It flies the way it does in IIDON, across to the far wall, and breaks up there */
+const ZAP = 1700, zapOf = (d, a, ms) => ({ at: ms, side: d.x > 0 ? -1 : 1, n: Magic.of(a).n, seed: Math.random() * 99 });
+function zapDraw(cv, d, ms) {
+  const q = d.zap, S1 = q && Power.ALL[q.n]; if (!S1) return; const t = ms - q.at - 120; if (t < 0 || t > ZAP) return;
+  const x = cv.getContext('2d'), C = Stuff.shades(q.n), { sin, cos, floor, PI } = Math, h = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7 + q.seed) * 43758.5453; return v - floor(v); }, at = p => Room.screen(cv, { cell: d.cell || 0, x: p, y: d.y || 0, z: d.z }), P = at(d.x), W = at(q.side * 2), A = [P[0] + q.side * 9, P[1] - 19], B = [W[0], W[1] - 24], FLY = 520, u = Math.min(1, t / FLY), end = 1 - Math.max(0, (t - 1000) / 500), l = B[0] - A[0];
+  const Q = [], dot = (c, X, Y, z) => Q.push([c, Math.round(X - z / 2), Math.round(Y - z / 2), z]), on = v => [A[0] + l * v, A[1] + (B[1] - A[1]) * v], wob = (v, k) => sin(v * 9 + k + t / 90) * (S1.wob || 0) * .7 * sin(v * PI), size = Math.max(2, Math.round(S1.z * .6)), f = floor(ms / 70);
+  if (end > 0) {
+    if (S1.fly === 'string') { const n = Math.abs(l) * u; for (let i = 0; i < n; i++) { if (h(i, 5) > end) continue; const v = i / Math.abs(l), [X, Y] = on(v); dot(C[i % 4], X, Y + wob(v, 0) + sin(v * PI) * 3, size); } }
+    else if (S1.fly === 'spray') { for (let i = 0; i < 30; i++) { const v = (t - i * 22) / FLY; if (v < 0 || v > 1) continue; const [X, Y] = on(v); dot(C[i % 4], X, Y + (h(i, 2) - .5) * 15 * v + wob(v, i) - sin(v * PI) * (S1.arc || 0) * .8, size + (i % 5 === 0 ? 1 : 0)); } }
+    else if (S1.fly === 'bolt') { if (t < 1000) for (let k = 0; k < 2; k++) { let y0 = 0; for (let i = 0; i < Math.abs(l) * u; i++) { const c = floor(i / 6), g = i % 6 / 6, a = (h(f + k * 9, c) - .5) * 14, b = (h(f + k * 9, c + 1) - .5) * 14, [X, Y] = on(i / Math.abs(l)); y0 = a + (b - a) * g; dot(k ? '#ffffff' : C[0], X, Y + y0, k ? 1 : 3); } } }
+    else if (S1.fly === 'rings') { for (let k = 0; k < 4; k++) { const v = (t - k * 150) / (FLY + 200); if (v < 0 || v > 1) continue; const [X, Y] = on(v), r = 2 + v * 11; for (let i = 0; i < 16; i++) dot(C[(i + k) % 4], X + cos(i * PI / 8) * r * .6, Y + sin(i * PI / 8) * r, 2); } }
+    else if (S1.fly === 'beam') { if (t < 1000) for (let k = -1; k < 2; k++) for (let i = 0; i < Math.abs(l) * u; i += 2) { const v = i / Math.abs(l), [X, Y] = on(v); dot(k ? C[2] : '#ffffff', X, Y + k * (1 + v * 7), 2); } }
+    else if (t < FLY) { const [X, Y] = on(u); for (let i = 0; i < 26; i++) { const r = Math.sqrt(i / 26) * 6, w = i * 2.4 + t / 80; dot(C[i % 4], X + cos(w) * r, Y - sin(u * PI) * (S1.arc || 0) * .8 + sin(w) * r, 2); } }
+  }
+  if (t > FLY) for (let i = 0; i < 26; i++) { const a = (t - FLY - h(i, 8) * 160) / 1000; if (a < 0 || a > .9 || h(i, 6) < a * .7) continue; const w = h(i, 1) * PI * 2, s = 14 + h(i, 3) * 26; dot(C[i % 4], B[0] - q.side * Math.abs(cos(w)) * s * a, Math.min(W[1] + 2, B[1] + sin(w) * s * a + 70 * a * a), i % 3 ? 2 : 3); }
+  x.fillStyle = '#000000'; for (const [, X, Y, z] of Q) x.fillRect(X - 1, Y - 1, z + 2, z + 2); for (const [c, X, Y, z] of Q) { x.fillStyle = c; x.fillRect(X, Y, z, z); } // a black line around it, so it shows on every wallpaper
+}
+function denDraw(c, id) {
+  const ms = performance.now(); c._dark = black(); c._at = ms; const a = person(id), em = c.parentNode.querySelector('em'); if (!a) return; let d = denLife.get(id); if (!d) denLife.set(id, d = { x: still ? 0 : rnd(-1.2, 1.2), z: Room.LANE, dir: 0, anim: '', until: 0, to: null, next: ms + rnd(200, 2500), talk: ms + rnd(500, 6000), say: '', zap: null, seed: rnd(0, 9), t0: 0 }); if (!still) denStep(d, a, ms);
+  const t = still ? 1 : ms / 1000 + d.seed, lid = t % 4.3 < .13 ? 'shut' : 'on', anim = d.zap ? 'shoot' : d.anim || mood(a.pet);
+  if (!Room.ok) { c.width = c.height = Sprite.N; Sprite.show(c, a.look, anim, t, d.dir, black(), lid); } else {
+    Room.turn(0, Room.TILT); const [x, y, vw, vh, far] = Room.frame([[0, 0]], -1, 0, Room.TILT), w = Math.round(vw * Room.UNIT), h = Math.round(vh * Room.UNIT); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    Room.draw(c, { rooms: [{ hex: Magic.of(a).hex, room: a.room, art: artOf(a), at: [0, 0] }], doors: [], eye: [x, y], far, folk: [{ look: a.look, anim, t, dir: d.dir, cell: 0, x: d.x, y: 0, z: d.z, lid }], t, still: true, dark: black() }); zapDraw(c, d, ms);
+    if (d.say) { const [X, Y] = Room.screen(c, { cell: 0, x: d.x, y: 0, z: d.z }); em.style.left = Math.max(34, Math.min(66, X / w * 100)) + '%'; em.style.bottom = (h - Y + 45) / h * 100 + '%'; }
+  }
+  if (em._w !== d.say) { em._w = d.say; em.hidden = !d.say; em.textContent = d.say; }
+}
+// only the rooms in sight, and only for a small part of every moment, so a phone stays cool. New ones come first
 setInterval(() => {
   if (document.hidden || view !== 'explore' || sort !== 'iidon' || only || sheet.open) return; const H = innerHeight, L = $$('[data-den] canvas:first-child', V.explore).filter(c => { const r = c.closest('button').getBoundingClientRect(); return r.bottom > -80 && r.top < H + 80; }); if (!L.length) return;
-  const c = L.find(q => !q._at || q._dark !== black()) || (still ? L.find(q => performance.now() - q._at > 5000) : L[denTurn++ % L.length]); if (c) denDraw(c, c.closest('button').dataset.den);
-}, 90);
+  const t0 = performance.now(), go1 = c => denDraw(c, c.closest('button').dataset.den), fresh = L.find(q => !q._at || q._dark !== black()); if (fresh) return go1(fresh); if (still) { const c = L.find(q => t0 - q._at > 5000); if (c) go1(c); return; }
+  for (let i = 0; i < L.length && performance.now() - t0 < 12; i++) go1(L[denTurn++ % L.length]);
+}, 70);
 
 /* ---------- profile ---------- */
 function drawYou() {
@@ -551,9 +599,9 @@ function drawFoil(cv, t, deep = !black()) { // one dot of the canvas is one pixe
 // letters filled with the rainbow: the IIDON title, which lies on the white sphere, and the ad buttons. Now and then strips of them jump sideways
 const bow1 = document.createElement('canvas'); bow1.width = 140; bow1.height = 16;
 function drawTitle(cv, t) {
-  const face = "400 120px 'Jersey 10'", says = cv.dataset.iidon; if (cv._says !== says) { if (!document.fonts.check(face)) { document.fonts.load(face); cv._wait = (cv._wait || 0) + 1; if (cv._wait < 40) return false; } cv._says = says; const c = cv._c = document.createElement('canvas'), m = c.getContext('2d'); m.font = face; c.width = cv.width = Math.ceil(m.measureText(says).width) + 44; c.height = cv.height = 92; }
-  const c = cv._c, W = c.width, H = c.height, m = c.getContext('2d'), x = cv.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.font = face; m.lineJoin = 'miter'; m.lineWidth = 4; m.fillText(says, 22, 82); m.strokeText(says, 22, 82);
-  drawFoil(bow1, t, says === 'IIDON' || black()); m.globalCompositeOperation = 'source-in'; m.imageSmoothingEnabled = false; m.drawImage(bow1, 0, 0, 140 * 6, 16 * 6); // deep on the white sphere and on white buttons, bright on black ones
+  const face = "400 120px 'Jersey 10'", says = cv.dataset.iidon; if (cv._says !== says) { if (!document.fonts.check(face)) { document.fonts.load(face); cv._wait = (cv._wait || 0) + 1; if (cv._wait < 40) return false; } cv._says = says; const c = cv._c = document.createElement('canvas'), m = c.getContext('2d'); m.font = face; c.width = cv.width = Math.ceil(m.measureText(says).width) + 44 + ('fat' in cv.dataset ? says.length * 10 : 0); c.height = cv.height = 92; }
+  const c = cv._c, W = c.width, H = c.height, m = c.getContext('2d'), x = cv.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.font = face; m.lineJoin = 'miter'; if ('fat' in cv.dataset) { m.lineWidth = 6; let at = 22; for (const l of says) { m.fillText(l, at, 82); m.strokeText(l, at, 82); at += m.measureText(l).width + 10; } } else { m.lineWidth = 4; m.fillText(says, 22, 82); m.strokeText(says, 22, 82); }
+  drawFoil(bow1, t, says === 'IIDON' || black() !== ('fat' in cv.dataset)); m.globalCompositeOperation = 'source-in'; m.imageSmoothingEnabled = false; m.drawImage(bow1, 0, 0, 140 * 6, 16 * 6); // deep on the white sphere and on white buttons, bright on black ones
   x.clearRect(0, 0, W, H); const g = t % 2900, bad = !still && (g < 330 || g > 1650 && g < 1820), beat = Math.floor(t / 80); if (!bad) return x.drawImage(c, 0, 0);
   for (let i = 0; i < 6; i++) { const y = Math.round(H * i / 6), h = Math.round(H * (i + 1) / 6) - y, k = Math.abs(Math.sin(beat * 12.9 + i * 78.2) * 43758.5) % 1; x.drawImage(c, 0, y, W, h, k < .5 ? 0 : Math.round((k - .75) * 84), y, W, h); }
 }
@@ -649,6 +697,7 @@ function whim(d) {
   if (!guest && asleep(a) && !d.woke) { d.steps = inBed(d.home, 40); return; }
   if (mood(a.pet) === 'low' && !a.sample) { d.steps = [move('low', 5)]; return; }
   if (n > 1 && others.length && Math.random() < .62) return together(d, others[Math.floor(Math.random() * others.length)]);
+  if (Math.random() < .2) { d.steps = [{ lane: 1 }, { call: () => { const z = zapOf(d, a, 0); d.steps.push(move('shoot', 1.7, { say: `${Stuff.of(a)}!`, dir: z.side > 0 ? 2 : 6, call: () => { d.zap = { ...z, at: performance.now() }; } })); } }]; return; }
   if (d.cell !== d.home && Math.random() < .55) { d.steps = walkTo(d.home, rnd(-1, 1.2)); return; }
   const mine = likesOf(a), pool = mine.length ? mine : Object.keys(LIKES);
   if (Math.random() < .55) { love(d, pool[Math.floor(Math.random() * pool.length)]); return; }
@@ -706,7 +755,7 @@ function drawHome() {
   const a = host(); if (guest && !person(guest)) return go('explore'); if (!guest && !/^(care|dress|room|make)$/.test(homeTab)) homeTab = 'care'; gather();
   const top = `<div class="roomwrap"><canvas data-room role="img" aria-label="${guest ? `${esc(full(a))} in their room` : 'Your rooms, with a DIITO for every identity'}"></canvas><canvas data-star hidden aria-hidden="true"></canvas><p class="say">${esc(title1())}</p>${!guest && S.accounts.length > 1 ? `<div class="idpick" role="group" aria-label="Which identity">${homes().map(q => `<button data-iam="${esc(q.id)}" aria-pressed="${q.id === S.active}">${esc(q.tag || q.name)}</button>`).join('')}</div>` : ''}<button class="ic back" ${guest ? `data-who="${esc(a.id)}"` : 'data-go="you"'} aria-label="Back to profile">${I.x}</button></div>`;
   V.home.dataset.tab = guest ? 'care' : homeTab;
-  if (guest) { V.home.innerHTML = `${top}<div class="panel"><div class="row"><button class="btn" data-act="trick">Do a trick</button></div><p class="note">Tap for a trick, hold for a hug, drag to carry.</p></div>`; return; }
+  if (guest) { V.home.innerHTML = `${top}<div class="panel"><div class="row"><button class="btn" data-act="trick">Do a trick</button>${a.sample || a.id === 'diito' ? '' : roomSmile(a)}</div><p class="note">Tap for a trick, hold for a hug, drag to carry.</p></div>`; return; }
   V.home.innerHTML = `${top}<div class="panel"><div class="seg">${[['care', 'Care'], ['dress', 'DIITO'], ['room', 'Room'], ['make', 'DESIIGNER']].map(([k, n]) => `<button data-home="${k}" aria-pressed="${homeTab === k}">${n}</button>`).join('')}<button id="pts" data-act="omiins" aria-label="Your OMIINS"></button></div><div id="pane"></div></div>`;
   pane();
 }
@@ -904,7 +953,7 @@ function home1(cv, r, ms, dt, t) {
   gather(); const H = house(), up = !guest && (homeTab === 'dress' || homeTab === 'make'), one = !guest && homeTab === 'room' && part !== 'layout' ? homes().findIndex(a => a.id === S.active) : -1, fold = one < 0 && homeTab === 'room' && !guest; if (fold) { VIEW.yaw *= .8; VIEW.pitch += (Room.TILT - VIEW.pitch) * .2; } Room.turn(VIEW.yaw, VIEW.pitch); const to = Room.frame(H.at, one, VIEW.yaw, VIEW.pitch), k = still || !SHOW.v ? 1 : 1 - Math.exp(-dt * 11); if (!(drag && drag.room >= 0)) SHOW.v = to.map((q, i) => { const v = SHOW.v ? SHOW.v[i] : q; return Math.abs(q - v) < .005 ? q : v + (q - v) * k; });
   const [ex, ey, vw, vh, far] = SHOW.v, s = Math.min(r.width / vw, r.height / vh, 92) / Room.UNIT, w = Math.round(r.width / s), h = Math.round(r.height / s); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } // every room always fits
   for (const d of folk) live1(d, ms, dt); const u = SHOW.u = Math.max(0, Math.min(1, still ? +up : SHOW.u + (up ? dt : -dt) / .5)), L = shows(t), i = folk.indexOf(me1()); cv.style.opacity = 1 - Math.min(1, u * 1.7); const over = cv.nextElementSibling; if (over && over.matches('[data-fine]')) over.style.opacity = cv.style.opacity;
-  if (u < 1) Room.draw(cv, { rooms: dens(), doors: H.doors, eye: [ex, ey], far, folk: u ? L.filter((q, n) => n !== i) : L, t, still, dark: black() });
+  if (u < 1) Room.draw(cv, { rooms: dens(), doors: H.doors, eye: [ex, ey], far, folk: u ? L.filter((q, n) => n !== i) : L, t, still, dark: black() }); if (!u) for (const d of folk) if (d.zap) { if (ms - d.zap.at > ZAP + 100) d.zap = null; else zapDraw(cv, d, performance.now()); }
   const c = $('[data-star]', V.home); if (!c) return; c.hidden = !u; if (!u || i < 0) return; const N = Sprite.N, me = L[i], [X, Y] = Room.screen(cv, me), top = cv.offsetTop, e = u < 1 ? 1 + 2.1 * (u - 1) ** 3 + 1.1 * (u - 1) ** 2 : 1, big = Math.max(2, Math.min(r.height / 43, r.width / 42)), g = s + (big - s) * e, p = (ms - SHOW.pop) / 1000, z = p < .7 && !still ? 1 - Math.exp(-7 * p) * Math.cos(16 * p) * .4 : 1, S1 = N * g * z, x = X * s + (r.width / 2 - X * s) * e, y = (Y - 21) * s + (r.height * .5 - (Y - 21) * s) * e;
   Object.assign(c.style, { width: S1 + 'px', height: S1 + 'px', left: x - S1 / 2 + 'px', top: top + y - S1 / 2 + 'px' }); SHOW.rag.at = [x / 90, -y / 90]; Sprite.show(c, { ...me.look, ...(homeTab === 'make' && TRY.made ? { made: { ...me.look.made, ...TRY.made } } : {}), fine: 1 }, ms < SHOW.until ? SHOW.act : 'idle', t, SHOW.dir, black(), me.lid, still ? null : SHOW.rag); if (homeTab !== 'room') Aura.on(c, AURA.try && ms < AURA.till ? AURA.try : auraOf(acc()), t);
 }
@@ -1543,7 +1592,7 @@ document.addEventListener('click', e => {
   if (!b) { if (art && e.target.closest('.wall')) tapWall(e, art); return; }
   const d = b.dataset;
   if (only && (b.id === 'logo' || d.go === 'explore')) { only = ''; if (view === 'explore') { drawExplore(); V.explore.scrollTop = 0; return; } }
-  if (b.id === 'logo') return view === 'explore' ? V.explore.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }) : go('explore'); if (b.id === 'find') return find(); if (d.sort) { sort = d.sort; only = ''; drawExplore(); V.explore.scrollTop = 0; return; } if (d.act === 'ideas') { if (sheet.open) sheet.close(); return go('ideas'); } if (d.act === 'settings') return settings(); if (d.act === 'babble') { chatter(); twin = { ...twin, anim: 'jump', until: still ? 0 : performance.now() + 900 }; return; } if (d.act === 'shade') { shade = black() ? 'white' : 'black'; try { localStorage.setItem('diito-shade', shade); } catch (e) {} return turn(e, () => { sheet.close(); frame(); refresh(); }); }
+  if (b.id === 'logo') return view === 'explore' ? V.explore.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }) : go('explore'); if (b.id === 'find') return find(); if (d.sort) { sort = d.sort; only = ''; denOrder = null; drawExplore(); V.explore.scrollTop = 0; return; } if (d.act === 'ideas') { if (sheet.open) sheet.close(); return go('ideas'); } if (d.act === 'settings') return settings(); if (d.act === 'babble') { chatter(); twin = { ...twin, anim: 'jump', until: still ? 0 : performance.now() + 900 }; return; } if (d.act === 'shade') { shade = black() ? 'white' : 'black'; try { localStorage.setItem('diito-shade', shade); } catch (e) {} return turn(e, () => { sheet.close(); frame(); refresh(); }); }
   if (cloud && !cloud.user && (d.like || d.save || d.follow || d.vote || d.joinfrat || d.more || d.act === 'newfrat')) return join();
   if ('close' in d) return b.closest('dialog').close();
   if (d.go === 'wiib' && view === 'wiib') return Wiib.open('');
@@ -1553,7 +1602,7 @@ document.addEventListener('click', e => {
   if ('full' in d) { b.previousElementSibling.classList.add('all'); b.remove(); return; } if ('back' in d) return turn(e, closeShelf);
   if (d.cine) return openCine(d.cine);
   if (d.hash) d.kindof = '#' + d.hash; if ('kindof' in d) { only = d.kindof; if (only) sort = 'you'; if (sheet.open) sheet.close(); return turn(e, () => { go('explore'); V.explore.scrollTop = 0; Head.fit(false); document.body.classList.remove('dive'); mark = 0; }); }
-  if (d.like) return like(d.like); if (d.talk) return talk(d.talk); if (d.answer) return talk(d.on, d.answer);
+  if (d.rlike) return roomLike(d.rlike); if (d.den1) { denTab = d.den1; denOrder = null; drawExplore(); return; } if (d.like) return like(d.like); if (d.talk) return talk(d.talk); if (d.answer) return talk(d.on, d.answer);
   if (d.save) { const on = !!acc().saves[d.save], a = S.active; mutate(s => { const c = s.accounts.find(q => q.id === a); if (c) on ? delete c.saves[d.save] : c.saves[d.save] = 1; }); sheet.close(); toast(on ? 'Unsaved' : 'Saved'); return; }
   if (d.who) { if (sheet.open) sheet.close(); return turn(e, () => go('you', d.who)); }
   if (d.acc) { if (d.acc === S.active) return; return turn(e, () => { mutate(s => { s.active = d.acc; }); clearFeeds(); go('you'); }); }
