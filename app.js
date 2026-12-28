@@ -608,15 +608,10 @@ function drawTitle(cv, t) {
   for (let i = 0; i < 6; i++) { const y = Math.round(H * i / 6), h = Math.round(H * (i + 1) / 6) - y, k = Math.abs(Math.sin(beat * 12.9 + i * 78.2) * 43758.5) % 1; x.drawImage(c, 0, y, W, h, k < .5 ? 0 : Math.round((k - .75) * 84), y, W, h); }
 }
 // the OMIIN: a coin of big squares that turns, eleven of them across. All of it is one color, which slowly becomes the next
-const FACE = ['...00000...', '.003333200.', '.032222210.', '03224222210', '03242112210', '03221132210', '03221332210', '03222222210', '.022222110.', '.002111100.', '...00000...'];
-const TURN = [5, 5, 4, 3, 1, 3, 4, 5]; // how wide half of it is in each drawing
 function drawCoin(cv, t) {
   const f = still ? 0 : Math.floor(t / 130) % 8, up = still ? 1 : [1, 1, 0, 0, 0, 0, 1, 1][Math.floor(t / 160) % 8], n = still ? 24 : Math.floor(t / 500 * 4) % 168, key = f + '.' + up + '.' + n; if (cv._key === key && cv.width === 11) return; cv._key = key;
-  const x = cv.getContext('2d'), k = n >> 2, P = BOW[k].map((q, i) => q + (BOW[(k + 1) % 42][i] - q) * (n % 4) / 4), ink = (m, w) => `rgb(${P.map(q => { const v = Math.min(255, q * m); return Math.round(v + (255 - v) * w); })})`, C = [ink(.45, 0), ink(.75, 0), ink(1, 0), ink(1, .4), '#ffffff'], half = TURN[f], thick = half < 5 && half > 1 ? (f < 4 ? 1 : -1) : 0;
-  x.clearRect(0, 0, 11, 13); const put = (i, j, c) => { x.fillStyle = C[c]; x.fillRect(i, j + up, 1, 1); };
-  for (let j = 0; j < 11; j++) for (let q = -half; q <= half; q++) { // a narrow coin is the round one with columns left out, and its edge shows on one side
-    const c = FACE[j][half === 5 ? q + 5 : 5 + Math.round(q * 5 / half)]; if (c !== '.') { put(5 + q, j, half === 1 ? (q < 0 ? 3 : q ? 0 : 2) : +c); if (thick && (q === thick * half || FACE[j][5 + Math.round((q + thick) * 5 / half)] === '.')) put(5 + q + thick, j, 0); }
-  }
+  const x = cv.getContext('2d'), k = n >> 2, P = BOW[k].map((q, i) => q + (BOW[(k + 1) % 42][i] - q) * (n % 4) / 4), C = DIITOS.metal(P);
+  x.clearRect(0, 0, 11, 13); DIITOS.coin(x, 0, up, 1, f, C);
 }
 const foil = (w, h) => `<canvas data-foil width="${w}" height="${h}" aria-hidden="true"></canvas>`, entTitle = '<canvas class="iidon" data-iidon="IIDON" width="300" height="92" role="img" aria-label="IIDON"></canvas>';
 const adButton = (on, says) => `<div class="adb"><button type="button" class="btn rain" ${on}><canvas data-iidon="${says.toUpperCase()}" width="300" height="92" role="img" aria-label="${says}"></canvas></button><small>You pay with OMIINS, the in-game currency</small></div>`;
