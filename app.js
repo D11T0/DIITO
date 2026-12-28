@@ -520,27 +520,47 @@ setInterval(() => {
   if (!cloud || !cloud.user || document.hidden || sheet.open || !V[view]) return;
   for (const e of $$('[data-shout]', V[view])) { const b = e.getBoundingClientRect(), y = b.top + b.height / 2; if (y < 60 || y > innerHeight - 60) continue; e._s = (e._s || 0) + 1; const id = e.dataset.shout, s = $('[data-shskip]', e); if (s && e._s >= SKIP) s.hidden = false; if (e._s === 2 && !heard().has(id)) { heard().add(id); try { localStorage.setItem('diito-heard', JSON.stringify({ day: heard.day, ids: [...heard()] })); } catch (x) {} cloud.bank('saw_shout', { shout: id, tap: false }).catch(() => heard().delete(id)); } }
 }, 1000);
-// the OMIIN: a rainbow coin that turns and floats. From one side an O is cut out of it, from the other a II. That cannot be, and it is meant to be that way
-const BOW = Array.from({ length: 360 }, (_, h) => [0, 8, 4].map(n => { const z = (n + h / 30) % 12; return 255 * (.61 - .39 * Math.max(-1, Math.min(z - 3, 9 - z, 1))); }));
-const cutO = (p, q) => p < .47 && q < .62 && !(p < .17 && q < .32), cutII = (p, q) => p > .1 && p < .42 && q < .6;
+// the OMIIN: a coin of liquid rainbow metal that turns and floats. From one side an O is cut out of it, from the other a II. That cannot be, and it is meant to be that way
+const BOW = Array.from({ length: 360 }, (_, h) => [0, 8, 4].map(n => { const z = (n + h / 30) % 12; return 255 * (.56 - .44 * Math.max(-1, Math.min(z - 3, 9 - z, 1))); }));
+const cutO = (p, q) => p < .33 && q < .43 && !(p < .12 && q < .22), cutII = (p, q) => p > .08 && p < .29 && q < .41;
+// the metal, shared by the coin and the ad buttons: colors that run into each other, soft folds, bright glints and a fine grain
+const GRAIN = Float32Array.from({ length: 4096 }, () => Math.random() - .5), metal = { h: 0, L: 1, z: 0 };
+function pour(x, y, T, tilt) {
+  const a = Math.sin(x * 1.5 + T * .8 + 1.4 * Math.sin(y * 1.9 - T * .55)), b = Math.sin(y * 1.7 - T * .65 + 1.6 * Math.sin(x * 1.3 + T * .45) + a * 1.2), c = Math.sin((x - y) * 2.6 + a * 1.9 - b * 1.3 + T * .4);
+  metal.h = a * 95 + b * 120 + c * 38 + T * 24; const fold = Math.cos(a * 2.3 + b * 2.9 + c * 1.1 + tilt); metal.L = .76 + .24 * Math.sin(b * 2.4 - c * 1.6 + tilt * .5); metal.z = fold > .8 ? Math.pow((fold - .8) / .2, 2) * .85 : 0;
+}
+const tone = (D, o, L, z, al) => { const C = BOW[(Math.floor(metal.h) % 360 + 360) % 360]; for (let n = 0; n < 3; n++) D[o + n] = C[n] * L * (1 - z) + 255 * z; D[o + 3] = al; };
+const slide = (D, W, H, n) => { for (let j = 0; j < H; j++) for (let i = 0; i < W - n; i++) { const o = (j * W + i) * 4, e = o + n * 4; D[o] = D[e]; if (D[e + 3] > D[o + 3]) { D[o + 3] = D[e + 3]; D[o + 1] = D[o + 2] = 0; } } }; // the red slips off for a moment
+const glitchy = t => !still && t % 3600 < 200 ? 1 + Math.floor(t % 3600 / 65) : 0;
 function drawCoin(cv, t) {
-  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, R = W * .47, a = still ? .5 : t / 900, c = Math.cos(a), s = Math.sin(a), front = c >= 0, w = Math.max(Math.abs(c), .015), off = s * (front ? 1 : -1) * .1, cy = H / 2 + (still ? 0 : Math.sin(t / 520) * (H - W) * .4), cut = front ? cutO : cutII;
-  const g = t % 3600, bad = !still && g < 200, beat = Math.floor(g / 65), spin = t / 14, gleam = still ? -.35 : (t / 620) % 4.2 - 1.6, light = .9 + .16 * s * (front ? 1 : -1); D.fill(0);
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, R = W * .47, a = still ? .5 : t / 900, c = Math.cos(a), s = Math.sin(a), side = c >= 0 ? 1 : -1, w = Math.max(Math.abs(c), .015), off = s * side * .11, cy = H / 2 + (still ? 0 : Math.sin(t / 520) * (H - W) * .4), cut = side > 0 ? cutO : cutII, bad = glitchy(t), T = t / 1000 + (side > 0 ? 0 : 40), tilt = s * side * 2.4; D.fill(0);
   for (let j = 0; j < H; j++) {
-    const v = (j + .5 - cy) / R, k = 1 - v * v; if (k <= 0) continue; const half = Math.sqrt(k), wide = half * w + Math.abs(off), q = Math.abs(v), slip = bad && (Math.floor((v + 1) * 4) + beat) % 4 === 0 ? (beat % 2 ? .07 : -.07) : 0;
+    const v = (j + .5 - cy) / R, k = 1 - v * v; if (k <= 0) continue; const half = Math.sqrt(k), wide = half * w + Math.abs(off), q = Math.abs(v), slip = bad && (Math.floor((v + 1) * 4) + bad) % 4 === 0 ? (bad % 2 ? .07 : -.07) : 0;
     for (let i = 0; i < W; i++) {
       const px = (i + .5 - W / 2) / R - slip, edge = Math.min(1, (wide - Math.abs(px)) * R + .5); if (edge <= 0) continue;
-      const u = (px - off) / w, face = Math.abs(u) <= half, o = (j * W + i) * 4; let L, add = 0, h = (u * 55 + v * 90 + spin) % 360;
-      if (!face) { L = .5 + .16 * v; h = (v * 200 + spin) % 360; }
-      else if (cut(Math.abs(u), q)) { const far = (px + off) / w; if (cut(Math.abs(far), q) && Math.abs(far) <= Math.sqrt(k)) continue; L = .36; } // through the hole, or the wall inside it
-      else { const r = Math.hypot(u, v), rim = r > .86, d = u + v * .55 - gleam; L = rim ? light * (.86 - .22 * (u * .5 + v * .8)) : light; add = Math.max(0, 1 - Math.abs(d) / .22) * .85 + Math.max(0, 1 - Math.abs(d - .42) / .07) * .5 + (rim ? Math.max(0, -(u + v) - .7) * .7 : Math.max(0, .5 - Math.hypot(u + .4, v + .45)) * .5); }
-      const C = BOW[Math.floor(h + 360) % 360], z = Math.min(1, add); for (let n = 0; n < 3; n++) D[o + n] = C[n] * L * (1 - z) + 255 * z; D[o + 3] = 255 * edge * Math.min(1, (1 - q) * R + .5);
+      const u = (px - off) / w, face = Math.abs(u) <= half, o = (j * W + i) * 4, al = 255 * edge * Math.min(1, (1 - q) * R + .5);
+      if (!face) { pour(px * 2, v * 1.4, T, tilt); tone(D, o, Math.sin(Math.asin(v) * 34) > 0 ? .78 : .34, 0, al); continue; } // the ridges around the edge
+      const p = Math.abs(u), hole = cut(p, q);
+      if (hole) { const far = (px + off) / w; if (cut(Math.abs(far), q)) continue; pour(u, v, T, tilt); tone(D, o, .3, 0, al); continue; } // through the hole, or the wall inside it
+      const r = Math.hypot(u, v), lit = r ? -(u * .6 + v * .8) / r : 0, grain = GRAIN[((Math.floor((v + 1) * 40) * 67 + Math.floor((u + 1) * 9)) & 4095)] * .16; pour(u * 1.15, v * 1.15, T, tilt); let L = metal.L + grain, z = metal.z;
+      if (r > .84) { L = .84 + .3 * lit; z = z * .4 + Math.max(0, lit - .45) * .9; } // the raised rim, bright where the light falls
+      else if (r > .77) { L *= .56 - .2 * lit; z *= .2; } // and the groove inside it
+      else if (cut(Math.abs(u + .045), Math.abs(v + .05))) { L *= 1.1; z = Math.max(z, .6); } else if (cut(Math.abs(u - .045), Math.abs(v - .05))) { L *= .55; z = 0; } // the lip of the cut
+      else L *= 1 + .12 * lit;
+      tone(D, o, L, Math.min(1, z), al);
     }
   }
-  if (bad) { const n = Math.max(1, Math.round(W * .025)); for (let j = 0; j < H; j++) { for (let i = 0; i < W - n; i++) { const o = (j * W + i) * 4, e = o + n * 4; D[o] = D[e]; if (D[e + 3] > D[o + 3]) { D[o + 3] = D[e + 3]; D[o + 1] = D[o + 2] = 0; } } } } // the red slides off for a moment
-  x.putImageData(m, 0, 0);
+  if (bad) slide(D, W, H, Math.max(1, Math.round(W * .025))); x.putImageData(m, 0, 0);
 }
-setInterval(() => { if (document.hidden) return; for (const cv of $$('[data-coin]')) if (sheet.contains(cv) ? sheet.open : view === 'you' && !sheet.open) if (!still || !cv._on) { cv._on = 1; drawCoin(cv, performance.now()); } }, 40);
+function drawFoil(cv, t) { // the same metal poured into a button. Deeper on white and lighter on black, so the letters stay easy to read
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, dark = black(), bad = glitchy(t + 1500), T = t / 1000, tilt = still ? 0 : t / 1400;
+  for (let j = 0; j < H; j++) { const slip = bad && (Math.floor(j / H * 7) + bad) % 4 === 0 ? (bad % 2 ? 7 : -7) : 0; for (let i = 0; i < W; i++) {
+    pour((i + slip) / 24, j / 24, T, tilt); const L = metal.L + GRAIN[(j * 67 + (i >> 2)) & 4095] * .09, edge = j < 2 ? .35 : 0; if (dark) tone(D, (j * W + i) * 4, .8 + L * .2, .26 + metal.z * .5 + edge, 255); else tone(D, (j * W + i) * 4, L * (j > H - 3 ? .6 : .92), metal.z * .42 + edge * .8, 255);
+  } }
+  if (bad) slide(D, W, H, 3); x.putImageData(m, 0, 0);
+}
+const adButton = (on, says) => `<div class="adb"><button type="button" class="btn rain" ${on}><canvas data-foil width="240" height="35" aria-hidden="true"></canvas><span>${says}</span></button><small>You pay with OMIINS, the in-game currency</small></div>`;
+setInterval(() => { if (document.hidden) return; for (const cv of $$('[data-coin],[data-foil]')) if (sheet.contains(cv) ? sheet.open : view === 'you' && !sheet.open) if (!still || !cv._on) { cv._on = 1; ('foil' in cv.dataset ? drawFoil : drawCoin)(cv, performance.now()); } }, 40);
 function shoutWhy(id) { const q = shouts.find(s => s.id === id), a = q && person(q.by); if (!a) return; open('Ad', `<p>${esc(a.name)} spent OMIINS so people see this.</p><p class="note">DIITO shows ads in no order, and uses nothing about you to choose them.</p><div class="stack" style="margin-top:14px"><button class="btn" data-shreport="${esc(id)}">Report</button><button class="btn line" data-block="${esc(kin(q.by).join())}">Block ${esc(a.name)}</button>${boss ? `<button class="btn line" data-shend="${esc(id)}">Take down</button>` : ''}</div>`); }
 function shoutSheet(what) {
   if (cloud && !cloud.user) return join(); if (!S.accounts.length) return profile(); const mine = posts.filter(p => S.accounts.some(a => a.id === p.by) && !p.hid).sort((a, b) => b.at - a.at); if (what) shoutPick.what = what; if (shoutPick.what !== 'room' && !mine.some(p => p.id === shoutPick.what)) shoutPick.what = 'room';
@@ -552,7 +572,7 @@ function shoutSheet(what) {
 const shoutErr = e => { const m = e && e.message || ''; return /too_few/.test(m) ? few(e) : /enough/.test(m) ? 'You can run three ads at once. End one first.' : /bad_words/.test(m) ? RUDE : 'That did not work. Try again.'; };
 function shoutTap(b, d, e) {
   if (d.act === 'shouts') { shoutSheet(); if (cloud) Bank.load(); return 1; } if (d.shfor) { shoutSheet(d.shfor); return 1; } if (d.shwhy) { shoutWhy(d.shwhy); return 1; }
-  if ('shnext' in d) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.textContent = on ? 'It will be an ad' : 'Make it an ad'; $('#shnote').hidden = !on; return 1; }
+  if ('shnext' in d) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); $('span', b).textContent = on ? 'It will be an ad' : 'Make it an ad'; $('#shnote').hidden = !on; return 1; }
   if (d.shpick) { shoutPick.what = d.shpick; $$('[data-shpick]', sheet).forEach(q => q.setAttribute('aria-pressed', q === b)); return 1; }
   if (d.shsize) { shoutPick.size = +d.shsize; $$('[data-shsize]', sheet).forEach(q => q.setAttribute('aria-pressed', q === b)); $('#shbuy').textContent = `Start it, ${omiins(shoutPick.size * 2)}`; return 1; }
   if ('shskip' in d) { const v = V[view]; v.scrollBy({ top: v.clientHeight, behavior: still ? 'auto' : 'smooth' }); return 1; }
@@ -721,7 +741,7 @@ function auraTap(k) { const a = acc(), own = obj(obj(gears[a.id]).looks), id = a
   AURA.try = k; AURA.till = performance.now() + 6e5; open(Aura.ALL[k][0], `<canvas class="tryon" data-aurapic="${k}"></canvas><p>${omiins(Aura.ALL[k][1])}. You have ${omiins(purse ? purse.coins : 0)}.</p><div class="stack" style="margin-top:14px"><button class="btn" data-buyaura="${k}">Buy and wear it</button><button class="btn line" data-close>Not now</button></div>`); }
 // OMIINS: what you have, how to earn them, and packs from the DIITO store
 async function omiinSheet() {
-  const draw = L => { open('OMIINS', `<p class="big wide">${purse ? purse.coins.toLocaleString('en-US') : 0}${coin(1)}</p>${shoutsOn && cloud.user ? '<button class="btn rain" data-act="shouts">Make an ad</button>' : ''}${L && L.length ? `<div class="stack packs">${L.map(p => `<a class="btn" href="https://diito.com.co/cart/${esc(p.id)}:1?attributes[diito]=${esc(purse.code)}" target="_blank" rel="noopener" data-pack><b>${p.coins.toLocaleString('en-US')} OMIINS</b><span>${dollars(+p.price)}</span></a>`).join('')}</div><p class="note">You pay in the DIITO store, and they arrive here in about a minute. Under 18? Ask a parent first. OMIINS only work inside DIITO.</p>` : ''}
+  const draw = L => { open('OMIINS', `<p class="big wide">${purse ? purse.coins.toLocaleString('en-US') : 0}${coin(1)}</p>${shoutsOn && cloud.user ? adButton('data-act="shouts"', 'Make an ad') : ''}${L && L.length ? `<div class="stack packs">${L.map(p => `<a class="btn" href="https://diito.com.co/cart/${esc(p.id)}:1?attributes[diito]=${esc(purse.code)}" target="_blank" rel="noopener" data-pack><b>${p.coins.toLocaleString('en-US')} OMIINS</b><span>${dollars(+p.price)}</span></a>`).join('')}</div><p class="note">You pay in the DIITO store, and they arrive here in about a minute. Under 18? Ask a parent first. OMIINS only work inside DIITO.</p>` : ''}
     <dl class="lore"><div><dt>Eat, drink, sleep</dt><dd>up to 120 a day</dd></div><div><dt>Find the WORDII</dt><dd>up to 20</dd></div><div><dt>Post your art</dt><dd>10</dd></div><div><dt>Sell what you design</dt><dd>your price</dd></div></dl>`); };
   draw(); if (cloud && cloud.user) { await Bank.load(); const L = await cloud.packs().catch(() => []); if (sheet.open && $('.big', sheet) && purse && /^[0-9a-f]{32}$/.test(purse.code || '')) draw(L); }
 }
@@ -1034,7 +1054,7 @@ const aiAsk = `<fieldset class="aiask"><legend>Was this made with AI?</legend><d
 function compose(forWord) {
   if (cloud && !cloud.user) return join(); if (!S.accounts.length) return profile(); const a = acc(); if (a.banned) return toast('This account is closed, so it cannot post.');
   if (!a.face || (!cloud && !S.phone)) { profile(a); return err('Finish your hero first. Then you can post.'); }
-  clearArt(); picked = new Set(); kind = KINDS.includes(view.toUpperCase()) ? view.toUpperCase() : kind; open('Post', `<form data-form-post novalidate>${shoutsOn ? '<button type="button" class="btn rain" data-shnext aria-pressed="false">Make it an ad</button><p class="note" id="shnote" hidden>Post it first. Then you pick how many views, and pay in OMIINS.</p>' : ''}<div class="seg four" role="group" aria-label="What are you posting?">${KINDS.map(k => `<button type="button" class="wide" data-dim="${k}">${k}</button>`).join('')}</div><div id="work"></div>
+  clearArt(); picked = new Set(); kind = KINDS.includes(view.toUpperCase()) ? view.toUpperCase() : kind; open('Post', `<form data-form-post novalidate>${shoutsOn ? adButton('data-shnext aria-pressed="false"', 'Make it an ad') + '<p class="note" id="shnote" hidden>Post it first. Then you pick how many views.</p>' : ''}<div class="seg four" role="group" aria-label="What are you posting?">${KINDS.map(k => `<button type="button" class="wide" data-dim="${k}">${k}</button>`).join('')}</div><div id="work"></div>
   <p class="note" id="where"></p>
   <label class="f"><span id="ptn">Title</span><input id="ptitle" data-d maxlength="60" autocomplete="off"></label><div id="pform"></div><label class="f"><span>Hashtags</span><input id="phash" data-d maxlength="140" autocomplete="off" autocapitalize="none" placeholder="#bugs #tiny"><small>Up to 5, so people can find it.</small></label>
   ${sellForm()}${aiAsk}
@@ -1237,7 +1257,7 @@ async function drop(path) { const [c, id] = path.split('/'); if (db) await db.do
 /* ---------- keeping it safe ---------- */
 function more(id) {
   const p = all().find(q => q.id === id), a = person(p.by), mine = S.accounts.some(q => q.id === p.by);
-  open(wash(p.title), `${cloud && mine && !p.sample ? `<p>${viewsOf(p)}. You have ${omiins(purse ? purse.coins : 0)}.</p><p class="note">Views are real people. A boost keeps your art near the top, with a Boosted label, until 25 more have seen it.</p>` : ''}<div class="stack">${cloud && !p.hid ? `<button class="btn" data-pass="art" data-id="${esc(id)}">Share</button>` : ''}${yours(p) ? `<button class="btn" data-edit="${esc(id)}">Edit</button>${cloud && mine && !p.sample && !p.hid ? `<button class="btn" data-boost="${esc(id)}">25 more views, 50 OMIINS</button>${shoutsOn ? `<button class="btn rain" data-shfor="${esc(id)}">Make it an ad</button>` : ''}` : ''}<button class="btn" data-sure="${esc(id)}">Delete</button>` : `<button class="btn" data-save="${esc(id)}">${acc().saves[id] ? 'Unsave' : 'Save'}</button>`}${!p.sample && boss && !mine ? `<button class="btn" data-kill="${esc(id)}">Take down</button>` : ''}${boss && cloud && !mine && !p.sample && p.ai !== true ? `<button class="btn" data-labelai="${esc(id)}">Label it as AI</button>` : ''}${mine ? '' : `<button class="btn line" data-report="${esc(id)}">Report</button><button class="btn line" data-block="${esc(kin(p.by).join())}">Block ${esc(a ? a.name : 'this hero')}</button>`}</div>`);
+  open(wash(p.title), `${cloud && mine && !p.sample ? `<p>${viewsOf(p)}. You have ${omiins(purse ? purse.coins : 0)}.</p><p class="note">Views are real people. A boost keeps your art near the top, with a Boosted label, until 25 more have seen it.</p>` : ''}<div class="stack">${cloud && !p.hid ? `<button class="btn" data-pass="art" data-id="${esc(id)}">Share</button>` : ''}${yours(p) ? `<button class="btn" data-edit="${esc(id)}">Edit</button>${cloud && mine && !p.sample && !p.hid ? `<button class="btn" data-boost="${esc(id)}">25 more views, 50 OMIINS</button>${shoutsOn ? adButton(`data-shfor="${esc(id)}"`, 'Make it an ad') : ''}` : ''}<button class="btn" data-sure="${esc(id)}">Delete</button>` : `<button class="btn" data-save="${esc(id)}">${acc().saves[id] ? 'Unsave' : 'Save'}</button>`}${!p.sample && boss && !mine ? `<button class="btn" data-kill="${esc(id)}">Take down</button>` : ''}${boss && cloud && !mine && !p.sample && p.ai !== true ? `<button class="btn" data-labelai="${esc(id)}">Label it as AI</button>` : ''}${mine ? '' : `<button class="btn line" data-report="${esc(id)}">Report</button><button class="btn line" data-block="${esc(kin(p.by).join())}">Block ${esc(a ? a.name : 'this hero')}</button>`}</div>`);
 }
 function editPost(id) { // the words can change; the picture or video stays as it was posted
   const p = all().find(q => q.id === id); picked = new Set(tagsOf(p).map(t => t.join(' '))); cover = null; open('Edit post', `<form data-form-edit="${esc(id)}" novalidate><label class="f"><span>Title</span><input id="etitle" maxlength="60" autocomplete="off" value="${esc(p.title)}"></label>${p.kind === '1D' ? `<label class="f"><span>Your words</span><textarea id="etext" rows="8" maxlength="4000">${esc(p.text)}</textarea></label>` : ''}${picker(p.kind)}<label class="f"><span>Hashtags</span><input id="ehash" maxlength="140" autocomplete="off" autocapitalize="none" value="${esc((p.hash || []).map(h => '#' + h).join(' '))}" placeholder="#bugs #tiny"><small>Up to 5</small></label>
