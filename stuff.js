@@ -47,7 +47,7 @@ const Stuff = (() => {
 /* Looks that OMIINS buy: something that floats around a DIITO. Drawn over it in its own pixels, with its feet at 0, 0. Only for show. */
 const Aura = (() => {
   const ALL = { sparkles: ['Sparkles', 150], glitch: ['Glitch', 800] }, { sin, cos, floor, PI } = Math, hash = (a, b) => { const v = sin(a * 91.7 + b * 47.3) * 9631.7; return v - floor(v); };
-  const RAIN = ['#ff2d3d', '#ff9d00', '#ffe600', '#19e06b', '#00c2ff', '#8a4dff', '#ff3dbb'], GREY = ['#ffffff', '#c9c9cf', '#8b8b94', '#55555d'], F = .3; // everything here is measured in squares of 1/48 of a DIITO's picture. F: the finest square there is
+  const RAIN = ['#ff2d3d', '#ff9d00', '#ffe600', '#19e06b', '#00c2ff', '#8a4dff', '#ff3dbb'], GREY = ['#ffffff', '#c9c9cf', '#8b8b94', '#55555d'], F = 1 / 3; // F: the finest square there is, a third of a DIITO's own
   const DO = {
     sparkles(b, t) { // tiny plus signs in greys, that open and close where they are
       for (let i = 0; i < 12; i++) { const p = (t * .55 + i / 12) % 1, k = floor(t * .55 + i / 12), a = hash(i, k) * PI * 2, x = cos(a) * (13 + hash(k, i) * 5), y = -21 + sin(a) * 22, z = p < .18 || p > .62 ? 1 : 2, c = GREY[(i + k) % 4]; if (p > .8) continue; b('#000', x - z * F - F, y - F, (z * 2 + 3) * F, 1); b('#000', x - F, y - z * F - F, 1, (z * 2 + 3) * F); b(c, x - z * F, y, (z * 2 + 1) * F, F); b(c, x, y - z * F, F, (z * 2 + 1) * F); }
@@ -56,9 +56,9 @@ const Aura = (() => {
       const f = floor(t * 9); for (let i = 0; i < 26; i++) { const g = floor((t * 9 + i) / 2); if (hash(g, i) < .4) continue; const s = i % 2 ? 1 : -1, x = s * (11 + hash(i, g) * 8), y = -44 + hash(g + i, 3) * 44, w = 1 + floor(hash(i, g + 1) ** 2 * 6); b(RAIN[(i + g) % 7], x - w * F / 2, y, w * F, F * (hash(g, i + 5) > .5 ? 2 : 1)); if (hash(f, i) > .85) b(RAIN[(i + g + 3) % 7], x + s * F * 3, y + F, F, F); }
     },
   };
-  const draw = (x, k, t) => { if (DO[k]) DO[k]((c, l, u, w, h) => { x.fillStyle = c; const q = v => Math.round(v / F) * F; x.fillRect(q(l), q(u), Math.max(F, q(w)), Math.max(F, q(h))); }, t); };
+  const draw = (x, k, t) => { if (DO[k]) DO[k]((c, l, u, w, h) => { x.fillStyle = c; const q = v => Math.round(v * 3) / 3; x.fillRect(q(l), q(u), Math.max(F, q(w)), Math.max(F, q(h))); }, t); };
   // the look an identity has on, if it is really its own
   const of = (a, own) => a && ALL[a.aura] && own && own.looks && typeof own.looks === 'object' && own.looks[a.aura] ? a.aura : '';
-  const on = (cv, k, t) => { if (!k) return; const x = cv.getContext('2d'), F = cv.width / 48; x.setTransform(F, 0, 0, F, cv.width / 2, cv.height / 2 + 21 * F); draw(x, k, t); x.setTransform(1, 0, 0, 1, 0, 0); };
+  const on = (cv, k, t) => { if (!k) return; const x = cv.getContext('2d'), F = cv.width / Sprite.N; x.setTransform(F, 0, 0, F, cv.width / 2, cv.height / 2 + 21 * F); draw(x, k, t); x.setTransform(1, 0, 0, 1, 0, 0); };
   return { ALL, draw, on, of };
 })();
