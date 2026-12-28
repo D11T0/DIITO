@@ -491,7 +491,7 @@ const Bank = {
   async earn(kind, n) { try { if (!cloud) { const q = Bank.mine(); q.coins += n; Bank.keep(q); } else if (cloud.user) purse = await cloud.bank('earn', { kind, n }); } catch (e) {} shown(); },
   async look(a, k) { const own = gears[a.id], cost = Aura.ALL[k][1]; if (!cloud) { const q = Bank.mine(); if (q.coins < cost) throw new Error('too_few'); q.coins -= cost; q.gear[a.id] = { ...q.gear[a.id], looks: { ...obj(obj(q.gear[a.id]).looks), [k]: 1 } }; Bank.keep(q); return; } purse = await cloud.bank('buy_look', { hero: a.id, look: k }); gears = { ...gears, [a.id]: { ...own, looks: { ...obj(obj(own).looks), [k]: 1 } } }; cloud.look('gear'); },
   async views(id) { purse = await cloud.bank('buy_views', { post: id }); const r = obj(reaches[id]); reaches = { ...reaches, [id]: { n: r.n || 0, left: (r.left || 0) + 25 } }; cloud.look('reach'); } };
-const coin = big => `<canvas data-coin width="${big ? 120 : 60}" height="${big ? 138 : 69}" aria-hidden="true"></canvas>`;
+const coin = big => `<canvas data-coin width="${big ? 90 : 48}" height="${big ? 104 : 56}" aria-hidden="true"></canvas>`;
 const shown = () => { const e = $('#pts'), m = $('#mine'); if (e && purse) e.textContent = omiins(purse.coins); if (m && purse) { m.hidden = false; $('b', m).textContent = purse.coins.toLocaleString('en-US'); m.setAttribute('aria-label', `You have ${omiins(purse.coins)}`); } }, few = e => /too_few/.test(e && e.message) ? `You need more OMIINS. Care for your DIITO, find the WORDII or sell something you made in DIITO DESIIGNER.` : 'That did not work. Try again.';
 const auraOf = a => a ? Aura.of(a, gears[a.id]) : '';
 // a post counts as seen once it has been on screen for about two seconds, once for each person
@@ -520,48 +520,46 @@ setInterval(() => {
   if (!cloud || !cloud.user || document.hidden || sheet.open || !V[view]) return;
   for (const e of $$('[data-shout]', V[view])) { const b = e.getBoundingClientRect(), y = b.top + b.height / 2; if (y < 60 || y > innerHeight - 60) continue; e._s = (e._s || 0) + 1; const id = e.dataset.shout, s = $('[data-shskip]', e); if (s && e._s >= SKIP) s.hidden = false; if (e._s === 2 && !heard().has(id)) { heard().add(id); try { localStorage.setItem('diito-heard', JSON.stringify({ day: heard.day, ids: [...heard()] })); } catch (x) {} cloud.bank('saw_shout', { shout: id, tap: false }).catch(() => heard().delete(id)); } }
 }, 1000);
-// liquid glass: soft colored bubbles, drawn once ahead of time as a loop of 48 small pictures that also fit together sideways and up and down.
-// The ad buttons, the question mark, the IIDON title and the OMIINS are all cut from it
-const GLASS = { w: 256, h: 128, n: 48, across: 6, long: 9600, img: new Image(), at: -1 }, pane1 = document.createElement('canvas'); pane1.width = GLASS.w; pane1.height = GLASS.h;
-GLASS.img.src = 'img/glass.webp'; const glassy = () => GLASS.img.complete && GLASS.img.naturalWidth > 0;
-function pourGlass(t) { // this moment of the loop: one picture fading into the next
-  if (GLASS.at === t) return; GLASS.at = t; GLASS.dots = null; const x = pane1.getContext('2d', { willReadFrequently: true }), p = (still ? 0 : t % GLASS.long / GLASS.long) * GLASS.n, k = Math.floor(p), one = i => x.drawImage(GLASS.img, i % GLASS.n % GLASS.across * GLASS.w, Math.floor(i % GLASS.n / GLASS.across) * GLASS.h, GLASS.w, GLASS.h, 0, 0, GLASS.w, GLASS.h);
-  x.globalAlpha = 1; one(k); x.globalAlpha = p - k; one(k + 1); x.globalAlpha = 1;
+// the pixel rainbow: 42 flat colors in slanted steps that move along. The ad buttons, the question mark and the IIDON title have it
+const BOW = (() => { const K = [[255, 45, 85], [255, 140, 0], [255, 214, 0], [25, 216, 107], [0, 190, 255], [90, 61, 255], [255, 45, 208]]; return Array.from({ length: 42 }, (_, i) => { const k = Math.floor(i / 6), f = i % 6 / 6, A = K[k], B = K[(k + 1) % 7]; return A.map((c, n) => c + (B[n] - c) * f); }); })();
+const stepOf = (i, j, t) => ((Math.floor(i * .8 + j * .5 - (still ? 0 : t / 160)) % 42) + 42) % 42;
+function drawFoil(cv, t, deep = !black()) { // one dot of the canvas is one pixel of the rainbow. A little deeper on white and lighter on black, so the letters stay easy to read
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const C = BOW[stepOf(i, j, t)], o = (j * W + i) * 4; for (let n = 0; n < 3; n++) D[o + n] = deep ? C[n] * .84 : C[n] * .84 + 41; D[o + 3] = 255; }
+  x.putImageData(m, 0, 0);
 }
-const tileGlass = (x, W, H, size) => { const w = GLASS.w * size, h = GLASS.h * size; for (let j = 0; j < H; j += h) for (let i = 0; i < W; i += w) x.drawImage(pane1, i, j, w, h); };
-function drawFoil(cv, t) { const x = cv.getContext('2d'), W = cv.width, H = cv.height; tileGlass(x, W, H, +cv.dataset.foil); x.fillStyle = black() ? 'rgb(255 255 255/.14)' : 'rgb(0 0 0/.05)'; x.fillRect(0, 0, W, H); }
-// the title is letters cut out of the glass with a black line around them, so it can lie on the white sphere. Now and then strips of it jump sideways
+// the title is letters filled with the rainbow, and lies on the white sphere. Now and then strips of it jump sideways
+const bow1 = document.createElement('canvas'); bow1.width = 60; bow1.height = 20;
 function drawTitle(cv, t) {
-  const face = "400 120px 'Jersey 10'"; if (!cv._c) { if (!document.fonts.check(face)) { document.fonts.load(face); cv._wait = (cv._wait || 0) + 1; if (cv._wait < 40) return false; } const c = cv._c = document.createElement('canvas'), m = c.getContext('2d'); m.font = face; cv._at = [...'IIDON'].reduce((L, ch) => [...L, L[L.length - 1] + m.measureText(ch).width + 9], [16]); c.width = cv.width = Math.ceil(cv._at[5]) + 7; c.height = cv.height = 104; }
-  const c = cv._c, W = c.width, H = c.height, m = c.getContext('2d'), x = cv.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.font = face; m.lineJoin = 'miter'; m.fillStyle = m.strokeStyle = '#000';
-  const put2 = how => [...'IIDON'].forEach((ch, i) => m[how](ch, cv._at[i], 88)); put2('fillText'); m.lineWidth = 4; put2('strokeText'); m.globalCompositeOperation = 'source-in'; m.drawImage(wideGlass(W, H), 0, 0); m.globalCompositeOperation = 'destination-over'; m.lineWidth = 15; put2('strokeText');
+  const face = "400 120px 'Jersey 10'"; if (!cv._c) { if (!document.fonts.check(face)) { document.fonts.load(face); cv._wait = (cv._wait || 0) + 1; if (cv._wait < 40) return false; } const c = cv._c = document.createElement('canvas'), m = c.getContext('2d'); m.font = face; c.width = cv.width = Math.ceil(m.measureText('IIDON').width) + 44; c.height = cv.height = 92; }
+  const c = cv._c, W = c.width, H = c.height, m = c.getContext('2d'), x = cv.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.font = face; m.lineJoin = 'miter'; m.lineWidth = 4; m.fillText('IIDON', 22, 82); m.strokeText('IIDON', 22, 82);
+  drawFoil(bow1, t, true); m.globalCompositeOperation = 'source-in'; m.imageSmoothingEnabled = false; m.drawImage(bow1, 0, 0, 60 * 6, 20 * 6);
   x.clearRect(0, 0, W, H); const g = t % 2900, bad = !still && (g < 330 || g > 1650 && g < 1820), beat = Math.floor(t / 80); if (!bad) return x.drawImage(c, 0, 0);
   for (let i = 0; i < 6; i++) { const y = Math.round(H * i / 6), h = Math.round(H * (i + 1) / 6) - y, k = Math.abs(Math.sin(beat * 12.9 + i * 78.2) * 43758.5) % 1; x.drawImage(c, 0, y, W, h, k < .5 ? 0 : Math.round((k - .75) * 84), y, W, h); }
 }
-const wide1 = document.createElement('canvas'), wideGlass = (W, H) => { if (wide1.width !== W || wide1.height !== H) { wide1.width = W; wide1.height = H; } tileGlass(wide1.getContext('2d'), W, H, 1.1); return wide1; };
-// the OMIIN: a thick glass coin that turns and floats, with an O pressed lightly into one side and a II into the other
+// the OMIIN: a thick, glossy coin that turns and floats. All of it is one color, which slowly becomes the next. An O is pressed lightly into one side and a II into the other
 const cutO = (p, q) => p < .4 && q < .52 && !(p < .16 && q < .28), cutII = (p, q) => p > .09 && p < .36 && q < .5;
 function drawCoin(cv, t) {
-  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, G = GLASS.dots || (GLASS.dots = pane1.getContext('2d').getImageData(0, 0, GLASS.w, GLASS.h).data), a = still ? .5 : t / 900, c = Math.cos(a), s = Math.sin(a), O = c >= 0, side = O ? 1 : -1, w = Math.max(Math.abs(c), .015), R = W * .46, off = s * side * .17, cy = H / 2 + (still ? 0 : Math.sin(t / 520) * (H - W) * .4), cut = O ? cutO : cutII, gleam = s * side * 1.6; D.fill(0);
-  const put1 = (o, u, v, L, z, al) => { const g = (((Math.round(v * 30) + 64) & 127) * GLASS.w + ((Math.round(u * 30) + (O ? 60 : 188)) & 255)) * 4; for (let n = 0; n < 3; n++) { const q = Math.min(255, G[g + n] * L); D[o + n] = q + (255 - q) * z; } D[o + 3] = al; };
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, a = still ? .5 : t / 900, c = Math.cos(a), s = Math.sin(a), O = c >= 0, side = O ? 1 : -1, w = Math.max(Math.abs(c), .015), R = W * .46, off = s * side * .17, cy = H / 2 + (still ? 0 : Math.sin(t / 520) * (H - W) * .4), cut = O ? cutO : cutII; D.fill(0);
+  const at = still ? 24 : t / 500 % 42, k0 = Math.floor(at), P = BOW[k0].map((q, n) => q + (BOW[(k0 + 1) % 42][n] - q) * (at - k0)), put1 = (o, L, z, al) => { for (let n = 0; n < 3; n++) { const q = Math.min(255, P[n] * L); D[o + n] = q + (255 - q) * z; } D[o + 3] = al; };
   for (let j = 0; j < H; j++) {
     const v = (j + .5 - cy) / R, k = 1 - v * v; if (k <= 0) continue; const half = Math.sqrt(k), wide = half * w + Math.abs(off), q = Math.abs(v);
     for (let i = 0; i < W; i++) {
       const px = (i + .5 - W / 2) / R, edge = Math.min(1, (wide - Math.abs(px)) * R + .5); if (edge <= 0) continue; const u = (px - off) / w, p = Math.abs(u), o = (j * W + i) * 4, al = 255 * edge * Math.min(1, (1 - q) * R + .5);
-      if (p > half) { put1(o, px * 1.5, v, .62 - .12 * v, Math.abs(v + .45) < .12 ? .5 : 0, al); continue; } // the thick edge
-      const r = Math.hypot(u, v), lit = r ? -(u * .6 + v * .8) / r : 0, d = u + v * .6 - gleam; let L = 1.04, z = Math.max(0, 1 - Math.abs(d) / .26) * .4;
-      if (r > .94) { L = .6; z = 0; } else if (r > .8) { L = 1.12 + .22 * lit; z = lit > .78 ? .72 : z; } else if (r > .74) { L = lit > 0 ? .62 : 1.25; z = 0; } // the rim, its glossy arc and its shadow
-      else if (cut(p, q)) { L = cut(Math.abs(u - .055), Math.abs(v - .055)) ? .74 : .4; z *= .4; } // pressed in: a little darker, with a shadow along its top left
-      else if (cut(Math.abs(u - .05), Math.abs(v - .05))) z = Math.max(z, .5); // and light catching its bottom right lip
-      put1(o, u, v, L, z, al);
+      if (p > half) { put1(o, .62 - .12 * v, Math.abs(v + .45) < .12 ? .4 : 0, al); continue; } // the thick edge
+      const r = Math.hypot(u, v), lit = r ? -(u * .6 + v * .8) / r : 0; let L = .94, z = .06;
+      if (r > .94) { L = .68; z = 0; } else if (r > .8) { L = 1; z = lit > .78 ? .75 : .14 + .1 * lit; } else if (r > .74) { L = lit > 0 ? .66 : 1; z = lit > 0 ? 0 : .3; } // the rim, its glossy arc and its shadow
+      else if (cut(p, q)) { L = cut(Math.abs(u - .055), Math.abs(v - .055)) ? .7 : .45; z = 0; } // pressed in: a little darker, with a shadow along its top left
+      else if (cut(Math.abs(u - .05), Math.abs(v - .05))) z = .5; // and light catching its bottom right lip
+      put1(o, L, z, al);
     }
   }
   x.putImageData(m, 0, 0);
 }
-const foil = (w, h, u) => `<canvas data-foil="${u}" width="${w}" height="${h}" aria-hidden="true"></canvas>`, entTitle = '<canvas class="iidon" data-iidon width="300" height="104" role="img" aria-label="IIDON"></canvas>';
-const adButton = (on, says) => `<div class="adb"><button type="button" class="btn rain" ${on}>${foil(364, 50, 1)}<span>${says}</span></button><small>You pay with OMIINS, the in-game currency</small></div>`;
-let foilBeat = 0; setInterval(() => { if (document.hidden || !glassy()) return; foilBeat++; const now = performance.now(); for (const cv of $$(foilBeat % 2 ? '[data-coin]' : '[data-coin],[data-foil],[data-iidon]')) { // the slow colors need only half as many pictures
-  const v = cv.closest('.view'), dark = black(); if (sheet.contains(cv) ? !sheet.open : sheet.open || v && v.id !== 'v' + view) continue; if (still && cv._on === dark) continue; pourGlass(now); if (('foil' in cv.dataset ? drawFoil : 'iidon' in cv.dataset ? drawTitle : drawCoin)(cv, now) !== false) cv._on = dark; } }, 40);
+const foil = (w, h) => `<canvas data-foil width="${w}" height="${h}" aria-hidden="true"></canvas>`, entTitle = '<canvas class="iidon" data-iidon width="300" height="92" role="img" aria-label="IIDON"></canvas>';
+const adButton = (on, says) => `<div class="adb"><button type="button" class="btn rain" ${on}>${foil(91, 13)}<span>${says}</span></button><small>You pay with OMIINS, the in-game currency</small></div>`;
+let foilBeat = 0; setInterval(() => { if (document.hidden) return; foilBeat++; const now = performance.now(); for (const cv of $$(foilBeat % 2 ? '[data-coin]' : '[data-coin],[data-foil],[data-iidon]')) { // the slow colors need only half as many pictures
+  const v = cv.closest('.view'), dark = black(); if (sheet.contains(cv) ? !sheet.open : sheet.open || v && v.id !== 'v' + view) continue; if (still && cv._on === dark) continue; if (('foil' in cv.dataset ? drawFoil : 'iidon' in cv.dataset ? drawTitle : drawCoin)(cv, now) !== false) cv._on = dark; } }, 40);
 function shoutWhy(id) { const q = shouts.find(s => s.id === id), a = q && person(q.by); if (!a) return; open('Ad', `<p>${esc(a.name)} spent OMIINS so people see this.</p><p class="note">DIITO shows ads in no order, and uses nothing about you to choose them.</p><div class="stack" style="margin-top:14px"><button class="btn" data-shreport="${esc(id)}">Report</button><button class="btn line" data-block="${esc(kin(q.by).join())}">Block ${esc(a.name)}</button>${boss ? `<button class="btn line" data-shend="${esc(id)}">Take down</button>` : ''}</div>`); }
 function shoutSheet(what) {
   if (cloud && !cloud.user) return join(); if (!S.accounts.length) return profile(); const mine = posts.filter(p => S.accounts.some(a => a.id === p.by) && !p.hid).sort((a, b) => b.at - a.at); if (what) shoutPick.what = what; if (shoutPick.what !== 'room' && !mine.some(p => p.id === shoutPick.what)) shoutPick.what = 'room';
