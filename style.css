@@ -521,3 +521,12 @@ a.ic{color:inherit}
 .bug{display:grid;place-items:center;padding:14px 0 20px}.bug img{width:210px;image-rendering:pixelated}.bug .mk{width:auto;height:auto;display:block}.bug .flym svg{width:112px;height:auto}.bug~*{text-align:center}.bug~.btn{width:100%}.bugsay{font-size:30px;line-height:1.05;margin-bottom:12px}.bugsay~p{margin-bottom:12px}
 
 .nd.core>button{font-size:58px;line-height:.8}
+
+/* ads between posts. Never named "ad" here, or ad blockers would leave a hole */
+.shout{background:var(--g);padding:calc(var(--bar) + 54px) 16px 16px;gap:14px}#v4d .shout{padding:calc(var(--sa) + 92px) 16px calc(var(--navh) + 16px)}[data-view="3d"] .shout{padding-bottom:calc(var(--navh) + 16px)}
+.shtop{display:flex;justify-content:space-between;align-items:center;flex:none}.shtag{font-weight:400;font-size:24px;line-height:1;padding:5px 9px 6px;background:var(--i);color:var(--g)}.shmore{width:44px;height:44px;display:grid;place-items:center}
+.shpic{flex:1;min-height:0;display:grid;place-items:center}.shpic>*{max-width:100%;max-height:100%;min-height:0;object-fit:contain}.shpic video,.shpic img{width:100%;height:100%}.shpic canvas{width:min(100%,46vh);aspect-ratio:1;height:auto;image-rendering:pixelated}.shpic .poem{overflow:hidden}
+.shsay{flex:none;display:grid;gap:6px}.shsay h2{font:400 clamp(34px,10vw,48px)/.9 var(--t);overflow-wrap:anywhere}.shsay .row{padding:0;margin:0}
+.shline .shpic{height:220px;margin:8px 0}.shline .btn{margin-top:6px}
+.shpicks{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px;margin:14px 0}.shpicks button{flex:none;width:92px;height:92px;overflow:hidden;opacity:.55;position:relative;border:3px solid transparent}.shpicks button[aria-pressed=true]{opacity:1;border-color:var(--i)}.shpicks img,.shpicks video,.shpicks canvas{width:100%;height:100%;object-fit:cover;image-rendering:auto;display:block}.shpicks .lines{height:100%;font-size:13px;padding:6px;overflow:hidden;text-align:left}
+.shsizes{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0}.shsizes button{padding:0 4px;min-height:52px}

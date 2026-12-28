@@ -1,6 +1,6 @@
 /* Public beta only: gives the app its shared accounts, posts and files from Supabase, in the shape app.js expects. */
 window.cloud = (() => {
-  const { url, key } = window.DIITO, K = 'diito-session', T = { people: 1, posts: 1, frats: 1, ideas: 1, finds: 1, asks: 1, samples: 1, reports: 1, gear: 1, reach: 1, honors: 1 };
+  const { url, key } = window.DIITO, K = 'diito-session', T = { people: 1, posts: 1, frats: 1, ideas: 1, finds: 1, asks: 1, samples: 1, reports: 1, gear: 1, reach: 1, honors: 1, shouts: 1 };
   let ses = null; try { ses = JSON.parse(localStorage.getItem(K)); } catch (e) {}
   const keepS = s => { ses = s; try { s ? localStorage.setItem(K, JSON.stringify(s)) : localStorage.removeItem(K); } catch (e) {} };
   const take = j => keepS({ at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in - 90) * 1000, id: j.user.id });
@@ -42,11 +42,11 @@ window.cloud = (() => {
       delete: async () => { if (c === 'posts') await wipe(filesOf(id)); await call(`/rest/v1/${c}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }); pull(c).catch(() => {}); } }; },
   };
   // one small question every 20 seconds: which lists changed? Only those are read again. View counts change all the time, so they wait a minute
-  const saw = {}; let views = 0;
+  const saw = {}, slow = { reach: 0, shouts: 0 };
   async function look() {
     let L; try { L = await call('/rest/v1/changes?select=*'); } catch (e) { return Object.keys(subs).forEach(c => pull(c).catch(() => {})); }
     const now = Object.fromEntries(L.map(r => [r.c, r]));
-    for (const c of Object.keys(subs)) { const r = now[c]; if (!r) { if (c !== 'reports' || api.admin) pull(c).catch(() => {}); continue; } const was = saw[c]; if (was && was.n === r.n) continue; if (c === 'reach') { if (Date.now() - views < 60000) continue; views = Date.now(); } if (c === 'people' && was && was.gone !== r.gone) whenAll = 0; saw[c] = r; pull(c).catch(() => { delete saw[c]; }); }
+    for (const c of Object.keys(subs)) { const r = now[c]; if (!r) { if (c !== 'reports' || api.admin) pull(c).catch(() => {}); continue; } const was = saw[c]; if (was && was.n === r.n) continue; if (c in slow) { if (Date.now() - slow[c] < 60000) continue; slow[c] = Date.now(); } if (c === 'people' && was && was.gone !== r.gone) whenAll = 0; saw[c] = r; pull(c).catch(() => { delete saw[c]; }); }
   }
   setInterval(() => { if (!document.hidden) look(); }, 20000);
   // files go when the post or the account they belong to goes
