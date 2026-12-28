@@ -37,17 +37,17 @@ const Head = (() => { // everything is worked out on a line 150 long, then stret
   function paint(t, hit) {
     const H = big ? 36 : 26, mid = big ? 17.5 : 8.5, ink = dark ? '#ffffff' : '#000000', other = dark ? '#000000' : '#ffffff', bob = calm ? 0 : Math.sin(t / 1100) * .5, R = Math.random, w = WIDE * K, h = H * K;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } x.imageSmoothingEnabled = false; x.clearRect(0, 0, w, h);
-    if (m) hit = false; if (hit && R() < .5) { word(t, mid, other, R() < .5 ? -1.5 : 1.5); }
+    if (m) hit = false; if (hit && !now.l && !now.r && R() < .5) { word(t, mid, other, R() < .5 ? -1.5 : 1.5); }
     const look = (rows, mx) => { if ((t + (rows === O ? 1700 : 0)) % 4300 < 130) return 'z'; const g = t < seen ? aim : t % 9000 < 5200 ? mx < 75 ? 140 : 10 : 75 + (mx < 75 ? -75 : 75); return g < mx - 9 ? '<' : g > mx + 9 ? '>' : ''; };
     if (m) { word(t, mid, ink); x.clearRect(0, 0, w, h); fold(m * m * (3 - 2 * m), t, small ? shade : ink); if (m < .4) { x.globalAlpha = 1 - m * 2.5; beta(t, 29.5); x.globalAlpha = 1; } return; }
     const A = now = big ? scene(t) : {}, puppet = (rows, px, p) => {
-      const line = rows === O ? (dark ? '#fff' : '') : dark ? '' : '#000', pose = p.pose ?? moves(rows, p, t), c = mascot(rows, line, p.look ?? look(rows, px + p.x), pose), sy = p.sy ?? 1, h = c.height * S * sy, one = S * K, l = Math.round((at(px + p.x) - c.width * S / 2) * K), foot = 27 - h + (p.y || 0), u = Math.round((p.free ? foot : Math.max(0, foot)) * K);
+      const line = rows === O ? (dark ? '#fff' : '') : dark ? '' : '#000', pose = p.pose ?? moves(rows, p, t), c = mascot(rows, line, p.look ?? look(rows, px + p.x), pose), sy = p.sy ?? 1, h = c.height * S * sy, one = S * K, l = Math.round((at(px + p.x) - c.width * S / 2) * K), u = Math.round(Math.max(0, 27 - h + (p.y || 0)) * K); // never past the top
       x.globalCompositeOperation = 'destination-out'; x.drawImage(halo(rows, !!line, pose), l - one, u - Math.round(one * sy), (c.width + 2) * one, Math.round((c.height + 2) * one * sy)); x.globalCompositeOperation = 'source-over'; x.drawImage(c, l, u, c.width * one, Math.round(h * K));
     };
     if (A.behind) puppet(...(A.behind === 'l' ? [II, LEFT, A.l] : [O, RIGHT, A.r]));
     word(t, mid, ink, 0, A.L || []); beta(t, big ? 29.5 : 18.5);
     if (A.l && A.behind !== 'l') puppet(II, LEFT, A.l); if (A.r && A.behind !== 'r') puppet(O, RIGHT, A.r);
-    if (!hit) return;
+    if (!hit || A.l || A.r) return; // the glitch never slices the mascots
     for (let k = 0; k < 3; k++) { const y = (R() * H | 0) * K, b = Math.min((1 + (R() * 3 | 0)) * K, h - y), d = (R() < .5 ? -1 : 1) * (1 + (R() * 2 | 0)) * K, s = x.getImageData(0, y, w, b); x.clearRect(0, y, w, b); x.putImageData(s, d, y); }
     for (let k = 0; k < 3; k++) { x.fillStyle = k < 2 ? ink : other; x.fillRect((20 + R() * (WIDE - 52) | 0) * K, (R() * H | 0) * K, (2 + R() * 10 | 0) * K, K); }
   }
@@ -71,19 +71,13 @@ const Head = (() => { // everything is worked out on a line 150 long, then stret
     // pulls on the nearest letter like gum until it snaps back
     [5000, (u, t) => { const w = ease(cl(u / .18)), a = cl((u - .24) / .44), on = u > .2 && u < .68, r = on ? 13 * a * (.72 + .28 * Math.sin(a * 21)) : 0, f = cl((u - .68) / .15), z = u > .68 ? Math.sin((u - .68) * 46) * (1 - u) * 1.1 : 0; return { c: u < .68 ? FAR + 37 * w - r : 9 - 27 * f, y: on ? Math.sin(t / 45) * .4 * a : u < .2 ? step(t) : -7 * hop(f), pose: on ? 'pull' : f > 0 && f < 1 ? 'air' : undefined, look: on ? '<' : u < .2 ? '>' : 'z', L: [{ dx: -r, stretch: r, sy: (1 - .16 * r / 13) * (1 + z * .5) }, { dx: z * 3 }, { dx: z * 2 }, { dx: z }] }; }],
     // runs off with a letter, thinks about it, and brings it back
-    [7600, (u, t) => { const w = ease(cl(u / .13)), k = u < .45 ? ease(cl((u - .2) / .2)) : 1 - ease(cl((u - .56) / .24)), h = cl((u - .16) / .04) * cl((.84 - u) / .04), bye = ease(cl((u - .9) / .1)), run = k > 0 && k < 1; return { c: FAR + 35 * w - 82 * k - 36 * bye, y: run || w < 1 || bye ? step(t) : u > .84 ? -4 * hop((u - .84) / .05) : 0, look: u < .15 || (u > .5 && u < .88) ? '>' : '<', L: [{ dx: -82 * k, dy: -2.5 * h + (run ? step(t) * .8 : 0) }, { dx: -3 * k }, { dx: -2 * k }] }; }],
-    // drops from the sky onto a letter, sits there dizzy, then hops off
-    [4400, (u, t) => { const f = cl(u / .1), hit = cl((u - .1) / .05), up = ease(cl((u - .5) / .1)), off = cl((u - .6) / .13), go = cl((u - .75) / .25), flat = hit * (1 - up), c = 43 - 24 * off - 34 * go, wob = u > .1 && u < .34 ? Math.sin((u - .1) * 90) * (.34 - u) * 1.2 : 0; return { c, y: -40 * (1 - f * f) + flat * 1.4 - 4.6 * (1 - off) - 4 * hop(off) + (go > 0 && go < 1 ? step(t) : 0), free: 1, sy: 1 - .07 * (1 - off), pose: f < 1 ? 'fall' : u < .13 ? 'squat' : u < .15 ? 'tilt' : u < .48 ? 'flat' : u < .55 ? 'squat' : off > 0 && off < 1 ? 'air' : undefined, look: u > .1 && u < .5 ? 'z' : '<', keys: [21.5 + .8 * flat, 6, 1 - (f >= 1) * (1 - off), wob] }; }],
-    // leaps in, uses the word as a trampoline and leaps out the other side
-    [5200, u => { const T = [0, .16, .32, .5, .7, .86, 1], P = [FAR, 62, 75, 75, 88, 88, 165], n = Math.max(0, T.findIndex(q => u < q) - 1), f = cl((u - T[n]) / (T[n + 1] - T[n])), c = P[n] + (P[n + 1] - P[n]) * f, y0 = n ? -4.6 : 0, y1 = n < 5 ? -4.6 : 0, sit = hop(f); return { c, y: y0 + (y1 - y0) * f - [9, 11, 15, 19, 10, 9][n] * sit, free: 1, sy: .95, pose: n && f < .12 || f > .9 && n < 5 ? 'squat' : f < .3 ? 'up' : f < .7 ? 'air' : 'fall', look: n === 3 ? 'z' : '>', keys: [21.8, 26, n === 0 && f < .9 || n === 5 && f > .25 ? 1 : Math.min(1, sit * 1.7), n ? Math.sin(f * 16) * (1 - f) * .1 : 0] }; }],
-    // sneaks behind the word and peeks out between two letters
-    [6400, (u, t) => { const w = cl(u / .3), b = cl((u - .72) / .28), mid = u >= .3 && u <= .72, g = ease(cl((u - .3) / .05)) * ease(cl((.72 - u) / .05)); return { behind: 1, abs: FAR + (74.6 - FAR) * ease(w), back: b, y: mid ? 1.5 * Math.sin(t / 200) : step(t), look: mid ? ['<', '>', 'z', ''][(u - .3) / .11 | 0] : undefined, abL: [{ dx: -5 * g }, { dx: -5 * g }, { dx: -5 * g }, { dx: 4 * g, sx: 1 - .15 * g }] }; }]];
+    [7600, (u, t) => { const w = ease(cl(u / .13)), k = u < .45 ? ease(cl((u - .2) / .2)) : 1 - ease(cl((u - .56) / .24)), h = cl((u - .16) / .04) * cl((.84 - u) / .04), bye = ease(cl((u - .9) / .1)), run = k > 0 && k < 1; return { c: FAR + 35 * w - 82 * k - 36 * bye, y: run || w < 1 || bye ? step(t) : u > .84 ? -4 * hop((u - .84) / .05) : 0, look: u < .15 || (u > .5 && u < .88) ? '>' : '<', L: [{ dx: -82 * k, dy: -2.5 * h + (run ? step(t) * .8 : 0) }, { dx: -3 * k }, { dx: -2 * k }] }; }]];
   // turns an act around for whoever comes from the other side
   function alone(who, [, f], u, t) {
     const a = f(u, t), o = who === 'l', home = o ? LEFT : RIGHT, flip = { '<': '>', '>': '<' }; let c = a.c; if (a.behind) { const from = o ? FAR : 150 - FAR; c = from + (74.6 - from) * (a.back ? 1 - ease(a.back) : cl((a.abs - FAR) / (74.6 - FAR))); } else if (!o) c = 150 - c;
     let L = a.abL || []; if (a.L) L = span.map(([, w], n) => { const m = a.L[o ? n : 4 - n] || {}, sx = m.stretch ? 1 + m.stretch / w : m.sx ?? 1, dx = m.dx || 0; return { ...m, sx, dx: o ? dx : -dx + w * (1 - sx) }; });
     if (a.keys) { const [top, wide, free = 0, wob = 0] = a.keys; L = press(c, top, wide).map(m => ({ sy: m.sy + (1 - m.sy) * free + wob })); }
-    return { behind: a.behind && who, L, [who]: { x: c - home, y: a.y, sy: a.sy, free: a.free, pose: a.pose, look: o ? a.look : flip[a.look] ?? a.look } };
+    return { behind: a.behind && who, L, [who]: { x: c - home, y: a.y, sy: a.sy, pose: a.pose, look: o ? a.look : flip[a.look] ?? a.look } };
   }
   const glad = t => { const [pose, , look] = cel('hop', t); return { pose, look }; };
   const DUO = [ // these need both of them, who walk in first and walk out after
