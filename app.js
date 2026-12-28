@@ -520,38 +520,48 @@ setInterval(() => {
   if (!cloud || !cloud.user || document.hidden || sheet.open || !V[view]) return;
   for (const e of $$('[data-shout]', V[view])) { const b = e.getBoundingClientRect(), y = b.top + b.height / 2; if (y < 60 || y > innerHeight - 60) continue; e._s = (e._s || 0) + 1; const id = e.dataset.shout, s = $('[data-shskip]', e); if (s && e._s >= SKIP) s.hidden = false; if (e._s === 2 && !heard().has(id)) { heard().add(id); try { localStorage.setItem('diito-heard', JSON.stringify({ day: heard.day, ids: [...heard()] })); } catch (x) {} cloud.bank('saw_shout', { shout: id, tap: false }).catch(() => heard().delete(id)); } }
 }, 1000);
-// the OMIIN: a thick, glossy plastic coin, like a toy brick's. The white side has a II cut out of it, the black side an O. That cannot be, and it is meant to be that way
-const cutO = (p, q) => p < .36 && q < .46 && !(p < .13 && q < .23), cutII = (p, q) => p > .08 && p < .32 && q < .45;
+// liquid glass: soft colored bubbles, drawn once ahead of time as a loop of 48 small pictures that also fit together sideways and up and down.
+// The ad buttons, the question mark, the IIDON title and the OMIINS are all cut from it
+const GLASS = { w: 256, h: 128, n: 48, across: 6, long: 9600, img: new Image(), at: -1 }, pane1 = document.createElement('canvas'); pane1.width = GLASS.w; pane1.height = GLASS.h;
+GLASS.img.src = 'img/glass.webp'; const glassy = () => GLASS.img.complete && GLASS.img.naturalWidth > 0;
+function pourGlass(t) { // this moment of the loop: one picture fading into the next
+  if (GLASS.at === t) return; GLASS.at = t; GLASS.dots = null; const x = pane1.getContext('2d', { willReadFrequently: true }), p = (still ? 0 : t % GLASS.long / GLASS.long) * GLASS.n, k = Math.floor(p), one = i => x.drawImage(GLASS.img, i % GLASS.n % GLASS.across * GLASS.w, Math.floor(i % GLASS.n / GLASS.across) * GLASS.h, GLASS.w, GLASS.h, 0, 0, GLASS.w, GLASS.h);
+  x.globalAlpha = 1; one(k); x.globalAlpha = p - k; one(k + 1); x.globalAlpha = 1;
+}
+const tileGlass = (x, W, H, size) => { const w = GLASS.w * size, h = GLASS.h * size; for (let j = 0; j < H; j += h) for (let i = 0; i < W; i += w) x.drawImage(pane1, i, j, w, h); };
+function drawFoil(cv, t) { const x = cv.getContext('2d'), W = cv.width, H = cv.height; tileGlass(x, W, H, +cv.dataset.foil); x.fillStyle = black() ? 'rgb(255 255 255/.14)' : 'rgb(0 0 0/.05)'; x.fillRect(0, 0, W, H); }
+// the title is letters cut out of the glass with a black line around them, so it can lie on the white sphere. Now and then strips of it jump sideways
+function drawTitle(cv, t) {
+  const face = "400 120px 'Jersey 10'"; if (!cv._c) { if (!document.fonts.check(face)) { document.fonts.load(face); cv._wait = (cv._wait || 0) + 1; if (cv._wait < 40) return false; } const c = cv._c = document.createElement('canvas'), m = c.getContext('2d'); m.font = face; cv._at = [...'IIDON'].reduce((L, ch) => [...L, L[L.length - 1] + m.measureText(ch).width + 9], [16]); c.width = cv.width = Math.ceil(cv._at[5]) + 7; c.height = cv.height = 104; }
+  const c = cv._c, W = c.width, H = c.height, m = c.getContext('2d'), x = cv.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.font = face; m.lineJoin = 'miter'; m.fillStyle = m.strokeStyle = '#000';
+  const put2 = how => [...'IIDON'].forEach((ch, i) => m[how](ch, cv._at[i], 88)); put2('fillText'); m.lineWidth = 4; put2('strokeText'); m.globalCompositeOperation = 'source-in'; m.drawImage(wideGlass(W, H), 0, 0); m.globalCompositeOperation = 'destination-over'; m.lineWidth = 15; put2('strokeText');
+  x.clearRect(0, 0, W, H); const g = t % 2900, bad = !still && (g < 330 || g > 1650 && g < 1820), beat = Math.floor(t / 80); if (!bad) return x.drawImage(c, 0, 0);
+  for (let i = 0; i < 6; i++) { const y = Math.round(H * i / 6), h = Math.round(H * (i + 1) / 6) - y, k = Math.abs(Math.sin(beat * 12.9 + i * 78.2) * 43758.5) % 1; x.drawImage(c, 0, y, W, h, k < .5 ? 0 : Math.round((k - .75) * 84), y, W, h); }
+}
+const wide1 = document.createElement('canvas'), wideGlass = (W, H) => { if (wide1.width !== W || wide1.height !== H) { wide1.width = W; wide1.height = H; } tileGlass(wide1.getContext('2d'), W, H, 1.1); return wide1; };
+// the OMIIN: a thick glass coin that turns and floats, with an O pressed lightly into one side and a II into the other
+const cutO = (p, q) => p < .4 && q < .52 && !(p < .16 && q < .28), cutII = (p, q) => p > .09 && p < .36 && q < .5;
 function drawCoin(cv, t) {
-  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, a = still ? .5 : t / 900, c = Math.cos(a), s = Math.sin(a), dark = c >= 0, side = dark ? 1 : -1, w = Math.max(Math.abs(c), .015), R = W * .46, off = s * side * .17, cy = H / 2 + (still ? 0 : Math.sin(t / 520) * (H - W) * .4), cut = dark ? cutO : cutII; D.fill(0);
-  const put1 = (o, v, al) => { D[o] = D[o + 1] = D[o + 2] = 255 * Math.min(1, v); D[o + 3] = al; }, body = dark ? .09 : .93;
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, G = GLASS.dots || (GLASS.dots = pane1.getContext('2d').getImageData(0, 0, GLASS.w, GLASS.h).data), a = still ? .5 : t / 900, c = Math.cos(a), s = Math.sin(a), O = c >= 0, side = O ? 1 : -1, w = Math.max(Math.abs(c), .015), R = W * .46, off = s * side * .17, cy = H / 2 + (still ? 0 : Math.sin(t / 520) * (H - W) * .4), cut = O ? cutO : cutII, gleam = s * side * 1.6; D.fill(0);
+  const put1 = (o, u, v, L, z, al) => { const g = (((Math.round(v * 30) + 64) & 127) * GLASS.w + ((Math.round(u * 30) + (O ? 60 : 188)) & 255)) * 4; for (let n = 0; n < 3; n++) { const q = Math.min(255, G[g + n] * L); D[o + n] = q + (255 - q) * z; } D[o + 3] = al; };
   for (let j = 0; j < H; j++) {
     const v = (j + .5 - cy) / R, k = 1 - v * v; if (k <= 0) continue; const half = Math.sqrt(k), wide = half * w + Math.abs(off), q = Math.abs(v);
     for (let i = 0; i < W; i++) {
-      const px = (i + .5 - W / 2) / R, edge = Math.min(1, (wide - Math.abs(px)) * R + .5); if (edge <= 0) continue;
-      const u = (px - off) / w, p = Math.abs(u), o = (j * W + i) * 4, al = 255 * edge * Math.min(1, (1 - q) * R + .5);
-      if (p > half) { put1(o, dark ? (Math.abs(v + .45) < .13 ? .42 : .17 - .08 * v) : Math.abs(v + .45) < .13 ? 1 : .7 - .16 * v, al); continue; } // the smooth, thick edge, with one highlight
-      if (cut(p, q)) { if (!cut(Math.abs((px + off) / w), q)) put1(o, dark ? .24 : .58, al); continue; } // the wall inside the hole. Past it you see the page
-      const r = Math.hypot(u, v), lit = r ? -(u * .6 + v * .8) / r : 0; let L = body;
-      if (r > .8) L = r > .93 ? body + (dark ? .24 : -.27) + lit * .08 : body + (dark ? .06 : .05) + (lit > .8 ? (dark ? .62 : .07) : 0); // the raised rim, with one glossy arc
-      else if (r > .74) L = lit > 0 ? (dark ? .02 : .72) : dark ? .2 : .86; // its shadow
-      else if (cut(Math.abs(u - .06), Math.abs(v - .06))) L = dark ? .26 : .8;
-      put1(o, L, al);
+      const px = (i + .5 - W / 2) / R, edge = Math.min(1, (wide - Math.abs(px)) * R + .5); if (edge <= 0) continue; const u = (px - off) / w, p = Math.abs(u), o = (j * W + i) * 4, al = 255 * edge * Math.min(1, (1 - q) * R + .5);
+      if (p > half) { put1(o, px * 1.5, v, .62 - .12 * v, Math.abs(v + .45) < .12 ? .5 : 0, al); continue; } // the thick edge
+      const r = Math.hypot(u, v), lit = r ? -(u * .6 + v * .8) / r : 0, d = u + v * .6 - gleam; let L = 1.04, z = Math.max(0, 1 - Math.abs(d) / .26) * .4;
+      if (r > .94) { L = .6; z = 0; } else if (r > .8) { L = 1.12 + .22 * lit; z = lit > .78 ? .72 : z; } else if (r > .74) { L = lit > 0 ? .62 : 1.25; z = 0; } // the rim, its glossy arc and its shadow
+      else if (cut(p, q)) { L = cut(Math.abs(u - .055), Math.abs(v - .055)) ? .74 : .4; z *= .4; } // pressed in: a little darker, with a shadow along its top left
+      else if (cut(Math.abs(u - .05), Math.abs(v - .05))) z = Math.max(z, .5); // and light catching its bottom right lip
+      put1(o, u, v, L, z, al);
     }
   }
   x.putImageData(m, 0, 0);
 }
-// one smooth rainbow that drifts along in a slow wave. The ad buttons, the question mark and the IIDON title have it. It is deeper on white and lighter on black, so it stays easy to read
-const BOW = Array.from({ length: 720 }, (_, h) => [0, 1, 2].map(n => .5 + .5 * Math.cos((h / 720 - n / 3) * 2 * Math.PI)));
-function drawFoil(cv, t) {
-  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, T = still ? 3 : t / 1000, U = +cv.dataset.foil, low = black() ? 105 : 22, top = black() ? 255 : 205;
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = i / U, b = j / U, C = BOW[(Math.floor((a * .13 + b * .1 + .05 * Math.sin(a * .7 + b * .9 + T * .5) - T * .07) * 720) % 720 + 720) % 720], o = (j * W + i) * 4; for (let n = 0; n < 3; n++) D[o + n] = low + (top - low) * C[n]; D[o + 3] = 255; }
-  x.putImageData(m, 0, 0);
-}
-const foil = (w, h, u) => `<canvas data-foil="${u}" width="${w}" height="${h}" aria-hidden="true"></canvas>`, entTitle = `<b class="wide torn">${['', ' aria-hidden="true"', ' aria-hidden="true"'].map(q => `<span class="foiled"${q}>IIDON${foil(100, 30, 12)}</span>`).join('')}</b>`;
-const adButton = (on, says) => `<div class="adb"><button type="button" class="btn rain" ${on}>${foil(200, 29, 20)}<span>${says}</span></button><small>You pay with OMIINS, the in-game currency</small></div>`;
-let foilBeat = 0; setInterval(() => { if (document.hidden) return; foilBeat++; for (const cv of $$(foilBeat % 2 ? '[data-coin]' : '[data-coin],[data-foil]')) { // the slow colors need only half as many pictures
-  const v = cv.closest('.view'), dark = black(); if (sheet.contains(cv) ? !sheet.open : sheet.open || v && v.id !== 'v' + view) continue; if (still && cv._on === dark) continue; cv._on = dark; ('foil' in cv.dataset ? drawFoil : drawCoin)(cv, performance.now()); } }, 40);
+const foil = (w, h, u) => `<canvas data-foil="${u}" width="${w}" height="${h}" aria-hidden="true"></canvas>`, entTitle = '<canvas class="iidon" data-iidon width="300" height="104" role="img" aria-label="IIDON"></canvas>';
+const adButton = (on, says) => `<div class="adb"><button type="button" class="btn rain" ${on}>${foil(364, 50, 1)}<span>${says}</span></button><small>You pay with OMIINS, the in-game currency</small></div>`;
+let foilBeat = 0; setInterval(() => { if (document.hidden || !glassy()) return; foilBeat++; const now = performance.now(); for (const cv of $$(foilBeat % 2 ? '[data-coin]' : '[data-coin],[data-foil],[data-iidon]')) { // the slow colors need only half as many pictures
+  const v = cv.closest('.view'), dark = black(); if (sheet.contains(cv) ? !sheet.open : sheet.open || v && v.id !== 'v' + view) continue; if (still && cv._on === dark) continue; pourGlass(now); if (('foil' in cv.dataset ? drawFoil : 'iidon' in cv.dataset ? drawTitle : drawCoin)(cv, now) !== false) cv._on = dark; } }, 40);
 function shoutWhy(id) { const q = shouts.find(s => s.id === id), a = q && person(q.by); if (!a) return; open('Ad', `<p>${esc(a.name)} spent OMIINS so people see this.</p><p class="note">DIITO shows ads in no order, and uses nothing about you to choose them.</p><div class="stack" style="margin-top:14px"><button class="btn" data-shreport="${esc(id)}">Report</button><button class="btn line" data-block="${esc(kin(q.by).join())}">Block ${esc(a.name)}</button>${boss ? `<button class="btn line" data-shend="${esc(id)}">Take down</button>` : ''}</div>`); }
 function shoutSheet(what) {
   if (cloud && !cloud.user) return join(); if (!S.accounts.length) return profile(); const mine = posts.filter(p => S.accounts.some(a => a.id === p.by) && !p.hid).sort((a, b) => b.at - a.at); if (what) shoutPick.what = what; if (shoutPick.what !== 'room' && !mine.some(p => p.id === shoutPick.what)) shoutPick.what = 'room';
@@ -1370,7 +1380,7 @@ setInterval(() => { let n = 0; for (const [k, v] of inNow) if (Date.now() - v.at
 // while Explore is open it listens too, so the count under the sphere is true
 let peeking = false; function entPeek() { const want = view === 'explore' && !document.hidden && !!(cloud && cloud.user); if (want === peeking) return; peeking = want; if (want) cloud.live.open(entHeard, () => cloud.live.send({ t: 'who', id: '' })); else if (!Ent.on) cloud.live.close(); }
 document.addEventListener('visibilitychange', entPeek);
-const entDoor = () => `<button class="door" data-go="ent" aria-label="Go to IIDON. ${entLine()}"><canvas data-peek></canvas>${entTitle}<small>${entLine()}</small></button>`;
+const entDoor = () => `<button class="door" data-go="ent" aria-label="Go to IIDON. ${entLine()}"><span class="globe"><canvas data-peek></canvas>${entTitle}</span><small>${entLine()}</small></button>`;
 const peek = () => { const c = $('[data-peek]', V.explore); if (c) Ent.peek(c); };
 // words out loud: the server looks at them first and passes them on to everybody who is in there. They are not saved in DIITO
 let lastOut = 0; async function sayOut(f) {

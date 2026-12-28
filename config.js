@@ -1,1 +1,1 @@
-window.DIITO = { url: "https://erlsaevwblqbppshxnir.supabase.co", key: "sb_publishable_NayrfIepwPicKHOCyXB19w_PRnwmGCm", v: "3474292294" };
+window.DIITO = { url: "https://erlsaevwblqbppshxnir.supabase.co", key: "sb_publishable_NayrfIepwPicKHOCyXB19w_PRnwmGCm", v: "3923712685" };
