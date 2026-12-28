@@ -420,7 +420,7 @@ function drawExplore() {
   if (locked()) { const k = document.activeElement && document.activeElement.dataset.key; V.explore.innerHTML = Word.html(wordTalk); if (k) { const b = $(`[data-key="${k}"]`, V.explore); if (b) b.focus({ preventScroll: true }); } return; }
   const a = acc(), L = (sort === 'top' ? all().map((p, i) => [count(p), i, p]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).map(x => x[2]) : ranked().filter(p => sort !== 'friends' || onto(p.by))).filter(p => (!only || (only[0] === '#' ? hashesOf(p).includes(only.slice(1)) : names(p).includes(only))) && (sort !== 'word' || hashesOf(p).includes(Word.today().toLowerCase())));
   V.explore.innerHTML = `<div class="tools"><div class="tabs">${[['top', 'Top'], ['you', 'For you'], ['friends', 'Friends']].map(([k, n]) => `<button data-sort="${k}" aria-pressed="${sort === k}">${n}</button>`).join('')}</div><button class="ic" id="find" aria-label="Search art and people">${I.find}</button><a class="ic" href="https://diito.com.co" target="_blank" rel="noopener" aria-label="DIITO store">${I.shop}</a><button class="ic" data-go="frats" data-n="${waiting()}" aria-label="Frats">${I.crest}</button></div>
-  ${only || sort === 'word' || cloud && !cloud.user ? '' : entDoor()}${!only && Word.found() ? `<div class="wday"><small>WORDII</small><button class="wide" data-sort="word" aria-label="See everything made for ${Word.today()}">${Word.today()}</button>${sort === 'word' ? `<p>Put #${Word.today()} in your post to add to it.</p>` : ''}<button class="btn" data-word="make">Make it</button></div>` : ''}${!only && sort !== 'word' && busyTags().length ? `<div class="hrow">${busyTags().filter(h => h !== Word.today().toLowerCase()).slice(0, 12).map(hashy).join('')}</div>` : ''}${only ? `<div class="onlytop"><h1 class="wide">${esc(only)}</h1><button class="ic" data-kindof="" aria-label="Show every kind of art">${I.x}</button></div>` : ''}${L.length ? `<div class="grid two">${L.map(p => { const n = count(p), w = person(p.by); return `<button data-open="${esc(p.id)}" aria-label="${esc(plain(p.title))}${w ? ` by ${esc(full(w))}` : ''}, ${n} ${n === 1 ? 'smiley' : 'smileys'}">${thumb(p)}${n ? `<em>${I.smile}${n}</em>` : ''}</button>`; }).join('')}</div>` : `<div class="empty"><p>${sort === 'word' ? 'Nobody has made it yet. Go first.' : sort === 'friends' ? 'Follow someone and their art shows up here.' : 'Nothing here yet.'}</p></div>`}`; peek();
+  ${only ? '' : sort === 'word' ? `<div class="wday"><small>WORDII</small><b class="wide">${Word.today()}</b><p>Put #${Word.today()} in your post to add to it.</p><button class="btn" data-word="make">Make it</button></div>` : `${Word.found() ? `<button class="wline wide" data-sort="word" aria-label="WORDII: ${Word.today()}. See everything made for it">WORDII <i>•</i> ${Word.today()}</button>` : ''}${cloud && !cloud.user ? '' : entDoor()}<div class="bowline">${foil(98, 1)}</div>`}${!only && sort !== 'word' && busyTags().length ? `<div class="hrow">${busyTags().filter(h => h !== Word.today().toLowerCase()).slice(0, 12).map(hashy).join('')}</div>` : ''}${only ? `<div class="onlytop"><h1 class="wide">${esc(only)}</h1><button class="ic" data-kindof="" aria-label="Show every kind of art">${I.x}</button></div>` : ''}${L.length ? `<div class="grid two">${L.map(p => { const n = count(p), w = person(p.by); return `<button data-open="${esc(p.id)}" aria-label="${esc(plain(p.title))}${w ? ` by ${esc(full(w))}` : ''}, ${n} ${n === 1 ? 'smiley' : 'smileys'}">${thumb(p)}${n ? `<em>${I.smile}${n}</em>` : ''}</button>`; }).join('')}</div>` : `<div class="empty"><p>${sort === 'word' ? 'Nobody has made it yet. Go first.' : sort === 'friends' ? 'Follow someone and their art shows up here.' : 'Nothing here yet.'}</p></div>`}`; peek();
 }
 
 /* ---------- profile ---------- */
@@ -520,27 +520,26 @@ setInterval(() => {
   if (!cloud || !cloud.user || document.hidden || sheet.open || !V[view]) return;
   for (const e of $$('[data-shout]', V[view])) { const b = e.getBoundingClientRect(), y = b.top + b.height / 2; if (y < 60 || y > innerHeight - 60) continue; e._s = (e._s || 0) + 1; const id = e.dataset.shout, s = $('[data-shskip]', e); if (s && e._s >= SKIP) s.hidden = false; if (e._s === 2 && !heard().has(id)) { heard().add(id); try { localStorage.setItem('diito-heard', JSON.stringify({ day: heard.day, ids: [...heard()] })); } catch (x) {} cloud.bank('saw_shout', { shout: id, tap: false }).catch(() => heard().delete(id)); } }
 }, 1000);
-// the pixel rainbow: 42 flat colors in slanted steps that move along. The ad buttons, the question mark and the IIDON title have it
+// the pixel rainbow: 42 flat colors in slanted steps that move along. The letters of the ad buttons and IIDON, the question mark and the line on the home page have it
 const BOW = (() => { const K = [[255, 45, 85], [255, 140, 0], [255, 214, 0], [25, 216, 107], [0, 190, 255], [90, 61, 255], [255, 45, 208]]; return Array.from({ length: 42 }, (_, i) => { const k = Math.floor(i / 6), f = i % 6 / 6, A = K[k], B = K[(k + 1) % 7]; return A.map((c, n) => c + (B[n] - c) * f); }); })();
 const stepOf = (i, j, t) => ((Math.floor(i * .8 + j * .5 - (still ? 0 : t / 160)) % 42) + 42) % 42;
-function drawFoil(cv, t, deep = !black()) { // one dot of the canvas is one pixel of the rainbow. A little deeper on white and lighter on black, so the letters stay easy to read
+function drawFoil(cv, t, deep = !black()) { // one dot of the canvas is one pixel of the rainbow. A little deeper on white and lighter on black, so it stays easy to read
   const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const C = BOW[stepOf(i, j, t)], o = (j * W + i) * 4; for (let n = 0; n < 3; n++) D[o + n] = deep ? C[n] * .84 : C[n] * .84 + 41; D[o + 3] = 255; }
   x.putImageData(m, 0, 0);
 }
-// the title is letters filled with the rainbow, and lies on the white sphere. Now and then strips of it jump sideways
-const bow1 = document.createElement('canvas'); bow1.width = 60; bow1.height = 20;
+// letters filled with the rainbow: the IIDON title, which lies on the white sphere, and the ad buttons. Now and then strips of them jump sideways
+const bow1 = document.createElement('canvas'); bow1.width = 140; bow1.height = 16;
 function drawTitle(cv, t) {
-  const face = "400 120px 'Jersey 10'"; if (!cv._c) { if (!document.fonts.check(face)) { document.fonts.load(face); cv._wait = (cv._wait || 0) + 1; if (cv._wait < 40) return false; } const c = cv._c = document.createElement('canvas'), m = c.getContext('2d'); m.font = face; c.width = cv.width = Math.ceil(m.measureText('IIDON').width) + 44; c.height = cv.height = 92; }
-  const c = cv._c, W = c.width, H = c.height, m = c.getContext('2d'), x = cv.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.font = face; m.lineJoin = 'miter'; m.lineWidth = 4; m.fillText('IIDON', 22, 82); m.strokeText('IIDON', 22, 82);
-  drawFoil(bow1, t, true); m.globalCompositeOperation = 'source-in'; m.imageSmoothingEnabled = false; m.drawImage(bow1, 0, 0, 60 * 6, 20 * 6);
+  const face = "400 120px 'Jersey 10'", says = cv.dataset.iidon; if (cv._says !== says) { if (!document.fonts.check(face)) { document.fonts.load(face); cv._wait = (cv._wait || 0) + 1; if (cv._wait < 40) return false; } cv._says = says; const c = cv._c = document.createElement('canvas'), m = c.getContext('2d'); m.font = face; c.width = cv.width = Math.ceil(m.measureText(says).width) + 44; c.height = cv.height = 92; }
+  const c = cv._c, W = c.width, H = c.height, m = c.getContext('2d'), x = cv.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.font = face; m.lineJoin = 'miter'; m.lineWidth = 4; m.fillText(says, 22, 82); m.strokeText(says, 22, 82);
+  drawFoil(bow1, t, says === 'IIDON' || black()); m.globalCompositeOperation = 'source-in'; m.imageSmoothingEnabled = false; m.drawImage(bow1, 0, 0, 140 * 6, 16 * 6); // deep on the white sphere and on white buttons, bright on black ones
   x.clearRect(0, 0, W, H); const g = t % 2900, bad = !still && (g < 330 || g > 1650 && g < 1820), beat = Math.floor(t / 80); if (!bad) return x.drawImage(c, 0, 0);
   for (let i = 0; i < 6; i++) { const y = Math.round(H * i / 6), h = Math.round(H * (i + 1) / 6) - y, k = Math.abs(Math.sin(beat * 12.9 + i * 78.2) * 43758.5) % 1; x.drawImage(c, 0, y, W, h, k < .5 ? 0 : Math.round((k - .75) * 84), y, W, h); }
 }
-// the OMIIN: a thick, glossy coin that turns and floats. All of it is one color, which slowly becomes the next. An O is pressed lightly into one side and a II into the other
-const cutO = (p, q) => p < .4 && q < .52 && !(p < .16 && q < .28), cutII = (p, q) => p > .09 && p < .36 && q < .5;
+// the OMIIN: a thick, glossy coin that turns and floats. All of it is one color, which slowly becomes the next.
 function drawCoin(cv, t) {
-  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, a = still ? .5 : t / 900, c = Math.cos(a), s = Math.sin(a), O = c >= 0, side = O ? 1 : -1, w = Math.max(Math.abs(c), .015), R = W * .46, off = s * side * .17, cy = H / 2 + (still ? 0 : Math.sin(t / 520) * (H - W) * .4), cut = O ? cutO : cutII; D.fill(0);
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, a = still ? .5 : t / 900, c = Math.cos(a), s = Math.sin(a), side = c >= 0 ? 1 : -1, w = Math.max(Math.abs(c), .015), R = W * .46, off = s * side * .17, cy = H / 2 + (still ? 0 : Math.sin(t / 520) * (H - W) * .4); D.fill(0);
   const at = still ? 24 : t / 500 % 42, k0 = Math.floor(at), P = BOW[k0].map((q, n) => q + (BOW[(k0 + 1) % 42][n] - q) * (at - k0)), put1 = (o, L, z, al) => { for (let n = 0; n < 3; n++) { const q = Math.min(255, P[n] * L); D[o + n] = q + (255 - q) * z; } D[o + 3] = al; };
   for (let j = 0; j < H; j++) {
     const v = (j + .5 - cy) / R, k = 1 - v * v; if (k <= 0) continue; const half = Math.sqrt(k), wide = half * w + Math.abs(off), q = Math.abs(v);
@@ -549,15 +548,13 @@ function drawCoin(cv, t) {
       if (p > half) { put1(o, .62 - .12 * v, Math.abs(v + .45) < .12 ? .4 : 0, al); continue; } // the thick edge
       const r = Math.hypot(u, v), lit = r ? -(u * .6 + v * .8) / r : 0; let L = .94, z = .06;
       if (r > .94) { L = .68; z = 0; } else if (r > .8) { L = 1; z = lit > .78 ? .75 : .14 + .1 * lit; } else if (r > .74) { L = lit > 0 ? .66 : 1; z = lit > 0 ? 0 : .3; } // the rim, its glossy arc and its shadow
-      else if (cut(p, q)) { L = cut(Math.abs(u - .055), Math.abs(v - .055)) ? .7 : .45; z = 0; } // pressed in: a little darker, with a shadow along its top left
-      else if (cut(Math.abs(u - .05), Math.abs(v - .05))) z = .5; // and light catching its bottom right lip
       put1(o, L, z, al);
     }
   }
   x.putImageData(m, 0, 0);
 }
-const foil = (w, h) => `<canvas data-foil width="${w}" height="${h}" aria-hidden="true"></canvas>`, entTitle = '<canvas class="iidon" data-iidon width="300" height="92" role="img" aria-label="IIDON"></canvas>';
-const adButton = (on, says) => `<div class="adb"><button type="button" class="btn rain" ${on}>${foil(91, 13)}<span>${says}</span></button><small>You pay with OMIINS, the in-game currency</small></div>`;
+const foil = (w, h) => `<canvas data-foil width="${w}" height="${h}" aria-hidden="true"></canvas>`, entTitle = '<canvas class="iidon" data-iidon="IIDON" width="300" height="92" role="img" aria-label="IIDON"></canvas>';
+const adButton = (on, says) => `<div class="adb"><button type="button" class="btn rain" ${on}><canvas data-iidon="${says.toUpperCase()}" width="300" height="92" role="img" aria-label="${says}"></canvas></button><small>You pay with OMIINS, the in-game currency</small></div>`;
 let foilBeat = 0; setInterval(() => { if (document.hidden) return; foilBeat++; const now = performance.now(); for (const cv of $$(foilBeat % 2 ? '[data-coin]' : '[data-coin],[data-foil],[data-iidon]')) { // the slow colors need only half as many pictures
   const v = cv.closest('.view'), dark = black(); if (sheet.contains(cv) ? !sheet.open : sheet.open || v && v.id !== 'v' + view) continue; if (still && cv._on === dark) continue; if (('foil' in cv.dataset ? drawFoil : 'iidon' in cv.dataset ? drawTitle : drawCoin)(cv, now) !== false) cv._on = dark; } }, 40);
 function shoutWhy(id) { const q = shouts.find(s => s.id === id), a = q && person(q.by); if (!a) return; open('Ad', `<p>${esc(a.name)} spent OMIINS so people see this.</p><p class="note">DIITO shows ads in no order, and uses nothing about you to choose them.</p><div class="stack" style="margin-top:14px"><button class="btn" data-shreport="${esc(id)}">Report</button><button class="btn line" data-block="${esc(kin(q.by).join())}">Block ${esc(a.name)}</button>${boss ? `<button class="btn line" data-shend="${esc(id)}">Take down</button>` : ''}</div>`); }
@@ -571,7 +568,7 @@ function shoutSheet(what) {
 const shoutErr = e => { const m = e && e.message || ''; return /too_few/.test(m) ? few(e) : /enough/.test(m) ? 'You can run three ads at once. End one first.' : /bad_words/.test(m) ? RUDE : 'That did not work. Try again.'; };
 function shoutTap(b, d, e) {
   if (d.act === 'shouts') { shoutSheet(); if (cloud) Bank.load(); return 1; } if (d.shfor) { shoutSheet(d.shfor); return 1; } if (d.shwhy) { shoutWhy(d.shwhy); return 1; }
-  if ('shnext' in d) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); $('span', b).textContent = on ? 'It will be an ad' : 'Make it an ad'; $('#shnote').hidden = !on; return 1; }
+  if ('shnext' in d) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); const q = $('canvas', b); q.dataset.iidon = (q.ariaLabel = on ? 'It will be an ad' : 'Make it an ad').toUpperCase(); $('#shnote').hidden = !on; return 1; }
   if (d.shpick) { shoutPick.what = d.shpick; $$('[data-shpick]', sheet).forEach(q => q.setAttribute('aria-pressed', q === b)); return 1; }
   if (d.shsize) { shoutPick.size = +d.shsize; $$('[data-shsize]', sheet).forEach(q => q.setAttribute('aria-pressed', q === b)); $('#shbuy').textContent = `Start it, ${omiins(shoutPick.size * 2)}`; return 1; }
   if ('shskip' in d) { const v = V[view]; v.scrollBy({ top: v.clientHeight, behavior: still ? 'auto' : 'smooth' }); return 1; }
