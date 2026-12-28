@@ -1300,7 +1300,7 @@ async function saveAsk() {
   const q = $('#wq1').value.trim().replace(/\s+/g, ' '), b = $('form > .btn', sheet); if (q.length < 4) return err('Write your question first.'); const twin = asks.find(a => a.q.toLowerCase() === q.toLowerCase()); if (twin) { sheet.close(); Wiib.open(twin.id); return toast('Somebody asked that already.'); }
   const id = 'q' + uid(), x = { by: S.active, q, at: Date.now(), ate: '' }; b.disabled = true; err(''); try { await put('asks/' + id, x); if (!asks.some(a => a.id === id)) asks.push({ ...x, id }); drafts = {}; sheet.close(); Wiib.open(id); } catch (e) { b.disabled = false; err(rude(e) ? RUDE : 'That did not send. Try again.'); }
 }
-// a spider eats a question, or lets it go again when the answer was not one
+// a spider wraps up a question, or lets it go again when the answer was not one
 const feed = (id, ate) => { const a = asks.find(q => q.id === id); if (!a) return; const { id: _, ...x } = a; put('asks/' + id, { ...x, ate }).then(() => { const b = asks.find(q => q.id === id); if (b) b.ate = ate; Wiib.open(ate ? '' : id); }, () => toast('That did not save. Try again.')); };
 function addFind(to, ans = '') {
   if (!cloud) return toast('Adding works in the public app.'); if (!cloud.user) return join(); if (!S.accounts.length) return profile(); const t = Wiib.all().find(f => f.id === to), k = t ? t.s : '', why = asks.find(a => a.id === ans), flies = asks.filter(a => !a.ate).sort((x, y) => y.at - x.at).slice(0, 40);
@@ -1314,6 +1314,7 @@ async function saveFind(to) {
 function wiibTap(d) {
   if ('wg' in d) { if (sheet.open) sheet.close(); Wiib.open(d.wg); return 1; } if ('wadd' in d) { addFind(d.wadd, d.wans); return 1; }
   if ('wask' in d) { askWeb(); return 1; } if (d.weat) { feed(d.weat, d.with); return 1; } if (d.wspit) { feed(d.wspit, ''); return 1; } if (d.wfree) { drop('asks/' + d.wfree).then(() => { Wiib.open(''); toast('Removed.'); }, () => toast('That did not work. Try again.')); return 1; }
+  if ('wdone' in d) { open('Answered', `<ul class="wrows">${Wiib.answered()}</ul>`); return 1; }
   if ('wall' in d) { open('Every spiider', '<input class="in" id="wq" autocomplete="off" aria-label="Search the spiiders" placeholder="Try water or artists"><ul class="wrows" id="whits"></ul>'); const run = () => { $('#whits').innerHTML = Wiib.list($('#wq').value); }; $('#wq').oninput = run; run(); return 1; }
   if (d.wok) { const { id, ...x } = finds.find(q => q.id === d.wok); put('finds/' + id, { ...x, ok: true }).then(() => { finds.find(q => q.id === id).ok = true; const a = asks.find(q => q.id === x.ans && !q.ate); if (a) a.ate = id; bag(); if (a) Wiib.open(''); else drawWiib(); toast('Approved. Everyone can see it now.'); }, () => toast('That did not save. Try again.')); return 1; }
   if (d.wdrop) { drop('finds/' + d.wdrop).then(() => { bag(); Wiib.open(''); toast('Removed.'); }, () => toast('That did not work. Try again.')); return 1; }

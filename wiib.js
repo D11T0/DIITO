@@ -1,5 +1,5 @@
 /* II: INTERACTIVE INTELLIGENCE, or the WORLD WIDE WIIB: a web of research on making AI good. The findings are spiders. They are in wiib-data.js, and people's own
-   come from the app. A question is a fly. It is stuck on the web until a spider with a source that answers it comes and eats it.
+   come from the app. A question is a fly. It is stuck on the web until a spider with a source that answers it comes and wraps it in silk. Then it stays, so people can still see what was asked.
    Home is black or white. Inside a strand the whole screen takes that strand's color, the way a post takes its artist's. */
 const Wiib = (() => {
   const KEYS = Object.keys(STRANDS), PX = 3;
@@ -26,10 +26,10 @@ const Wiib = (() => {
     added().filter(x => x.to === id).forEach(x => out.push({ id: x.id, why: 'Added as a follow-up.' })); return out;
   };
 
-  /* questions. One that was seen open and has been answered since is eaten while you watch */
+  /* questions. One that was seen open and has been answered since is wrapped up while you watch */
   const SEEN = 'diito-flies'; let feast = null, seen = []; try { seen = JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) {}
-  const asks = () => X.asks().filter(a => a.q), ask = id => asks().find(a => a.id === id), eaten = a => a.ate && get(a.ate), isFly = n => n.on && n.el.classList.contains('fly');
-  const flies = () => asks().filter(a => !eaten(a) || feast && feast.id === a.id || seen.includes(a.id)).sort((x, y) => y.at - x.at).slice(0, 14);
+  const asks = () => X.asks().filter(a => a.q), ask = id => asks().find(a => a.id === id), eaten = a => a.ate && get(a.ate), isFly = n => n.on && n.el.classList.contains('fly'), wrapped = a => eaten(a) && !seen.includes(a.id);
+  const newest = L => L.sort((x, y) => y.at - x.at), flies = () => { const L = asks(); return [...newest(L.filter(a => !wrapped(a))).slice(0, 14), ...newest(L.filter(wrapped)).slice(0, 10)]; }; // the web has room for so many. The rest are in the lists
   const keep = L => { seen = L.slice(-60); try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch (e) {} };
   function hunt() { // send out the next spider that has an answer
     if (view.t !== 'home') { feast = null; return; } const L = asks(); for (const a of L) if (!eaten(a) && !seen.includes(a.id)) seen.push(a.id); keep(seen.filter(id => L.some(a => a.id === id)));
@@ -98,10 +98,10 @@ const Wiib = (() => {
   }
   const LEGS = [[[2, -2], [3, -3], [3, -4]], [[2, -1], [3, -1], [4, -2]], [[2, 0], [3, 0], [4, 1]], [[2, 1], [3, 2], [3, 3]]];
   // a fly, stuck by its feet. It buzzes now and then, and silk goes around it when it is caught
-  const FLY = ['.o...o.', '..ooo..', 'vv#o#vv', 'vvv#vvv', '.vv#vv.', 'o.o#o.o', '.o.#.o.'], BUZZ = ['.o...o.', '..ooo..', '..#o#..', 'vvv#vvv', 'vvv#vvv', 'o.o#o.o', '.o.#.o.'], SILK = ['..www..', '.wwoww.', 'wowwwow', 'wwwowww', 'wowwwow', '.wwoww.', '..www..'];
+  const FLY = ['.o...o.', '..ooo..', 'vv#o#vv', 'vvv#vvv', '.vv#vv.', 'o.o#o.o', '.o.#.o.'], BUZZ = ['.o...o.', '..ooo..', '..#o#..', 'vvv#vvv', 'vvv#vvv', 'o.o#o.o', '.o.#.o.'], SILK = ['..www..', '.wwwoo.', 'vwoowwv', 'voowwov', '.wwoow.', '.oowww.', '..www..'];
   function fly(x, n, now) {
-    const hub = n.el.classList.contains('hub'), z = hub ? 3 : 1, a = ask(n.id), f = feast && feast.id === n.id && feast.at ? (now - feast.at) / 1500 : 0, done = hub && a && eaten(a), at = now / 1000 + n.id.charCodeAt(1), buzz = !still && !f && !done && at % 4.2 < 1.1, j = buzz ? (now / 60 | 0) % 2 : 0, rows = done || f > .35 ? SILK : buzz && (now / 45 | 0) % 2 ? BUZZ : FLY;
-    const ink = x.fillStyle, paper = getComputedStyle(el).backgroundColor, l = Math.round(n.x / PX) - (3.5 * z | 0) + (f && f < .8 ? (now / 50 | 0) % 2 : j), u = Math.round(n.y / PX) - (3.5 * z | 0); if (f > .75) { for (let i = 0; i < 6; i++) { const g = i * 1.05, r = (f - .75) * 34; x.fillRect(Math.round(n.x / PX + Math.cos(g) * r), Math.round(n.y / PX + Math.sin(g) * r), 1, 1); } if (f > .85) return; }
+    const hub = n.el.classList.contains('hub'), z = hub ? 3 : 1, a = ask(n.id), f = feast && feast.id === n.id && feast.at ? (now - feast.at) / 1500 : 0, done = !f && a && (hub ? eaten(a) : wrapped(a)), at = now / 1000 + n.id.charCodeAt(1), buzz = !still && !f && !done && at % 4.2 < 1.1, j = buzz ? (now / 60 | 0) % 2 : 0, rows = done ? SILK : f ? FLY.map((r, i) => i < f * 9 ? SILK[i] : r) : buzz && (now / 45 | 0) % 2 ? BUZZ : FLY;
+    const ink = x.fillStyle, paper = getComputedStyle(el).backgroundColor, l = Math.round(n.x / PX) - (3.5 * z | 0) + (f && f < .8 ? (now / 50 | 0) % 2 : j), u = Math.round(n.y / PX) - (3.5 * z | 0);
     if (!hub && !f) { x.fillStyle = paper; x.globalAlpha = .8; x.fillRect(l - 1, u - 2, 9, 11); x.fillRect(l - 2, u - 1, 11, 9); x.globalAlpha = 1; }
     const lit = paper === 'rgb(255, 255, 255)' ? 46 : 62; rows.forEach((r, q) => [...r].forEach((c, i) => { if (c === '.') return; const hue = `hsl(${(i * 24 + q * 30 + (still ? 0 : at * 90)) % 360 | 0} 100% ${lit}%)`; if (c === 'w') { x.fillStyle = paper; x.fillRect(l + i * z, u + q * z, z, z); x.fillStyle = ink; x.globalAlpha = .3; } else { x.fillStyle = c === 'o' ? ink : hue; if (c === 'v') x.globalAlpha = .55; } x.fillRect(l + i * z, u + q * z, z, z); x.globalAlpha = 1; })); x.fillStyle = ink;
   }
@@ -135,14 +135,14 @@ const Wiib = (() => {
   /* the words under it */
   const SM = `<i class="mk flym" aria-hidden="true"><svg viewBox="0 0 10 9" shape-rendering="crispEdges"><path d="M3 2h4v4h-4zM4 6h2v1h-2z${LEGS.flatMap(L => L.flatMap(([i, j]) => [`M${5 + i} ${4 + j}h1v1h-1z`, `M${4 - i} ${4 + j}h1v1h-1z`])).join('')}"/></svg></i>`;
   const row = (f, why) => `<li><button data-wg="${X.esc(f.id)}">${SM}<span><b>${X.wash(f.t)}</b>${why ? `<small>${X.esc(why)}</small>` : ''}</span></button></li>`;
-  const FM = `<i class="mk flym" aria-hidden="true"><svg viewBox="0 0 7 7" shape-rendering="crispEdges">${FLY.map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<path d="M${x} ${y}h1v1h-1z"${c === 'v' ? ' opacity=".45"' : ''}/>`).join('')).join('')}</svg></i>`;
-  const arow = a => `<li><button data-wg="${X.esc(a.id)}">${FM}<span><b>${X.wash(a.q)}</b></span></button></li>`;
+  const pic = R => `<i class="mk flym" aria-hidden="true"><svg viewBox="0 0 7 7" shape-rendering="crispEdges">${R.map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<path d="M${x} ${y}h1v1h-1z"${c === 'v' ? ' opacity=".45"' : c === 'w' ? ' opacity=".3"' : ''}/>`).join('')).join('')}</svg></i>`, FM = pic(FLY), WM = pic(SILK);
+  const arow = a => `<li><button data-wg="${X.esc(a.id)}">${eaten(a) ? WM : FM}<span><b>${X.wash(a.q)}</b></span></button></li>`;
   const up = (id, t) => `<button class="wup" data-wg="${id}">${X.back}${X.esc(t)}</button>`;
   function words() {
     if (view.t === 'home') {
-      const wait = X.boss() ? added().filter(f => !f.ok) : [], stuck = asks().filter(a => !eaten(a)).sort((x, y) => y.at - x.at);
-      panel.innerHTML = `<div class="row">${X.canAsk() ? '<button class="btn" data-wask>Ask a question</button>' : ''}<button class="btn line" data-wadd="">Add a spiider</button></div><p>Questions land on the web as fliies. Spiiders bring sources, and eat the fliies they can answer. Tap one to see what it is.</p>
-      ${stuck.length ? `<h3 class="wide">${stuck.length + ' fliies'} waiting</h3><ul class="wrows">${stuck.slice(0, 5).map(arow).join('')}</ul>` : ''}<h2 class="wide">It's not AI,<br>it's II</h2><p>AI is already here, and we may be approaching the singularity: the point where it outsmarts us and keeps improving itself.</p><p>That is why we need II. People and machines think together, with people in charge, and we do our best to keep AI sustainable and ethical.</p><button class="wlink" data-wall>See all ${all().length} spiiders</button>
+      const wait = X.boss() ? added().filter(f => !f.ok) : [], stuck = newest(asks().filter(a => !eaten(a))), done = newest(asks().filter(eaten));
+      panel.innerHTML = `<div class="row">${X.canAsk() ? '<button class="btn" data-wask>Ask a question</button>' : ''}<button class="btn line" data-wadd="">Add a spiider</button></div><p>Questions land on the web as fliies. Spiiders bring sources, and wrap up the fliies they can answer. Tap one to see what it is.</p>
+      ${stuck.length ? `<h3 class="wide">${stuck.length + ' fliies'} waiting</h3><ul class="wrows">${stuck.slice(0, 5).map(arow).join('')}</ul>` : ''}${done.length ? `<h3 class="wide">${done.length} answered</h3><ul class="wrows">${done.slice(0, 5).map(arow).join('')}</ul>${done.length > 5 ? '<button class="wlink" data-wdone>See all answered questions</button>' : ''}` : ''}<h2 class="wide">It's not AI,<br>it's II</h2><p>AI is already here, and we may be approaching the singularity: the point where it outsmarts us and keeps improving itself.</p><p>That is why we need II. People and machines think together, with people in charge, and we do our best to keep AI sustainable and ethical.</p><button class="wlink" data-wall>See all ${all().length} spiiders</button>
       ${wait.length ? `<h3 class="wide">Waiting for your yes</h3><ul class="wrows">${wait.map(f => row(f, STRANDS[f.s].n)).join('')}</ul>` : ''}`;
     } else if (view.t === 'strand') {
       const s = STRANDS[view.k], more = all().filter(f => f.s === view.k).slice(8);
@@ -150,7 +150,7 @@ const Wiib = (() => {
     } else if (view.t === 'ask') {
       const a = view.a, eat = eaten(a), L = eat ? [eat] : guess(a.q), judge = X.boss() || X.mine(a.by), sent = added().some(f => !f.ok && f.ans === a.id);
       panel.innerHTML = `${up('', 'Whole web')}<h2 class="wide">${X.wash(a.q)}</h2><p class="note">Asked by ${X.esc(X.name(a.by))}.</p>
-      ${eat ? `<h3 class="wide">Eaten by</h3><ul class="wrows">${row(eat, eat.f)}</ul>${judge ? `<div class="row"><button class="btn line" data-wspit="${X.esc(a.id)}">That did not answer it</button></div>` : ''}`
+      ${eat ? `<h3 class="wide">Wrapped up by</h3><ul class="wrows">${row(eat, eat.f)}</ul>${judge ? `<div class="row"><button class="btn line" data-wspit="${X.esc(a.id)}">That did not answer it</button></div>` : ''}`
       : `${L.length ? `<h3 class="wide">${L.length === 1 ? 'This spiider' : 'These spiiders'} might know</h3><div class="wmaybe">${L.map(f => `<ul class="wrows">${row(f, f.f)}</ul>${judge ? `<button class="btn" data-weat="${X.esc(a.id)}" data-with="${X.esc(f.id)}">Yes, this answers it</button>` : ''}`).join('')}</div>` : '<p>No spiider on the web knows this yet. The fliies stay until somebody brings a source.</p>'}
       ${sent ? '<p class="note">A source for this one is waiting for MOZOW\'s yes.</p>' : ''}<div class="row"><button class="btn line" data-wadd="" data-wans="${X.esc(a.id)}">Add a spiider that answers it</button></div>`}
       ${judge ? `<div class="row"><button class="btn line" data-wfree="${X.esc(a.id)}">Remove this question</button></div>` : ''}`;
@@ -160,12 +160,12 @@ const Wiib = (() => {
       <a class="btn" href="${X.esc(f.u)}" target="_blank" rel="noopener">Read the source</a><p class="note">${X.esc(host)}. ${X.wash((f.w || '').replace(/([^.])$/, '$1.'))}${f.by ? ` Added by ${X.esc(X.name(f.by))}.` : ''}</p>
       <p class="note">${f.by ? (f.ok ? 'MOZOW said yes to this one. Read the source yourself before you trust it.' : 'Only you and MOZOW can see this until MOZOW says yes.') : 'Compared with the linked page on 23 December 2026, not with the whole study behind it.'}</p>
       ${f.by && (X.boss() || X.mine(f.by)) ? `<div class="row">${X.boss() && !f.ok ? `<button class="btn" data-wok="${X.esc(f.id)}">Approve</button>` : ''}<button class="btn line" data-wdrop="${X.esc(f.id)}">Remove</button></div>` : ''}
-      ${ate.length ? `<h3 class="wide">Questions it ate</h3><ul class="wrows">${ate.map(arow).join('')}</ul>` : ''}${th.length ? `<h3 class="wide">Threads</h3><p class="note">Claude's reading of how these connect, not a claim from the papers.</p><ul class="wrows">${th.map(t => row(get(t.id), t.why)).join('')}</ul>` : ''}<div class="row"><button class="btn line" data-wadd="${X.esc(f.id)}">Add a spiider to this</button></div>`;
+      ${ate.length ? `<h3 class="wide">Questions it answered</h3><ul class="wrows">${ate.map(arow).join('')}</ul>` : ''}${th.length ? `<h3 class="wide">Threads</h3><p class="note">Claude's reading of how these connect, not a claim from the papers.</p><ul class="wrows">${th.map(t => row(get(t.id), t.why)).join('')}</ul>` : ''}<div class="row"><button class="btn line" data-wadd="${X.esc(f.id)}">Add a spiider to this</button></div>`;
     }
   }
   function open(id) { const f = get(id), a = ask(id); view = STRANDS[id] ? { t: 'strand', k: id } : a ? { t: 'ask', a } : f ? { t: 'find', f } : { t: 'home' }; el.scrollTop = 0; draw2(); const h = panel.querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); }
   function card(id) { // what one of them is, before you go to its page
-    const f = get(id), a = ask(id); if (a) { const e = eaten(a); X.show('Fliies', `<div class="bug">${FM}</div><p class="bugsay">${X.wash(a.q)}</p><p class="note">A question from ${X.esc(X.name(a.by))}. ${e ? 'A spiider answered it.' : 'It waits for a spiider that knows.'}</p><button class="btn" data-wg="${X.esc(id)}">${e ? 'See the answer' : 'See who might know'}</button>`); }
+    const f = get(id), a = ask(id); if (a) { const e = eaten(a); X.show('Fliies', `<div class="bug">${e ? WM : FM}</div><p class="bugsay">${X.wash(a.q)}</p><p class="note">A question from ${X.esc(X.name(a.by))}. ${e ? 'A spiider answered it and wrapped it up.' : 'It waits for a spiider that knows.'}</p><button class="btn" data-wg="${X.esc(id)}">${e ? 'See the answer' : 'See who might know'}</button>`); }
     else if (f) X.show('Spiider', `<div class="bug">${SM}</div><p class="bugsay">${X.wash(f.t)}</p><p>${X.wash(f.f)}</p><p class="note">A finding about good AI, with a source. ${X.esc(STRANDS[f.s].n)}.</p><button class="btn" data-wg="${X.esc(id)}">Follow it</button>`);
   }
   const color = () => view.t === 'home' || view.t === 'ask' ? '' : STRANDS[view.k || view.f.s].g;
@@ -178,6 +178,7 @@ const Wiib = (() => {
   return {
     KEYS, all, color, home: () => { view = { t: 'home' }; }, open,
     waiting: () => added().filter(f => !f.ok).length,
+    answered: () => newest(asks().filter(eaten)).map(arow).join(''),
     list: q => { const w = q.toLowerCase().split(/\s+/).filter(Boolean); return all().filter(f => w.every(x => [f.t, f.f, f.c, f.w, f.l, STRANDS[f.s].n].join(' ').toLowerCase().includes(x))).map(f => row(f, STRANDS[f.s].n)).join('') || '<li><p>Nothing here yet.</p></li>'; },
     draw(root, ctx) {
       X = ctx; el = root;
