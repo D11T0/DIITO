@@ -516,3 +516,6 @@ a.ic{color:inherit}
 .picked{display:grid;grid-template-columns:52px minmax(0,1fr) 104px;gap:10px;margin-top:22px}.picked i{box-shadow:inset 0 0 0 3px var(--i)}.picked .in{margin:0;min-height:52px}.picked .btn{min-height:52px}
 .cm button{min-height:44px;padding:0 14px 0 0;font-size:18px;opacity:.7;text-decoration:underline;text-underline-offset:4px}.cm{padding:9px 0 0}.cm.under{margin-left:44px;grid-template-columns:28px 1fr}.cm.under img{width:28px;height:28px}.cm i{font-style:normal;opacity:.65}.cm.to>div{box-shadow:-6px 0 var(--g),-9px 0 var(--i)}[data-form-talk] .row{display:flex;gap:8px;padding:0}[data-form-talk] .row .btn{flex:1}
 @media(max-height:660px){.picker canvas{height:92px}.picker .huebar{height:36px;margin-top:16px}.picked{margin-top:16px}}
+
+/* the card that says what a bug on O or II is */
+.bug{display:grid;place-items:center;padding:14px 0 20px}.bug img{width:210px;image-rendering:pixelated}.bug .mk{width:auto;height:auto;display:block}.bug .flym svg{width:112px;height:auto}.bug~*{text-align:center}.bug~.btn{width:100%}.bugsay{font-size:30px;line-height:1.05;margin-bottom:12px}.bugsay~p{margin-bottom:12px}

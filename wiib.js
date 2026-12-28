@@ -58,8 +58,8 @@ const Wiib = (() => {
   }
   function place(n, x, y, cls) { if (!n.seen) { n.x = W / 2; n.y = H / 2; n.seen = 1; } n.on = true; n.tx = x; n.ty = y; n.el.className = n.base + ' ' + (cls || ''); }
   const strandNode = k => { const s = STRANDS[k], n = node('s:' + k, 'st', X.esc(s.n), s.n, () => open(k)); n.el.style.setProperty('--c', s.g); n.el.style.setProperty('--k', X.ink(s.g)); return n; };
-  const findNode = f => node(f.id, `fd${f.by ? ' mine' : ''}`, `<span class="b">${X.esc(f.big)}</span><span class="l">${X.esc(f.l)}</span>`, f.t, () => open(f.id));
-  const flyNode = a => node(a.id, 'fly', '', `Question: ${a.q}`, () => open(a.id));
+  const findNode = f => node(f.id, `fd${f.by ? ' mine' : ''}`, `<span class="b">${X.esc(f.big)}</span><span class="l">${X.esc(f.l)}</span>`, f.t, () => view.t === 'home' ? card(f.id) : open(f.id));
+  const flyNode = a => node(a.id, 'fly', '', `Question: ${a.q}`, () => view.t === 'home' ? card(a.id) : open(a.id));
   function layout() {
     W = stage.clientWidth; H = stage.clientHeight; if (!W) return; for (const n of nodes.values()) n.on = false; edges = []; rings = [];
     const cx = W / 2, cy = H / 2;
@@ -141,18 +141,18 @@ const Wiib = (() => {
   function words() {
     if (view.t === 'home') {
       const wait = X.boss() ? added().filter(f => !f.ok) : [], stuck = asks().filter(a => !eaten(a)).sort((x, y) => y.at - x.at);
-      panel.innerHTML = `<div class="row">${X.canAsk() ? '<button class="btn" data-wask>Ask a question</button>' : ''}<button class="btn line" data-wadd="">Add a spider</button></div><p>A question lands on the web as a fly. A spider brings a source, and eats the flies it can answer.</p>
-      ${stuck.length ? `<h3 class="wide">${stuck.length === 1 ? 'One fly' : stuck.length + ' flies'} waiting</h3><ul class="wrows">${stuck.slice(0, 5).map(arow).join('')}</ul>` : ''}<h2 class="wide">It's not just AI,<br>it's II</h2><p>AI is already here, and we may be approaching the singularity: the point where it outsmarts us and keeps improving itself.</p><p>That is why we need II. People and machines think together, with people in charge, and we do our best to keep AI sustainable and ethical.</p><p>Tap a spider to read what it found.</p><button class="wlink" data-wall>See all ${all().length} spiders</button>
+      panel.innerHTML = `<div class="row">${X.canAsk() ? '<button class="btn" data-wask>Ask a question</button>' : ''}<button class="btn line" data-wadd="">Add a spiider</button></div><p>Questions land on the web as fliies. Spiiders bring sources, and eat the fliies they can answer. Tap one to see what it is.</p>
+      ${stuck.length ? `<h3 class="wide">${stuck.length === 1 ? 'One fly' : stuck.length + ' fliies'} waiting</h3><ul class="wrows">${stuck.slice(0, 5).map(arow).join('')}</ul>` : ''}<h2 class="wide">It's not just AI,<br>it's II</h2><p>AI is already here, and we may be approaching the singularity: the point where it outsmarts us and keeps improving itself.</p><p>That is why we need II. People and machines think together, with people in charge, and we do our best to keep AI sustainable and ethical.</p><button class="wlink" data-wall>See all ${all().length} spiiders</button>
       ${wait.length ? `<h3 class="wide">Waiting for your yes</h3><ul class="wrows">${wait.map(f => row(f, STRANDS[f.s].n)).join('')}</ul>` : ''}`;
     } else if (view.t === 'strand') {
       const s = STRANDS[view.k], more = all().filter(f => f.s === view.k).slice(8);
-      panel.innerHTML = `${up('', 'Whole web')}<h2 class="wide">${s.q}</h2><p>${s.p}</p><div class="wbox"><h3 class="wide">What you can do</h3><p>${s.d}</p></div>${more.length ? `<h3 class="wide">More</h3><ul class="wrows">${more.map(f => row(f)).join('')}</ul>` : ''}<div class="row"><button class="btn line" data-wadd="">Add a spider</button></div>`;
+      panel.innerHTML = `${up('', 'Whole web')}<h2 class="wide">${s.q}</h2><p>${s.p}</p><div class="wbox"><h3 class="wide">What you can do</h3><p>${s.d}</p></div>${more.length ? `<h3 class="wide">More</h3><ul class="wrows">${more.map(f => row(f)).join('')}</ul>` : ''}<div class="row"><button class="btn line" data-wadd="">Add a spiider</button></div>`;
     } else if (view.t === 'ask') {
       const a = view.a, eat = eaten(a), L = eat ? [eat] : guess(a.q), judge = X.boss() || X.mine(a.by), sent = added().some(f => !f.ok && f.ans === a.id);
       panel.innerHTML = `${up('', 'Whole web')}<h2 class="wide">${X.wash(a.q)}</h2><p class="note">Asked by ${X.esc(X.name(a.by))}.</p>
       ${eat ? `<h3 class="wide">Eaten by</h3><ul class="wrows">${row(eat, eat.f)}</ul>${judge ? `<div class="row"><button class="btn line" data-wspit="${X.esc(a.id)}">That did not answer it</button></div>` : ''}`
-      : `${L.length ? `<h3 class="wide">${L.length === 1 ? 'This spider' : 'These spiders'} might know</h3><div class="wmaybe">${L.map(f => `<ul class="wrows">${row(f, f.f)}</ul>${judge ? `<button class="btn" data-weat="${X.esc(a.id)}" data-with="${X.esc(f.id)}">Yes, this answers it</button>` : ''}`).join('')}</div>` : '<p>No spider on the web knows this yet. The fly stays until somebody brings a source.</p>'}
-      ${sent ? '<p class="note">A source for this one is waiting for MOZOW\'s yes.</p>' : ''}<div class="row"><button class="btn line" data-wadd="" data-wans="${X.esc(a.id)}">Add a spider that answers it</button></div>`}
+      : `${L.length ? `<h3 class="wide">${L.length === 1 ? 'This spiider' : 'These spiiders'} might know</h3><div class="wmaybe">${L.map(f => `<ul class="wrows">${row(f, f.f)}</ul>${judge ? `<button class="btn" data-weat="${X.esc(a.id)}" data-with="${X.esc(f.id)}">Yes, this answers it</button>` : ''}`).join('')}</div>` : '<p>No spiider on the web knows this yet. The fly stays until somebody brings a source.</p>'}
+      ${sent ? '<p class="note">A source for this one is waiting for MOZOW\'s yes.</p>' : ''}<div class="row"><button class="btn line" data-wadd="" data-wans="${X.esc(a.id)}">Add a spiider that answers it</button></div>`}
       ${judge ? `<div class="row"><button class="btn line" data-wfree="${X.esc(a.id)}">Remove this question</button></div>` : ''}`;
     } else {
       const f = view.f, th = threads(f.id), ate = asks().filter(a => a.ate === f.id); let host = ''; try { host = new URL(f.u).hostname.replace(/^www\./, ''); } catch (e) {}
@@ -160,10 +160,14 @@ const Wiib = (() => {
       <a class="btn" href="${X.esc(f.u)}" target="_blank" rel="noopener">Read the source</a><p class="note">${X.esc(host)}. ${X.wash((f.w || '').replace(/([^.])$/, '$1.'))}${f.by ? ` Added by ${X.esc(X.name(f.by))}.` : ''}</p>
       <p class="note">${f.by ? (f.ok ? 'MOZOW said yes to this one. Read the source yourself before you trust it.' : 'Only you and MOZOW can see this until MOZOW says yes.') : 'Compared with the linked page on 23 December 2026, not with the whole study behind it.'}</p>
       ${f.by && (X.boss() || X.mine(f.by)) ? `<div class="row">${X.boss() && !f.ok ? `<button class="btn" data-wok="${X.esc(f.id)}">Approve</button>` : ''}<button class="btn line" data-wdrop="${X.esc(f.id)}">Remove</button></div>` : ''}
-      ${ate.length ? `<h3 class="wide">Questions it ate</h3><ul class="wrows">${ate.map(arow).join('')}</ul>` : ''}${th.length ? `<h3 class="wide">Threads</h3><p class="note">Claude's reading of how these connect, not a claim from the papers.</p><ul class="wrows">${th.map(t => row(get(t.id), t.why)).join('')}</ul>` : ''}<div class="row"><button class="btn line" data-wadd="${X.esc(f.id)}">Add a spider to this</button></div>`;
+      ${ate.length ? `<h3 class="wide">Questions it ate</h3><ul class="wrows">${ate.map(arow).join('')}</ul>` : ''}${th.length ? `<h3 class="wide">Threads</h3><p class="note">Claude's reading of how these connect, not a claim from the papers.</p><ul class="wrows">${th.map(t => row(get(t.id), t.why)).join('')}</ul>` : ''}<div class="row"><button class="btn line" data-wadd="${X.esc(f.id)}">Add a spiider to this</button></div>`;
     }
   }
   function open(id) { const f = get(id), a = ask(id); view = STRANDS[id] ? { t: 'strand', k: id } : a ? { t: 'ask', a } : f ? { t: 'find', f } : { t: 'home' }; el.scrollTop = 0; draw2(); const h = panel.querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  function card(id) { // what one of them is, before you go to its page
+    const f = get(id), a = ask(id); if (a) { const e = eaten(a); X.show('Fly', `<div class="bug">${FM}</div><p class="bugsay">${X.wash(a.q)}</p><p class="note">A question from ${X.esc(X.name(a.by))}. ${e ? 'A spiider answered it.' : 'It waits for a spiider that knows.'}</p><button class="btn" data-wg="${X.esc(id)}">${e ? 'See the answer' : 'See who might know'}</button>`); }
+    else if (f) X.show('Spiider', `<div class="bug">${SM}</div><p class="bugsay">${X.wash(f.t)}</p><p>${X.wash(f.f)}</p><p class="note">A finding about good AI, with a source. ${X.esc(STRANDS[f.s].n)}.</p><button class="btn" data-wg="${X.esc(id)}">Follow it</button>`);
+  }
   const color = () => view.t === 'home' || view.t === 'ask' ? '' : STRANDS[view.k || view.f.s].g;
   function draw2() {
     if (view.t === 'find') { const f = get(view.f.id); if (f) view.f = f; else view = { t: 'home' }; }
@@ -177,7 +181,7 @@ const Wiib = (() => {
     list: q => { const w = q.toLowerCase().split(/\s+/).filter(Boolean); return all().filter(f => w.every(x => [f.t, f.f, f.c, f.w, f.l, STRANDS[f.s].n].join(' ').toLowerCase().includes(x))).map(f => row(f, STRANDS[f.s].n)).join('') || '<li><p>Nothing here yet.</p></li>'; },
     draw(root, ctx) {
       X = ctx; el = root;
-      if (!stage) { el.innerHTML = '<h1 class="wide">II: Interactive<br>Intelligence</h1><p class="wsay">World Wide WIIB</p><div class="wstage" role="group" aria-label="The web"><canvas aria-hidden="true"></canvas></div><div class="wpanel"></div>'; stage = el.querySelector('.wstage'); cv = el.querySelector('canvas'); panel = el.querySelector('.wpanel'); const at = (e, r) => { const q = stage.getBoundingClientRect(); finger = { x: e.clientX - q.left, y: e.clientY - q.top, r }; }; stage.addEventListener('pointermove', e => at(e, 44), { passive: true }); stage.addEventListener('pointerdown', e => { at(e, 80); if (e.pointerType !== 'mouse') setTimeout(() => { finger = null; }, 350); }, { passive: true }); stage.addEventListener('pointerleave', () => { finger = null; }); new ResizeObserver(() => { if (stage.clientWidth && (stage.clientWidth !== W || stage.clientHeight !== H)) layout(); }).observe(stage); }
+      if (!stage) { el.innerHTML = '<h1 class="wide">II: Interactive<br>Intelligence</h1><p class="wsay">World Wide WIIB</p><div class="wstage" role="group" aria-label="The web"><canvas aria-hidden="true"></canvas></div><div class="wpanel"></div>'; stage = el.querySelector('.wstage'); cv = el.querySelector('canvas'); panel = el.querySelector('.wpanel'); const at = (e, r) => { const q = stage.getBoundingClientRect(); finger = { x: e.clientX - q.left, y: e.clientY - q.top, r }; }; stage.addEventListener('pointermove', e => at(e, 44), { passive: true }); let hit = null; stage.addEventListener('click', () => { if (hit && view.t === 'home') card(hit); hit = null; }); stage.addEventListener('pointerdown', e => { const q = stage.getBoundingClientRect(); let low = 32; hit = null; for (const n of nodes.values()) if (isBug(n) || isFly(n)) { const d = Math.hypot(n.x - e.clientX + q.left, n.y - e.clientY + q.top); if (d < low) { low = d; hit = n.id; } } at(e, 80); if (e.pointerType !== 'mouse') setTimeout(() => { finger = null; }, 350); }, { passive: true }); stage.addEventListener('pointerleave', () => { finger = null; }); new ResizeObserver(() => { if (stage.clientWidth && (stage.clientWidth !== W || stage.clientHeight !== H)) layout(); }).observe(stage); }
       draw2();
     }
   };
