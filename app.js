@@ -455,7 +455,7 @@ function denStep(d, a, ms) {
   if (ms > d.talk) { if (d.say) { d.say = ''; d.talk = ms + rnd(2500, 8000); } else { d.say = quip(a); d.talk = ms + 2600; } }
   if (d.zap) return; if (d.to !== null) { const l = d.to - d.x, st = 1.7 * dt; d.dir = l > 0 ? 2 : 6; d.anim = 'walk'; if (Math.abs(l) <= st) { d.x = d.to; d.to = null; d.dir = 0; d.anim = ''; d.next = ms + rnd(300, 2200); } else d.x += Math.sign(l) * st; return; }
   if (d.anim && ms > d.until) { d.anim = ''; d.dir = 0; } if (d.anim || ms < d.next) return; const r = Math.random();
-  if (r < .55) d.to = Math.max(-1.75, Math.min(1.75, d.x + (Math.random() < .5 ? -1 : 1) * rnd(.7, 2.4))); else if (r < .75) { d.zap = zapOf(d, a, ms); d.dir = d.zap.side > 0 ? 2 : 6; d.say = `${Stuff.of(a)}!`; d.talk = ms + 1900; } else { const L = likesOf(a), k = ['wave', 'jump', 'danceA', 'love', 'claws', ...L.map(q => LIKES[q][0])]; d.anim = k[Math.floor(Math.random() * k.length)]; d.until = ms + rnd(1500, 3600); d.t0 = ms; } d.next = ms + rnd(500, 1800);
+  if (r < .55) d.to = Math.max(-1.75, Math.min(1.75, d.x + (Math.random() < .5 ? -1 : 1) * rnd(.7, 2.4))); else if (r < .75) { d.zap = zapOf(d, a, ms); d.dir = d.zap.side > 0 ? 2 : 6; d.say = `${Stuff.of(a)}!`; d.talk = ms + 1900; } else { const L = likesOf(a), k = ['wave', 'jump', 'hop', 'hop', 'squat', 'faint', 'danceA', 'love', 'claws', ...L.map(q => LIKES[q][0])]; d.anim = k[Math.floor(Math.random() * k.length)]; d.until = ms + (d.anim === 'faint' ? 2300 : d.anim === 'squat' ? 2000 : d.anim === 'jump' ? 1600 : rnd(1500, 3600)); d.t0 = ms; } d.next = ms + rnd(500, 1800);
 }
 /* A DIITO's own magic, let loose in a room. It flies the way it does in IIDON, across to the far wall, and breaks up there */
 const ZAP = 1700, zapOf = (d, a, ms) => ({ at: ms, side: d.x > 0 ? -1 : 1, n: Magic.of(a).n, seed: Math.random() * 99 });
@@ -474,12 +474,14 @@ function zapDraw(cv, d, ms) {
   if (t > FLY) for (let i = 0; i < 26; i++) { const a = (t - FLY - h(i, 8) * 160) / 1000; if (a < 0 || a > .9 || h(i, 6) < a * .7) continue; const w = h(i, 1) * PI * 2, s = 14 + h(i, 3) * 26; dot(C[i % 4], B[0] - q.side * Math.abs(cos(w)) * s * a, Math.min(W[1] + 2, B[1] + sin(w) * s * a + 70 * a * a), i % 3 ? 2 : 3); }
   x.fillStyle = '#000000'; for (const [, X, Y, z] of Q) x.fillRect(X - 1, Y - 1, z + 2, z + 2); for (const [c, X, Y, z] of Q) { x.fillStyle = c; x.fillRect(X, Y, z, z); } // a black line around it, so it shows on every wallpaper
 }
+// somebody who faints tips over, lies there for a second and pops back up
+const tumble = t => t < .3 || t >= 1.8 ? [0, 0] : t < .4 ? [Math.PI / 4, -.3] : [Math.PI / 2, -.7];
 function denDraw(c, id) {
   const ms = performance.now(); c._dark = black(); c._at = ms; const a = person(id), em = c.parentNode.querySelector('em'); if (!a) return; let d = denLife.get(id); if (!d) denLife.set(id, d = { x: still ? 0 : rnd(-1.2, 1.2), z: Room.LANE, dir: 0, anim: '', until: 0, to: null, next: ms + rnd(200, 2500), talk: ms + rnd(500, 6000), say: '', zap: null, seed: rnd(0, 9), t0: 0 }); if (!still) denStep(d, a, ms);
-  const t = still ? 1 : ms / 1000 + d.seed, lid = t % 4.3 < .13 ? 'shut' : 'on', anim = d.zap ? 'shoot' : d.anim || mood(a.pet);
+  const t = still ? 1 : ms / 1000 + d.seed, lid = t % 4.3 < .13 ? 'shut' : 'on', anim = d.zap ? 'shoot' : d.anim || mood(a.pet), T = still ? 1 : d.anim && d.anim !== 'walk' && d.t0 ? (ms - d.t0) / 1000 : t, [roll, sink] = anim === 'faint' ? tumble(T) : [0, 0];
   if (!Room.ok) { c.width = c.height = Sprite.N; Sprite.show(c, a.look, anim, t, d.dir, black(), lid); } else {
     Room.turn(0, Room.TILT); const [x, y, vw, vh, far] = Room.frame([[0, 0]], -1, 0, Room.TILT), w = Math.round(vw * Room.UNIT), h = Math.round(vh * Room.UNIT); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    Room.draw(c, { rooms: [{ hex: Magic.of(a).hex, room: a.room, art: artOf(a), at: [0, 0] }], doors: [], eye: [x, y], far, folk: [{ look: a.look, anim, t, dir: d.dir, cell: 0, x: d.x, y: 0, z: d.z, lid }], t, still: true, dark: black() }); zapDraw(c, d, ms);
+    Room.draw(c, { rooms: [{ hex: Magic.of(a).hex, room: a.room, art: artOf(a), at: [0, 0] }], doors: [], eye: [x, y], far, folk: [{ look: a.look, anim, t: T, dir: d.dir, cell: 0, x: d.x, y: sink, z: d.z, roll, lid }], t, still: true, dark: black() }); zapDraw(c, d, ms);
     if (d.say) { const [X, Y] = Room.screen(c, { cell: 0, x: d.x, y: 0, z: d.z }); em.style.left = Math.max(34, Math.min(66, X / w * 100)) + '%'; em.style.bottom = (h - Y + 45) / h * 100 + '%'; }
   }
   if (em._w !== d.say) { em._w = d.say; em.hidden = !d.say; em.textContent = d.say; }
@@ -503,7 +505,7 @@ function drawYou() {
   V.you.innerHTML = `${mine ? `<div class="swap"><div role="group" aria-label="Switch account">${S.accounts.map(c => `<button class="sw" data-acc="${esc(c.id)}" aria-pressed="${c.id === a.id}" aria-label="${esc(full(c))}"><i style="background:${Magic.fill(Magic.of(c))}"></i></button>`).join('')}<button class="sw" data-act="signup" aria-label="Add a hero identity">${I.plus}</button></div><div>${cloud ? `<button class="ic" data-go="chat" data-n="${newMail()}" aria-label="Messages">${I.chat}</button>` : ''}<button class="ic" data-go="frats" data-n="${waiting()}" aria-label="Frats">${I.crest}</button><button class="ic" data-act="settings" aria-label="Settings">${I.more}</button></div></div>` : `<div class="swap"><button class="ic" data-go="${isFeed(from) ? from : 'explore'}" aria-label="Back" style="margin-left:-10px">${I.back}</button>${kin(a.id).length > 1 ? `<div role="group" aria-label="Their identities">${kin(a.id).map(person).sort((x, y) => Magic.ALL.indexOf(Magic.of(x)) - Magic.ALL.indexOf(Magic.of(y))).map(c => `<button class="sw" data-who="${esc(c.id)}" aria-pressed="${c.id === a.id}" aria-label="${esc(full(c))}"><i style="background:${Magic.fill(Magic.of(c))}"></i></button>`).join('')}</div>` : ''}${a.sample ? '' : `<button class="ic" data-about="${esc(a.id)}" aria-label="Report or block ${esc(a.name)}">${I.more}</button>`}</div>`}
   <div class="duo">${a.sample ? '' : `<button class="btn visit" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`}>Room</button>${vitals(a, mine)}<button class="bubble" data-act="babble" aria-label="What their DIITO says. Tap for more"><span>${esc(babble(a.pet))}</span></button>`}<div class="facebox">${a.face || a.sample ? `<img ${worn(a)} alt="${esc(a.name)}">` : `<button class="none" data-act="edit">${I.plus}Picture</button>`}</div><button class="twin" ${mine ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${mine ? 'Go home with your DIITO' : `Visit ${esc(full(a))} in their room`}"><canvas data-twin></canvas></button></div>
   <h1 class="name wide">${esc(full(a))}</h1>${a.honor ? `<p class="honor wide">${esc(a.honor.title)}</p>` : ''}
-  <div class="meline"><div class="meta"><button class="hex" data-magic="${esc(a.id)}">${Stuff.dot(Magic.of(a).n)}${esc(Stuff.of(a))}</button>${F ? `<button data-club="${esc(F.id)}">${esc(greek(F))}${a.frat.br ? ` ${esc(a.frat.br)}` : ''}</button>` : ''}${a.sample ? '<span>Sample</span>' : ''}</div>${mine ? `<button id="mine" data-act="omiins" hidden><b></b>${coin()}</button>` : ''}</div>
+  <div class="meline"><div class="meta"><button class="hex" data-magic="${esc(a.id)}">${Stuff.dot(Magic.of(a).n)}${esc(Stuff.of(a))}</button>${F ? `<button data-club="${esc(F.id)}">${esc(greek(F))}${a.frat.br ? ` ${esc(a.frat.br)}` : ''}</button>` : ''}${a.sample ? '<span>Sample</span>' : ''}</div>${mine ? `<button id="mine" data-act="omiins" hidden>${coin()}<b></b></button>` : ''}</div>
   <div class="nums"><button data-fans="${esc(a.id)}"><b>${fans(a).length}</b>Followers</button><button data-fans="${esc(a.id)}" data-out="1"><b>${idols(a).length}</b>Following</button><span><b>${L.reduce((n, p) => n + count(p), 0)}</b>Likes</span></div>
   ${a.bio ? `<p class="bio">${wash(a.bio)}</p>` : ''}
   ${a.banned ? '<div class="todo">Closed after three pieces of AI art. A person should look at it before that is final.</div>' : miss.length ? `<button class="todo" data-act="edit"><span>Add ${miss.join(' and ')}</span><b>Finish</b></button>` : ''}
@@ -559,8 +561,8 @@ const Bank = {
   async earn(kind, n) { try { if (!cloud) { const q = Bank.mine(); q.coins += n; Bank.keep(q); } else if (cloud.user) purse = await cloud.bank('earn', { kind, n }); } catch (e) {} shown(); },
   async look(a, k) { const own = gears[a.id], cost = Aura.ALL[k][1]; if (!cloud) { const q = Bank.mine(); if (q.coins < cost) throw new Error('too_few'); q.coins -= cost; q.gear[a.id] = { ...q.gear[a.id], looks: { ...obj(obj(q.gear[a.id]).looks), [k]: 1 } }; Bank.keep(q); return; } purse = await cloud.bank('buy_look', { hero: a.id, look: k }); gears = { ...gears, [a.id]: { ...own, looks: { ...obj(obj(own).looks), [k]: 1 } } }; cloud.look('gear'); },
   async views(id) { purse = await cloud.bank('buy_views', { post: id }); const r = obj(reaches[id]); reaches = { ...reaches, [id]: { n: r.n || 0, left: (r.left || 0) + 25 } }; cloud.look('reach'); } };
-const coin = big => `<canvas data-coin width="${big ? 90 : 48}" height="${big ? 104 : 56}" aria-hidden="true"></canvas>`;
-const shown = () => { const e = $('#pts'), m = $('#mine'); if (e && purse) e.textContent = oo(purse.coins); if (m && purse) { m.hidden = false; $('b', m).textContent = oo(purse.coins); m.setAttribute('aria-label', `You have ${omiins(purse.coins)}`); } }, few = e => /too_few/.test(e && e.message) ? `You need more OMIINS. Care for your DIITO, find the WORDII or sell something you made in DIITO DESIIGNER.` : 'That did not work. Try again.';
+const coin = big => `<canvas data-coin width="11" height="13" aria-hidden="true"></canvas>`;
+const shown = () => { const e = $('#pts'), m = $('#mine'); if (e && purse) { if (!$('b', e)) e.innerHTML = `${coin()}<b></b>`; $('b', e).textContent = amount(purse.coins); e.setAttribute('aria-label', `You have ${omiins(purse.coins)}`); } if (m && purse) { m.hidden = false; $('b', m).textContent = amount(purse.coins); m.setAttribute('aria-label', `You have ${omiins(purse.coins)}`); } }, few = e => /too_few/.test(e && e.message) ? `You need more OMIINS. Care for your DIITO, find the WORDII or sell something you made in DIITO DESIIGNER.` : 'That did not work. Try again.';
 const auraOf = a => a ? Aura.of(a, gears[a.id]) : '';
 // a post counts as seen once it has been on screen for about two seconds, once for each person
 const seenIds = new Set(); let eyeing = '', toTell = []; try { JSON.parse(localStorage.getItem('diito-seen') || '[]').forEach(q => seenIds.add(q)); } catch (e) {}
@@ -605,21 +607,16 @@ function drawTitle(cv, t) {
   x.clearRect(0, 0, W, H); const g = t % 2900, bad = !still && (g < 330 || g > 1650 && g < 1820), beat = Math.floor(t / 80); if (!bad) return x.drawImage(c, 0, 0);
   for (let i = 0; i < 6; i++) { const y = Math.round(H * i / 6), h = Math.round(H * (i + 1) / 6) - y, k = Math.abs(Math.sin(beat * 12.9 + i * 78.2) * 43758.5) % 1; x.drawImage(c, 0, y, W, h, k < .5 ? 0 : Math.round((k - .75) * 84), y, W, h); }
 }
-// the OMIIN: a thick, glossy coin that turns and floats. All of it is one color, which slowly becomes the next.
+// the OMIIN: a coin of big squares that turns, eleven of them across. All of it is one color, which slowly becomes the next
+const FACE = ['...00000...', '.003333200.', '.032222210.', '03224222210', '03242112210', '03221132210', '03221332210', '03222222210', '.022222110.', '.002111100.', '...00000...'];
+const TURN = [5, 5, 4, 3, 1, 3, 4, 5]; // how wide half of it is in each drawing
 function drawCoin(cv, t) {
-  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, a = still ? .5 : t / 900, c = Math.cos(a), s = Math.sin(a), side = c >= 0 ? 1 : -1, w = Math.max(Math.abs(c), .015), R = W * .46, off = s * side * .17, cy = H / 2 + (still ? 0 : Math.sin(t / 520) * (H - W) * .4); D.fill(0);
-  const at = still ? 24 : t / 500 % 42, k0 = Math.floor(at), P = BOW[k0].map((q, n) => q + (BOW[(k0 + 1) % 42][n] - q) * (at - k0)), put1 = (o, L, z, al) => { for (let n = 0; n < 3; n++) { const q = Math.min(255, P[n] * L); D[o + n] = q + (255 - q) * z; } D[o + 3] = al; };
-  for (let j = 0; j < H; j++) {
-    const v = (j + .5 - cy) / R, k = 1 - v * v; if (k <= 0) continue; const half = Math.sqrt(k), wide = half * w + Math.abs(off), q = Math.abs(v);
-    for (let i = 0; i < W; i++) {
-      const px = (i + .5 - W / 2) / R, edge = Math.min(1, (wide - Math.abs(px)) * R + .5); if (edge <= 0) continue; const u = (px - off) / w, p = Math.abs(u), o = (j * W + i) * 4, al = 255 * edge * Math.min(1, (1 - q) * R + .5);
-      if (p > half) { put1(o, .62 - .12 * v, Math.abs(v + .45) < .12 ? .4 : 0, al); continue; } // the thick edge
-      const r = Math.hypot(u, v), lit = r ? -(u * .6 + v * .8) / r : 0; let L = .94, z = .06;
-      if (r > .94) { L = .68; z = 0; } else if (r > .8) { L = 1; z = lit > .78 ? .75 : .14 + .1 * lit; } else if (r > .74) { L = lit > 0 ? .66 : 1; z = lit > 0 ? 0 : .3; } // the rim, its glossy arc and its shadow
-      put1(o, L, z, al);
-    }
+  const f = still ? 0 : Math.floor(t / 130) % 8, up = still ? 1 : [1, 1, 0, 0, 0, 0, 1, 1][Math.floor(t / 160) % 8], n = still ? 24 : Math.floor(t / 500 * 4) % 168, key = f + '.' + up + '.' + n; if (cv._key === key && cv.width === 11) return; cv._key = key;
+  const x = cv.getContext('2d'), k = n >> 2, P = BOW[k].map((q, i) => q + (BOW[(k + 1) % 42][i] - q) * (n % 4) / 4), ink = (m, w) => `rgb(${P.map(q => { const v = Math.min(255, q * m); return Math.round(v + (255 - v) * w); })})`, C = [ink(.45, 0), ink(.75, 0), ink(1, 0), ink(1, .4), '#ffffff'], half = TURN[f], thick = half < 5 && half > 1 ? (f < 4 ? 1 : -1) : 0;
+  x.clearRect(0, 0, 11, 13); const put = (i, j, c) => { x.fillStyle = C[c]; x.fillRect(i, j + up, 1, 1); };
+  for (let j = 0; j < 11; j++) for (let q = -half; q <= half; q++) { // a narrow coin is the round one with columns left out, and its edge shows on one side
+    const c = FACE[j][half === 5 ? q + 5 : 5 + Math.round(q * 5 / half)]; if (c !== '.') { put(5 + q, j, half === 1 ? (q < 0 ? 3 : q ? 0 : 2) : +c); if (thick && (q === thick * half || FACE[j][5 + Math.round((q + thick) * 5 / half)] === '.')) put(5 + q + thick, j, 0); }
   }
-  x.putImageData(m, 0, 0);
 }
 const foil = (w, h) => `<canvas data-foil width="${w}" height="${h}" aria-hidden="true"></canvas>`, entTitle = '<canvas class="iidon" data-iidon="IIDON" width="300" height="92" role="img" aria-label="IIDON"></canvas>';
 const adButton = (on, says) => `<div class="adb"><button type="button" class="btn rain" ${on}><canvas data-iidon="${says.toUpperCase()}" width="300" height="92" role="img" aria-label="${says}"></canvas></button><small>You pay with OMIINS, the in-game currency</small></div>`;
@@ -649,7 +646,7 @@ function shoutStart(f) {
   const line = $('#shline').value.trim(), b = $('#shbuy'); if (!line) return err('Write a few words first.'); if (!purse || purse.coins < shoutPick.size * 2) return err(few({ message: 'too_few' })); b.disabled = true; err('');
   cloud.bank('make_shout', { hero: shoutPick.what === 'room' ? S.active : (posts.find(p => p.id === shoutPick.what) || {}).by, what: shoutPick.what, line, views: shoutPick.size }).then(async r => { purse = r; drafts = {}; shown(); await cloud.look('shouts'); shoutSheet(); toast('Your ad is running.'); }, e => { b.disabled = false; err(shoutErr(e)); });
 }
-const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, omiins = n => `${n} ${n === 1 ? 'OMIIN' : 'OMIINS'}`, oo = n => '\u00a4' + Number(n || 0).toLocaleString('en-US');
+const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, omiins = n => `${n} ${n === 1 ? 'OMIIN' : 'OMIINS'}`, oo = n => `${Number(n || 0).toLocaleString('en-US')} ${n === 1 ? 'OMIIN' : 'OMIINS'}`, amount = n => Number(n || 0).toLocaleString('en-US');
 let part = 'things', drag = null;
 let guest = null; // you can visit anybody's room, but only your own can be changed
 const host = () => guest && person(guest) || acc(), tabNow = () => guest ? 'visit' : homeTab;
@@ -701,6 +698,7 @@ function whim(d) {
   if (d.cell !== d.home && Math.random() < .55) { d.steps = walkTo(d.home, rnd(-1, 1.2)); return; }
   const mine = likesOf(a), pool = mine.length ? mine : Object.keys(LIKES);
   if (Math.random() < .55) { love(d, pool[Math.floor(Math.random() * pool.length)]); return; }
+  if (Math.random() < .45) { d.steps = [[move('hop', 1.6, { say: 'Wahoo', dir: 0 }), move('squat', 2, { dir: 0 }), move('jump', 1.6, { say: 'Hup', dir: 0 }), move('faint', 2.3, { say: 'Oh no', dir: 0, fn: (q, u) => { [q.roll, q.y] = tumble(u * 2.3); } })][Math.floor(Math.random() * 4)]]; return; }
   d.steps = [{ to: [rnd(-2, 2), rnd(Z - .08, Z + .12)] }];
 }
 function love(d, k) { const [anim, say] = LIKES[k]; d.steps = [{ to: [anim === 'dream' ? spotOf(d.cell, 'window').x : rnd(-1.3, 1.3), Z] }, move(anim, rnd(5, 9), { say, dir: anim === 'dream' ? 4 : 0 })]; }
@@ -806,7 +804,7 @@ function auraTap(k) { const a = acc(), own = obj(obj(gears[a.id]).looks), id = a
   AURA.try = k; AURA.till = performance.now() + 6e5; open(Aura.ALL[k][0], `<canvas class="tryon" data-aurapic="${k}"></canvas><p>${oo(Aura.ALL[k][1])}. You have ${oo(purse ? purse.coins : 0)}.</p><div class="stack" style="margin-top:14px"><button class="btn" data-buyaura="${k}">Buy and wear it</button><button class="btn line" data-close>Not now</button></div>`); }
 // OMIINS: what you have, how to earn them, and packs from the DIITO store
 async function omiinSheet() {
-  const draw = L => { open('OMIINS', `<p class="big wide">${oo(purse ? purse.coins : 0)}${coin(1)}</p>${shoutsOn && cloud.user ? adButton('data-act="shouts"', 'Make an ad') : ''}${L && L.length ? `<div class="stack packs">${L.map(p => `<a class="btn" href="https://diito.com.co/cart/${esc(p.id)}:1?attributes[diito]=${esc(purse.code)}" target="_blank" rel="noopener" data-pack><b>${oo(p.coins)}</b><span>${dollars(+p.price)}</span></a>`).join('')}</div><p class="note">You pay in the DIITO store, and they arrive here in about a minute. Under 18? Ask a parent first. OMIINS only work inside DIITO.</p>` : ''}
+  const draw = L => { open('OMIINS', `<p class="big wide">${coin(1)}${amount(purse ? purse.coins : 0)}</p>${shoutsOn && cloud.user ? adButton('data-act="shouts"', 'Make an ad') : ''}${L && L.length ? `<div class="stack packs">${L.map(p => `<a class="btn" href="https://diito.com.co/cart/${esc(p.id)}:1?attributes[diito]=${esc(purse.code)}" target="_blank" rel="noopener" data-pack><b class="pk">${coin()}${oo(p.coins)}</b><span>${dollars(+p.price)}</span></a>`).join('')}</div><p class="note">You pay in the DIITO store, and they arrive here in about a minute. Under 18? Ask a parent first. OMIINS only work inside DIITO.</p>` : ''}
     <dl class="lore"><div><dt>Eat, drink, sleep</dt><dd>up to 120 a day</dd></div><div><dt>Find the WORDII</dt><dd>up to 20</dd></div><div><dt>Post your art</dt><dd>10</dd></div><div><dt>Sell what you design</dt><dd>your price</dd></div></dl>`); };
   draw(); if (cloud && cloud.user) { await Bank.load(); const L = await cloud.packs().catch(() => []); if (sheet.open && $('.big', sheet) && purse && /^[0-9a-f]{32}$/.test(purse.code || '')) draw(L); }
 }

@@ -528,7 +528,7 @@ a.ic{color:inherit}
 .btn.rain{box-shadow:none;background:var(--i);margin:0;width:100%;min-height:54px;padding:0 8px}.rain canvas{display:block;height:24px;width:auto;max-width:100%}
 .adb small{display:block;text-wrap:balance;margin-top:8px;font-size:18px;line-height:1.1;text-align:center;opacity:.8}p.big+.adb{margin-bottom:18px}[data-form-post]>.adb{margin-bottom:16px}
 /* your OMIINS, beside your magic */
-.meline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:16px}.meline .meta{min-width:0}#mine{display:flex;align-items:center;gap:8px;flex:none;min-height:44px;padding-top:10px}#mine[hidden]{display:none}#mine b{font:400 34px/1 var(--t)}[data-coin]{width:16px;height:19px;image-rendering:auto;display:block;flex:none}p.big{display:flex;align-items:center;gap:14px}.big [data-coin]{width:30px;height:35px}
+.meline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:16px}.meline .meta{min-width:0}#mine{display:flex;align-items:center;gap:8px;flex:none;min-height:44px;padding-top:10px}#mine[hidden]{display:none}#mine b{font:400 34px/1 var(--t)}[data-coin]{width:22px;height:26px;image-rendering:pixelated;display:block;flex:none}p.big{display:flex;align-items:center;gap:14px}.big [data-coin]{width:44px;height:52px}#pts{display:flex;align-items:center;gap:6px}#pts b{font-weight:400}#pts [data-coin]{width:16.5px;height:19.5px}.pk{display:flex;align-items:center;gap:8px}
 /* the pixel rainbow inside the question mark's square, and the IIDON title */
 .riddle canvas{position:absolute;inset:0;width:100%;height:100%}#nav .riddle svg{position:relative}
 .bowline canvas,.riddle canvas{image-rendering:pixelated}

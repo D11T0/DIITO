@@ -54,20 +54,26 @@ const Sprite = (() => {
   /* aL, aR: arm angle out from the body, at rest below 1. eL, eR: how much the elbow bends. lL, lR: leg lift. swing: arms and legs seen from the side. sway: hair and cloth trailing behind. */
   function pose(a, t) {
     const b = S(t * 2.3), P = { x: 0, y: 0, by: b * .45, hy: .5 + S(t * 2.3 - .5) * .7, aL: .24 + b * .03, aR: .24 + b * .03, eL: -.16, eR: -.16, lL: 0, lR: 0, swing: 0, eyes: t % 3.7 < .13 ? 'shut' : 'open', mouth: '', wind: 0, sway: S(t * 1.6) * .8, lean: 0, see: gaze ?? (t % 6.1 < .9 ? -1 : t % 6.1 > 3 && t % 6.1 < 3.9 ? 1 : 0) }, arms = (l, r = l) => { P.aL = l; P.aR = r; };
-    if (a === 'glad') { P.mouth = 'smile'; P.lean = S(t * 1.7) * .8; const u = t % 7; if (u < .5) P.y = -4 * S(u / .5 * Math.PI); }
-    if (a === 'walk') { const s = S(t * 9); P.swing = s; P.lL = max(0, s) * 3.2; P.lR = max(0, -s) * 3.2; P.y = -abs(C(t * 9)) * 1.7; P.hy = S(t * 18 + 1) * .5; P.aL = .22 - s * .1; P.aR = .22 + s * .1; P.wind = 1; P.sway = -1.4 + S(t * 18) * .5; }
+    /* Every move is a few strong drawings, held for a moment, and never something in between. duck: how far the body sinks while the feet stay put, 0 to 4 */
+    const cel = Math.floor(t * 10 + .01), hops = k => { P.duck = [3, 1, 0, 0][k % 4]; P.y = [0, 0, -5, -2][k % 4]; P.eyes = 'happy'; arms([.7, .5, 1.3, .8][k % 4]); P.hy = 0; };
+    P.duck = Math.floor(cel / 3) % 2; P.hy = 0; P.aL += P.duck * .08; P.aR += P.duck * .08; // standing around: down, up, down, up
+    if (a === 'glad') { P.mouth = 'smile'; const u = cel % 64; if (u < 12) hops(u); }
+    if (a === 'hop') { P.mouth = 'open'; hops(cel); }
+    if (a === 'squat') { const k = min(cel, 99) % 20; P.duck = k < 2 ? k * 2 : k < 14 ? 4 : k < 15 ? 2 : 0; P.eyes = k > 8 && k < 10 ? 'shut' : 'open'; arms(k < 15 ? .6 : .24); }
+    if (a === 'faint') { P.duck = 0; P.eyes = 'shut'; P.x = cel < 3 ? cel % 2 * 2 - 1 : 0; arms(cel < 3 ? .5 : .9); if (cel >= 18) { P.duck = cel < 20 ? 3 : 0; P.eyes = 'open'; arms(.4); } }
+    if (a === 'walk') { const k = Math.floor(t * 5 + .01) % 4, q = [1, 0, -1, 0][k]; P.swing = q * 1.35; P.lL = [3.2, 0, 0, 1.6][k]; P.lR = [0, 1.6, 3.2, 0][k]; P.duck = k % 2 ? 0 : 1; P.y = k % 2 ? -1 : 0; P.aL = .22 - q * .16; P.aR = .22 + q * .16; P.wind = 1; P.sway = -1.4 + (k % 2) * .8; }
     if (a === 'low') { P.hy = 2 + b * .3; P.eyes = 'low'; P.mouth = 'sad'; arms(.08); }
     if (a === 'wave') { P.aR = 2.35 + S(t * 9) * .12; P.eR = .35 + S(t * 9) * .45; P.mouth = 'open'; P.lean = 1; }
     if (a === 'claws') { arms(1.9 + S(t * 8) * .14); P.eL = P.eR = 1; P.claws = 1; }
-    if (a === 'shoot') { P.shoot = 1; P.eyes = 'open'; P.see = 0; P.aL = 1.5; P.eL = S(t * 40) * .06; P.x = -abs(S(t * 20)) * .8; }
-    if (a === 'jump') { const u = abs(S(t * 5)); P.y = -7 * u; arms(.5 + u * 1.8); P.eL = P.eR = .2; P.mouth = 'open'; P.eyes = 'happy'; P.lL = P.lR = u * 1.6; P.sway = 1 - u * 2; }
+    if (a === 'shoot') { P.shoot = 1; P.eyes = 'open'; P.see = 0; P.aL = 1.5; P.eL = 0; P.duck = 1; P.swing = 1.2; P.x = -(cel % 2); }
+    if (a === 'jump') { const k = cel % 8; P.duck = [0, 3, 0, 0, 0, 1, 3, 0][k]; P.y = [0, 0, -4, -8, -5, 0, 0, 0][k]; arms([.3, .7, 1.5, 2.3, 1.7, .9, .6, .3][k]); P.eL = P.eR = .2; P.lL = P.lR = k === 3 ? 1.6 : 0; P.eyes = k === 1 || k === 6 ? 'shut' : 'happy'; P.mouth = k > 1 && k < 5 ? 'open' : 'smile'; P.sway = [0, 1, -1.5, 0, 1.5, 1, 0, 0][k]; }
     if (FOOD[a]) { const u = t % 1.1; P.aL = P.aR = .95; P.eL = P.eR = -2.1; P.food = a; P.lift = u > .45 && u < .8 ? 1 : 0; P.bite = min(FOOD[a].length - 1, Math.floor((t + .45) / 1.1)); P.mouth = P.lift ? 'open' : 'chew'; P.free = 1; }
     if (a === 'drink') { const u = t % 1.4; P.aL = P.aR = .95; P.eL = P.eR = -2.1; P.cup = max(0, 4 - Math.floor((t + .5) / 1.4)); P.lift = u > .4 ? 1 : 0; P.eyes = P.lift ? 'shut' : P.eyes; P.free = 1; }
     if (a === 'climb') { const s = S(t * 8); P.aL = 2.75 + s * .3; P.aR = 2.75 - s * .3; P.eL = -s * .5; P.eR = s * .5; P.lL = max(0, s) * 2.6; P.lR = max(0, -s) * 2.6; P.lean = s; P.free = 1; }
     if (a === 'dangle') { P.aL = 2.1 + S(t * 5) * .25; P.aR = 2.1 + S(t * 5 + 1.3) * .25; P.eL = P.eR = .3 + S(t * 6) * .3; P.lL = 1.4 + S(t * 7) * 1.4; P.lR = 1.4 - S(t * 7) * 1.4; P.eyes = 'open'; P.mouth = 'open'; P.free = 1; }
     if (a === 'bed') { P.eyes = 'shut'; P.free = 1; arms(.1); }
     if (a === 'sleep') { P.sit = 1; P.hy = 1 + b * .9; P.eyes = 'shut'; P.z = 1; P.free = 1; P.lean = 1.5; }
-    if (a === 'danceA') { const s = S(t * 6.5); P.x = s * 3; P.y = -abs(C(t * 6.5)) * 2.4; P.aL = 1.5 + s * .9; P.aR = 1.5 - s * .9; P.eL = .5; P.eR = .5; P.lL = max(0, s) * 3; P.lR = max(0, -s) * 3; P.free = 1; P.eyes = 'happy'; P.mouth = 'open'; P.sway = -s * 2; P.lean = s * 1.6; }
+    if (a === 'danceA') { const s = S(t * 6.5); P.x = s * 3; P.duck = abs(s) > .7 ? 2 : 0; P.y = abs(s) > .7 ? 0 : -2; P.aL = 1.5 + s * .9; P.aR = 1.5 - s * .9; P.eL = .5; P.eR = .5; P.lL = max(0, s) * 3; P.lR = max(0, -s) * 3; P.free = 1; P.eyes = 'happy'; P.mouth = 'open'; P.sway = -s * 2; P.lean = s * 1.6; }
     if (a === 'love') { P.eyes = 'happy'; P.mouth = 'open'; P.heart = 1; P.lean = S(t * 5) * 1.6; P.x = S(t * 5); arms(.62); P.eL = P.eR = -1.5; P.free = 1; }
     if (a === 'paint') { P.aR = 1.75 + S(t * 5) * .4; P.eR = .2 + C(t * 5) * .3; P.dab = 1; P.lean = S(t * 2.5); P.brush = 1; P.free = 1; }
     if (a === 'strum') { P.aR = .75; P.eR = -1.7 + S(t * 12) * .2; P.aL = .9; P.eL = .5; P.lean = S(t * 3) * 1.6; P.x = S(t * 3); P.eyes = 'happy'; P.mouth = 'smile'; P.note = 1; P.lute = 1; P.free = 1; }
@@ -77,7 +83,7 @@ const Sprite = (() => {
     if (a === 'type') { const s = S(t * 14) * .14; P.aL = 1 + s; P.aR = 1 - s; P.eL = P.eR = .4; P.hy = 1.4; P.free = 1; }
     if (a === 'water') { P.aR = 1.25 + b * .08; P.eR = .2; P.drip = 1; P.free = 1; }
     if (a === 'dream') { P.lean = S(t * 1.2) * 1.4; P.star = 1; P.mouth = 'smile'; P.free = 1; }
-    return P;
+    if (P.sit || /^(climb|dangle|bed|sleep)$/.test(a)) P.duck = 0; return P;
   }
 
   /* The ragdoll. Every joint is on a soft spring: it chases the pose, swings past it and settles, and being moved, dropped or carried throws it around.
@@ -287,7 +293,7 @@ const Sprite = (() => {
     const L = { ...PLAIN, ...look }, M = L.made || {}, P = pose(a, t), R = Math.round;
     if (M.top) { L.top = 'Plain'; } if (M.legs) L.legs = 'Pants'; if (M.hat) L.hat = 'None'; P.t = t; if (rag) flop(rag, P); for (const k of ['x', 'y', 'lean']) P[k] = R(P[k]); P.hy = R(P.hy * .6); P.lL = R(P.lL * .7); P.lR = R(P.lR * .7);
     if (still) { P.see = 0; if (P.eyes === 'open' || (P.eyes === 'shut' && !/sleep|bed|drink/.test(a))) P.eyes = still === 'shut' ? 'shut' : 'open'; if (a === 'idle' && !rag) P.sway = S(t * 2.3) * .8; }
-    const sit = P.sit ? 3 : 0, X = 24 + P.x, F = 45 + P.y, B = F - 14 + sit, HX = X + P.lean, HY = B - 6 + P.hy;
+    const sit = P.sit ? 3 : P.held || P.air ? 0 : P.duck || 0, X = 24 + P.x, F = 45 + P.y, B = F - 14 + sit, HX = X + P.lean, HY = B - 6 + P.hy;
     const sk = tone(L.skin), hr = tone(L.hairC), tp = tone(L.topC), lg = tone(L.legsC), cp = tone(L.capeC), side = d === 2, away = d > 2, f = d === 1 || side, cami = L.top === 'Cami', mark = lum(nums(L.topC)) < 140 ? WHITE : LINE, sleeve = cami || L.top === 'Tank' ? sk : /^(Varsity|Vest)$/.test(L.top) ? tone('#ffffff') : tp, blot = (x, y) => S(x * 1.1 + S(y * 1.3) * 2) + C(y * .9 + x * .6), splash = (T, x, y) => { const q = blot(x, y); return q > .8 ? T[0] : q > -.1 ? T[2] : q > -1 ? T[1] : T[4]; }; main.fill(0);
     const cape = () => layer(() => {
       if (L.cape === 'Wings') { const k = S(t * 3.2) * .16; for (const s of side ? [-1] : [-1, 1]) for (let i = 3; i >= 0; i--) limb(X + s * 2, B + 3, s * (2.1 - i * .34 + k * (1 - i * .15)), 15 - i * 2.4, 3.8, i % 2 ? [cp[1], cp[1], cp[1], cp[1]] : cp, 2); return; }
@@ -320,7 +326,7 @@ const Sprite = (() => {
     const bare = /^(Shorts|Skirt|Kilt|Layered|Tutu|Long skirt|Socks)$/.test(L.legs), shorts = L.legs === 'Shorts' || L.legs === 'Socks', boot = hex('#4a3226'), cloth = (j, i, s) => { // one square of a leg: j down, i across, 0 to 2
       if (bare) return shorts && j < 1 ? lg[2] : L.legs === 'Socks' && j > 1 ? (j & 1 ? WHITE : lg[2]) : sk[i > 1 ? 1 : 2]; const k = L.legs;
       if (k === 'Cuffs' && j === 3) return lg[1]; if (k === 'Boots' && j > 1) return boot; if (k === 'Track' && i === (s < 0 ? 0 : 2)) return WHITE; if (k === 'Checks') return lg[(i + j) & 1 ? 0 : 2]; if (k === 'Rolled' && j > 1) return j > 2 ? sk[2] : lg[4]; if (k === 'Ripped' && ((j === 1 && i < 2) || (j === 2 && i === 1 && s > 0))) return sk[2]; if (k === 'Cargo' && (j === 1 || j === 2) && i === (s < 0 ? 0 : 2)) return lg[0]; if (k === 'Sweats' && (j > 2 || i === (s < 0 ? 0 : 2))) return j > 2 ? lg[0] : lg[4]; if (k === 'Stripes' && j & 1) return lum(nums(L.legsC)) < 140 ? WHITE : LINE; if (k === 'Split' && s > 0) return lum(nums(L.legsC)) < 140 ? WHITE : LINE; if (k === 'Camo') return splash(lg, i + s * 4, j); if (k === 'Sneakers' && j > 2) return i === 1 ? RED : WHITE; if (k === 'Rain boots' && j > 1) return GOLD; return lg[i > 1 ? 1 : 2]; }, leg = s => { // rounded at the foot, and part of the body, so no line runs across the hips
-      const n = 4 - (s < 0 ? P.lL : P.lR); for (let j = 0; j < n; j++) { const x = side ? X - 1 + R(P.swing * s * 2 * (j + 1) / n) : X + (s < 0 ? -4 : 2) + (P.held ? s : 0), w = (L.legs === 'Baggy' ? 1 : 0) + (L.legs === 'Flares' ? max(0, j - 1) : 0) + (/^(Boots|Rain boots|Sneakers)$/.test(L.legs) && j > (L.legs === 'Sneakers' ? 2 : 1) ? 1 : 0); for (let i = 0; i < 3 + w; i++) put(x + (s < 0 && !side ? i - w : i), B + 10 + j, M.legs && dye(M.legs, (s < 0 && !side ? 0 : 6) + (away ? 2 - i : i), j + 1, 9) || cloth(j, min(2, i), s)); }
+      const n = max(sit ? 1 : 0, 4 - (P.sit ? 0 : sit) - (s < 0 ? P.lL : P.lR)), wide = sit > 2 && !side ? s : 0; for (let j = 0; j < n; j++) { const x = side ? X - 1 + R(P.swing * s * 2 * (j + 1) / n) : X + (s < 0 ? -4 : 2) + (P.held ? s : 0) + wide, w = (L.legs === 'Baggy' ? 1 : 0) + (L.legs === 'Flares' ? max(0, j - 1) : 0) + (/^(Boots|Rain boots|Sneakers)$/.test(L.legs) && j > (L.legs === 'Sneakers' ? 2 : 1) ? 1 : 0); for (let i = 0; i < 3 + w; i++) put(x + (s < 0 && !side ? i - w : i), B + 10 + j, M.legs && dye(M.legs, (s < 0 && !side ? 0 : 6) + (away ? 2 - i : i), j + 1, 9) || cloth(j, min(2, i), s)); }
     };
     if (P.sit) layer(() => { for (const s of side ? [1] : [-1, 1]) { const K = bare ? sk : L.legs === 'Boots' ? [boot, boot, boot] : lg; box(side ? X + 1 : X + (s < 0 ? -5 : 2), B + 8, side ? 6 : 4, 3, K[2]); } }); else if (side) layer(() => leg(-1));
     layer(() => { // body
@@ -387,7 +393,7 @@ const Sprite = (() => {
   }
   // the picture of a DIITO as plain numbers. Every call hands back its own, so one DIITO can never show up in another one's place
   function data(look, anim = 'idle', t = 1, dir = 0, dark, still, rag) {
-    const flip = dir > 4, im = new ImageData(N, N), out = new Uint32Array(im.data.buffer); render(look, anim, still ? t : Math.floor(t * 24) / 24, flip ? 8 - dir : dir, dark, still, rag);
+    const flip = dir > 4, im = new ImageData(N, N), out = new Uint32Array(im.data.buffer); render(look, anim, still ? t : Math.floor(t * 10 + .001) / 10, flip ? 8 - dir : dir, dark, still, rag);
     if (flip) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) out[y * N + x] = main[y * N + N - 1 - x]; else out.set(main); return im;
   }
   /* A friend lies on a sheet three times as fine as a DIITO, so it can be small and still have all of its squares. The animals use two of the fine squares for
