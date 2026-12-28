@@ -127,6 +127,25 @@ const Ent = (() => {
       const one = Sprite.full(look, anim, at, dir, false, lid, null, g), src = new Uint32Array(one.data.buffer), n1 = one.width, BIG = n1 > N ? 2 : 5, M = n1 * BIG, im = new ImageData(M, M), out = new Uint32Array(im.data.buffer); for (let y = 0; y < M; y++) for (let q = 0; q < M; q++) out[y * M + q] = src[floor(y / BIG) * n1 + floor(q / BIG)];
       c = document.createElement('canvas'); c.width = c.height = M; c.getContext('2d').putImageData(im, 0, 0); shotsOf.set(k, c); if (shotsOf.size > 170) shotsOf.delete(shotsOf.keys().next().value);
     } else { shotsOf.delete(k); shotsOf.set(k, c); } return c; }
+  /* Friends walk around by themselves, close to their DIITO: they run rings around it, jump, dance and fall over. Only what is seen on this phone, so nothing about it is sent */
+  const lone = new WeakMap(), alone = l => { let q = lone.get(l); if (!q) lone.set(l, q = { ...l, pal: 'None' }); return q; }, petShots = new Map();
+  const beside = (d, a, r) => { const e = side(d.p, [.1, 1, .2]); return step(d.p, unit(add(by(e, cos(a)), cross(d.p, e), sin(a))), r / R); };
+  function tag(d, dt, ms) {
+    const l = d.a.look; if (!l.pal || l.pal === 'None') { d.pal = null; return; } const p = d.pal ??= { of: d, p: beside(d, rnd() * 7, .8), next: ms + rnd() * 3000, todo: [], right: 1 }; p.walk = 0; if (still) return;
+    if (p.act) { if (ms < p.until) return; p.act = ''; p.next = ms + 300 + rnd() * 1500; } const far = near(p.p, d.p); if (far > 5) { p.p = beside(d, rnd() * 7, .8); p.todo = []; return; }
+    if (far > 1.5) p.todo = [beside(d, rnd() * 7, .8)]; const to = p.todo[0];
+    if (to) { const a = near(p.p, to), k = dt * (far > 1.3 || p.fast ? 3.6 : 1.5); p.walk = 1; if (a <= k || a < .01) { p.p = to; p.todo.shift(); if (!p.todo.length) { p.fast = 0; if (p.then) { Pals.begin(p, p.then, ms); p.then = ''; } } } else { const s = side(p.p, to), c = axes ? dot(s, axes[0]) : 0; if (abs(c) > .2) p.right = c > 0; p.p = step(p.p, s, k / R); } return; }
+    if (axes) p.right = dot(add(d.p, p.p, -1), axes[0]) > 0; if (ms < p.next) return; p.next = ms + 400 + rnd() * 1800; const r = rnd(), a0 = rnd() * 7;
+    if (r < .35) Pals.begin(p, Pals.any(), ms); else if (r < .65) { p.fast = 1; p.todo = Array.from({ length: 12 }, (_, i) => beside(d, a0 + i * .9, .85)); } else if (r < .8) { p.fast = 1; p.todo = [beside(d, a0, 1.3), beside(d, a0, .4)]; p.then = 'faint'; } else { p.todo = [beside(d, a0, .6 + rnd() * .7)]; p.then = Pals.any(); }
+  }
+  function friend(p, ms, t) {
+    const d = p.of, v = see(p.p); if (v[2] < -.9 || hidden(d, ms)) return; const q = Pals.pic(p, ms), l = d.a.look, X = cx + v[0] * R * PX, Y = cy - v[1] * R * PX, lean = Math.atan2(v[0], max(v[1], -.1) + .8), big = .86 + .14 * cl(v[2] + .3);
+    const f = 10, T = still ? 0 : floor((q.act || q.trick ? q.w : q.t % 1.2) * f) / f, g = Sprite.glitch(l.pal), k = [l.pal, l.palC, q.trick, q.walk, q.right, q.look, T, g].join(); let c = petShots.get(k);
+    if (!c) { const n = N * Sprite.FINE, one = Sprite.solo({ pal: l.pal, palC: l.palC }, false, { ...q, t: T, w: T }); if (!one) return; const im = new ImageData(new Uint8ClampedArray(one.buffer), n, n), a = document.createElement('canvas'); a.width = a.height = n; a.getContext('2d').putImageData(im, 0, 0); c = document.createElement('canvas'); c.width = c.height = n * 2; const o = c.getContext('2d'); o.imageSmoothingEnabled = false; o.drawImage(a, 0, 0, n * 2, n * 2); petShots.set(k, c); if (petShots.size > 140) petShots.delete(petShots.keys().next().value); }
+    else { petShots.delete(k); petShots.set(k, c); } const n0 = nOf(d), light = d.holo && (n0 === 0 ? '#3a3a44' : n0 === 2 ? '#9aa3b5' : Magic.fill(Magic.get(n0)));
+    if (!light) { x.fillStyle = 'rgb(0 0 0/.2)'; x.beginPath(); x.ellipse(X, Y, 6, 2.5, 0, 0, 7); x.fill(); } else c = dyed(c, light, .34, 1);
+    x.save(); x.translate(X, Y); x.rotate(lean); x.scale(big, big); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; if (light) x.globalAlpha = .8; const W1 = N * TALL; x.drawImage(c, -W1 / 2, (3 - N) * TALL, W1, W1); x.restore(); x.imageSmoothingEnabled = false;
+  }
   let axes; const see = p => { const [r, U, D] = axes; return [dot(p, r), dot(p, U), dot(p, D)]; };
   function sphere() { // white, with a little shade made of single squares
     const r = round(R * PX), s = 2 * r + 4, c = document.createElement('canvas'); c.width = c.height = s; const q = c.getContext('2d'), im = q.createImageData(s, s), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -178,7 +197,7 @@ const Ent = (() => {
     if (light) { const L = []; for (let i = 0; i < 10; i++) { const a = i * PI / 5 + t * .7; x.fillStyle = light; x.globalAlpha = i % 2 ? .9 : .45; x.fillRect(round(X + cos(a) * 14) - 1, round(Y + sin(a) * 6) - 1, 3, 2); } x.globalAlpha = 1; }
     else { x.fillStyle = d.id === me ? 'rgb(0 0 0/.42)' : 'rgb(0 0 0/.2)'; x.beginPath(); x.ellipse(X, Y, 11, 4.5, 0, 0, 7); x.fill(); }
     let rise = 0, spin = 0, zoom = 1, jit = 0; if (k === 'float') rise = 24 * e + sin(t * 2.6) * 2; if (k === 'bounce') rise = 52 * abs(sin(u / 1.3 * PI * 1.5)) * (u > .87 ? .35 : 1); if (k === 'slip') spin = (s.r < .5 ? 1 : -1) * 1.5 * e; if (k === 'size') zoom = 1 + (s.r < .5 ? -.5 : .75) * e; if (k === 'roll') spin = (s.r < .5 ? 1 : -1) * min(1, u / 1.4) ** .7 * PI * 4; if (k === 'dizzy') spin = sin(t * 5) * .16; if (k === 'zap') jit = floor(u * 16) % 2 ? 1.6 : -1.6; if (k === 'slip') rise = 5 * e;
-    let c = body(d, d.a.look, anim, d.dir, T); if (s && s.dye) c = dyed(c, ...s.dye); if (light) c = dyed(c, light, .34, 1);
+    let c = body(d, alone(d.a.look), anim, d.dir, T); if (s && s.dye) c = dyed(c, ...s.dye); if (light) c = dyed(c, light, .34, 1);
     x.save(); x.translate(X, Y); x.rotate(lean); x.scale(big * zoom, big * zoom); x.translate(jit, -rise); if (spin) { const h = k === 'roll' ? -20 : 0; x.translate(0, h); x.rotate(spin); x.translate(0, -h); } if (k === 'sink') { x.beginPath(); x.rect(-60, -90, 120, 92); x.clip(); x.translate(0, 21 * e); }
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; const A = -N / 2 * TALL, B = (3 - N) * TALL, S = N * TALL, g = floor(ms / 85), torn = swap > 0 || (light && !still && hash(floor(g / 3), d.tick) > .86); x.globalAlpha = k === 'hide' ? 1 - (d.id === me ? .6 : .97) * e : light ? .74 + .1 * sin(t * 3 + d.tick) - (hash(g, d.tick) > .95 ? .3 : 0) : 1;
     if (torn) { const M = c.width, h = M / 8; for (let i = 0; i < 8; i++) { const o = (hash(g + i, d.tick) - .5) * (hash(i, g) > .45 ? 15 : 2) * (swap ? .5 + swap * 1.6 : 1); x.drawImage(c, 0, i * h, M, h, A + o, B + i * S / 8, S, S / 8); } } else x.drawImage(c, A, B, S, S);
@@ -256,7 +275,7 @@ const Ent = (() => {
   function frame(ms) {
     if (!on) return; requestAnimationFrame(frame); if (document.hidden || ms - last < (still ? 90 : 12)) return; const dt = min(.1, (ms - last) / 1000); last = ms; const t = ms / 1000, dpr = min(devicePixelRatio || 1, 3), b = cv.getBoundingClientRect(); if (!b.width) return;
     const w = round(b.width * dpr), h = round(b.height * dpr); Z = max(.95, min(b.width / (min(R, 4.2) * 2 * PX + 34), b.height / (min(R, 4.2) * 2 * PX + 84), 2.6)) * dpr; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } W = w; H = h;
-    for (const d of list.values()) move(d, dt, ms); happen(ms); const d = mine(); if (!d) return; charge(d, ms); if (ms - toldAt > 20000) tell();
+    for (const d of list.values()) { move(d, dt, ms); tag(d, dt, ms); } happen(ms); const d = mine(); if (!d) return; charge(d, ms); if (ms - toldAt > 20000) tell();
     // the view follows you, unless your finger is turning the sphere
     if (!drag && ms > loose) { const a = apart(cam.u, d.p); if (a > .002) { const s = side(cam.u, d.p), u = step(cam.u, s, a * min(1, dt * 4)); cam.u = u; } } cam.f = side(cam.u, add(cam.u, cam.f));
     const r = cross(cam.f, cam.u); axes = [r, add(by(cam.u, cos(TILT)), cam.f, sin(TILT)), add(by(cam.u, sin(TILT)), cam.f, -cos(TILT))];
@@ -265,12 +284,12 @@ const Ent = (() => {
     const you = list.get(me), top = cv.clientWidth ? 60 * sw / cv.clientWidth : 0; if (you) cy = max(cy, top + 86 + (you.a.look.halo2 ? 15 : you.a.look.halo ? 9 : 0) + RR * cos(TILT));
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = false; x.setTransform(Z, 0, 0, Z, 0, 0);
     
-    const L = [...list.values(), ...things].map(q => [see(q.p)[2], q]).sort((a, c) => a[0] - c[0]).slice(-190), show = q => q.in ? thing(q, ms, t) : person(q, ms, t); for (const [z, q] of L) if (z < 0 && !flat(q)) show(q);
+    const L = [...list.values(), ...things, ...[...list.values()].flatMap(d => d.pal ? [d.pal] : [])].map(q => [see(q.p)[2], q]).sort((a, c) => a[0] - c[0]).slice(-190), show = q => q.of ? friend(q, ms, t) : q.in ? thing(q, ms, t) : person(q, ms, t); for (const [z, q] of L) if (z < 0 && !flat(q)) show(q);
     ball ??= sphere(); x.drawImage(ball, cx - ball.width / 2, cy - ball.height / 2);
     x.fillStyle = '#b9b9c2'; for (const p of dots) { const v = see(p); if (v[2] > .08) x.fillRect(cx + v[0] * RR, cy - v[1] * RR, 1.5, 1 + v[2]); }
     for (const [z, q] of L) if (z >= 0 && flat(q)) show(q); for (const [z, q] of L) if (z >= 0 && !flat(q)) show(q); powers(ms, t);
     sparks = sparks.filter(q => { const u = (ms - q.at) / 420; if (u < 0) return true; if (u >= 1 || !q.a.at || !q.b.at) return false; const X = (q.a.at[0] + q.b.at[0]) / 2, Y = (q.a.at[1] + q.b.at[1]) / 2 - 30; for (let i = 0; i < 9; i++) { const w = i * .7, z = 4 + u * 18; box2('#000', X + sin(w) * z - 2, Y + cos(w) * z - 2, 5, 5); box2(RAIN[i % 7], X + sin(w) * z - 1, Y + cos(w) * z - 1, 3, 3); } return true; });
-    x.setTransform(1, 0, 0, 1, 0, 0); signs = []; for (const [, q] of L.reverse()) if (!q.in) label(q, ms); for (const [, q] of L) if (q.in) title(q, ms);
+    x.setTransform(1, 0, 0, 1, 0, 0); signs = []; for (const [, q] of L.reverse()) if (!q.in && !q.of) label(q, ms); for (const [, q] of L) if (q.in) title(q, ms);
   }
 
   /* ---------- fingers and keys ---------- */

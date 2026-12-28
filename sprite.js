@@ -397,28 +397,43 @@ const Sprite = (() => {
     if (flip) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) out[y * N + x] = main[y * N + N - 1 - x]; else out.set(main); return im;
   }
   /* A friend lies on a sheet three times as fine as a DIITO, so it can be small and still have all of its squares. The animals use two of the fine squares for
-     one of theirs. MOZOW's own friends are the two mascots from the title, square for square. They float, and now and then a few glitchy pixels in rainbow colors slip out from behind them.
+     one of theirs. MOZOW's own friends are the two mascots from the title, square for square. In a picture of a DIITO its friend walks around it: to the right in front, and back behind. solo: a friend on its
+     own, in the middle and with its feet where a DIITO has them, for the rooms and IIDON, where it goes wherever it likes. Now and then a few glitchy pixels in rainbow colors slip out from behind them.
      burst: which drawing of the glitch to show, 0 for none, for whoever keeps the drawings. Without it, the clock decides */
   let crown = [24, 14]; // where the top of the head was in the last drawing
   const FINE = 3, F = N * FINE, MINI = { 'DIITO O': DIITOS.O, 'DIITO II': DIITOS.II }, cut = new Map(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const glitch = pal => { if (!MINI[pal] || calm) return 0; const c = performance.now() / 6800 + (pal === 'DIITO O' ? 0 : .5), q = c % 1 * 6.8; return q < 1.3 ? (Math.floor(c) % 8) * 16 + 1 + Math.floor(q * 9) : 0; }; // which burst, and how far along it is, from 1 to 12
   const RAIN = [...Array(12)].map((_, i) => { const f = n => { const k = (n + i) % 12; return Math.round(255 * (1 - max(0, min(1, min(k - 3, 9 - k))))); }; return pack([f(0), f(8), f(4)]); });
   const outlined = dark => { const o = new Uint32Array(N * N), line = dark ? WHITE : LINE; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; o[i] = lay[i] || ((x && lay[i - 1]) || (x < N - 1 && lay[i + 1]) || (y && lay[i - N]) || (y < N - 1 && lay[i + N]) ? line : 0); } return o; };
-  function pet(look, a, t, dark, still, burst) {
-    const name = look.pal, kind = MINI[name], go = a === 'walk'; if (!name || name === 'None') return null; const out = new Uint32Array(F * F), put = (x, y, c) => { if (x >= 0 && y >= 0 && x < F && y < F) out[y * F + x] = c; };
+  const LAP = 10, TOYS = ['hop', 'faint', 'dance', 'leap'];
+  function round1(n) { // one lap around a DIITO, in seconds
+    const q = n % LAP, k = Math.floor(n / LAP); if (q < LAP - 5) return { cx: 19, right: 1, look: '>', t: n, trick: q > 1.2 && q < 3.6 && TOYS[k % 4], w: q - 1.2 };
+    const u = (q - LAP + 5) / 5, a = u * Math.PI * 2, back = u > .5; return { cx: 63 - 44 * Math.cos(a), back, walk: 1, right: !back, look: back ? '<' : '>', t: n }; // never further to the right than this: on a profile the screen ends there
+  }
+  // what a mascot does, as a drawing and how high it is. s: seconds since it began
+  function trick(k, s) {
+    if (k === 'faint') return s < .2 ? ['squat', 0] : s < 1.4 ? ['flat', 0] : s < 1.6 ? ['squat', 0] : s < 1.9 ? ['air', 10] : ['low', 0];
+    if (k === 'leap') { const u = s % 1; if (u < .22) return ['squat', 0]; if (u > .84) return ['squat', 0]; const v = (u - .22) / .62; return [v < .2 ? 'up' : v < .6 ? 'air' : 'fall', Math.round(4 * v * (1 - v) * 38)]; }
+    const [p, y] = DIITOS.cel(k || 'idle', s * 1000, k === 'dance' ? 140 : 100); return [p, -y];
+  }
+  let rear = false; // whether the friend in the last drawing was behind its DIITO
+  function pet(look, a, t, dark, still, burst, solo) {
+    const name = look.pal, kind = MINI[name]; rear = false; if (!name || name === 'None') return null; const out = new Uint32Array(F * F), put = (x, y, c) => { if (x >= 0 && y >= 0 && x < F && y < F) out[y * F + x] = c; };
+    const now = burst !== undefined ? t : performance.now() / 1000 + (kind === DIITOS.O ? 0 : 3.1), q = solo ? { cx: F / 2, ...solo } : burst !== undefined || calm || still === true || /sleep|bed/.test(a) ? { cx: 19, right: 1, look: '', t: now } : round1(now); rear = !!q.back;
     if (!kind) {
-      lay.fill(0); ox = 0; friend(name, t, tone(look.palC), go); ox = 0; const s = outlined(dark), high = name === 'Bee' || name === 'Butterfly', X = high ? 33 : 7, Y = high ? 12 : F - 3 * FINE - 90;
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = s[y * N + x]; if (c) for (const i of [0, 1]) for (const j of [0, 1]) put(X + x * 2 + i, Y + y * 2 + j, c); } return out;
+      lay.fill(0); ox = 0; friend(name, solo ? q.t : t, tone(look.palC), q.walk); ox = 0; const s = outlined(dark), high = name === 'Bee' || name === 'Butterfly', c0 = high ? 36 : 8, Y = high ? 12 : F - 3 * FINE - 90;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = s[y * N + x]; if (c) for (const i of [0, 1]) for (const j of [0, 1]) put(q.cx + (q.right ? -1 : 1) * ((x - c0) * 2 + i), Y + y * 2 + j, c); } return out;
     }
-    const kept = burst !== undefined, now = kept ? t : performance.now() / 1000 + (kind === DIITOS.O ? 0 : 1.7), q = now % 9, see = still === 'shut' && kept || /sleep|bed/.test(a) || (!kept && now % 4.3 < .13) ? 'z' : kept || go ? '' : q < 2.4 ? '>' : q < 4 ? '<' : '', line = kind === DIITOS.O ? (dark ? '#fff' : '') : dark ? '' : '#000', pose = kept || calm || still ? '' : DIITOS.cel(go ? 'walk' : q > 7.4 && q < 8.6 ? 'hop' : 'idle', now * 1000)[0], k = name + line + see + '/' + pose;
-    let m = cut.get(k); if (!m) { const c = DIITOS.mascot(kind, line, see || (pose && q > 7.4 && q < 8.6 && !go ? '^' : ''), pose); m = { w: c.width, h: c.height, px: new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer) }; cut.set(k, m); }
-    const x0 = 12 - (m.w - 20) / 2, y0 = F - 26 - m.h - Math.round(calm ? 0 : S(now * 2.3) * 5), g = burst ?? glitch(name);
+    const line = kind === DIITOS.O ? (dark ? '#fff' : '') : dark ? '' : '#000', [pose, lift] = calm || still === true ? ['', 0] : q.walk ? (([p, y]) => [p, -y])(DIITOS.cel('walk', q.t * 1000)) : trick(q.trick, q.trick ? q.w : q.t), see = q.look || '', k = name + line + see + '/' + pose;
+    let m = cut.get(k); if (!m) { const c = DIITOS.mascot(kind, line, see, pose); m = { w: c.width, h: c.height, px: new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer) }; cut.set(k, m); }
+    const x0 = Math.round(q.cx - m.w / 2), y0 = F - 5 - m.h - lift, g = burst ?? (q.trick === 'faint' ? 0 : glitch(name));
     if (g) { // each one leaves from behind an edge at its own moment, moves out in little jumps and is gone
       const run = g >> 4, step = g & 15, rnd = n => { const v = S(n * 127.1 + run * 311.7) * 43758.5; return v - Math.floor(v); };
       for (let n = 0; n < 7; n++) { const age = step - 1 - Math.floor(rnd(n) * 6); if (age < 0 || age > 5 || (age === 3 && rnd(n + 9) < .5)) continue; const s = n % 2 ? 1 : -1, x = (s > 0 ? x0 + m.w - 3 : x0 + 1) + s * Math.round(age * (.8 + rnd(n + 20) * .6)), y = y0 + 3 + Math.round(rnd(n + 30) * (m.h - 9)) - (age >> 1), w = age < 4 ? 2 : 1; for (let i = 0; i < w; i++) for (let e = 0; e < w; e++) put(x + i, y + e, RAIN[(n * 5 + run) % 12]); }
     }
     for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const c = m.px[j * m.w + i]; if (c) put(x0 + i, y0 + j, c); } return out;
   }
+  const solo = (look, dark, q) => pet(look, 'idle', q.t, dark, 'on', undefined, q);
   /* everything on the fine sheet: the friend, and the halo of somebody MOZOW picked. MOZOW's own are chrome */
   function mini(look, a = 'idle', t = 1, dark, still, burst) {
     let o = pet(look, a, t, dark, still, burst); if (!/^#[0-9a-f]{6}$/.test(look.halo)) return o; o ??= new Uint32Array(F * F);
@@ -439,10 +454,10 @@ const Sprite = (() => {
     }
     if (line) { const had = new Set(mine); for (const i of mine) for (const d of [1, -1, F, -F]) if (!had.has(i + d)) o[i + d] = line; } // white on white and black on black need an edge
   }
-  // a DIITO with its friend beside it, always in front, so nothing covers it. The picture is finer when there is a friend
+  // a DIITO with its friend. The picture is finer when there is a friend
   function full(look, anim, t, dir = 0, dark, still, rag, burst) {
     const im = data(look, anim, t, dir, dark, still, rag), m = mini(look, anim, t, dark, still, burst); if (!m && !look.fine) return im; // fine: the finer picture even without a friend, for an aura
-    const big = new ImageData(F, F), o = new Uint32Array(big.data.buffer), s = new Uint32Array(im.data.buffer); for (let y = 0; y < F; y++) { const v = Math.floor(y / FINE) * N; for (let x = 0; x < F; x++) o[y * F + x] = (m && m[y * F + (dir > 4 ? F - 1 - x : x)]) || s[v + Math.floor(x / FINE)]; } return big;
+    const back = rear && !look.halo, big = new ImageData(F, F), o = new Uint32Array(big.data.buffer), s = new Uint32Array(im.data.buffer); for (let y = 0; y < F; y++) { const v = Math.floor(y / FINE) * N; for (let x = 0; x < F; x++) { const p = m && m[y * F + (dir > 4 ? F - 1 - x : x)], b = s[v + Math.floor(x / FINE)]; o[y * F + x] = back ? b || p : p || b; } } return big;
   }
   const show = (cv, ...a) => { const im = full(...a); if (cv.width !== im.width) cv.width = cv.height = im.width; cv.getContext('2d').putImageData(im, 0, 0); };
   // the same on a canvas of its own. Some phones draw late, so a canvas that is used again too soon would show the wrong DIITO
@@ -461,5 +476,33 @@ const Sprite = (() => {
     const k = JSON.stringify(look); if (shots[k]) return shots[k]; const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, 200, 200);
     x.drawImage(draw({ ...look, pal: 'None' }, 'idle', 1.6), 9, 9, 30, 30, 0, 0, 200, 200); return shots[k] = c.toDataURL();
   }
-  return { PARTS, GROUPS, LOCKS, PLAIN, OWN, FOODS: Object.keys(FOOD), data, mini, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
+  return { PARTS, GROUPS, LOCKS, PLAIN, OWN, FOODS: Object.keys(FOOD), data, mini, solo, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
+})();
+
+/* What a friend gets up to when it has a room or all of IIDON to itself. It stays near its DIITO, runs around it, bumps into it and falls over, jumps along when the DIITO jumps,
+   and now and then has a go on the bed. p is the friend and me its DIITO, both with x along the room and z towards the front */
+const Pals = (() => {
+  const { min, max, abs, PI, sin, random } = Math, rnd = (a, b) => a + random() * (b - a), LONG = { hop: 1800, dance: 2300, faint: 2000, leap: 2000 }, any = () => Object.keys(LONG)[random() * 4 | 0], JOIN = { jump: 'leap', hop: 'hop', danceA: 'dance', squat: 'hop', love: 'hop', faint: 'faint' };
+  const begin = (p, k, ms, long) => { p.act = k; p.at = ms; p.until = ms + (long || LONG[k]); };
+  function step(p, me, ms, dt, { wide = 1.95, bed } = {}) {
+    const keep = x => max(-wide, min(wide, x)), front = me.z + .22; if (p.x === undefined) Object.assign(p, { x: keep(me.x - .9), y: 0, z: front, todo: [], next: ms + rnd(300, 2000), right: 1 }); p.walk = 0;
+    if (p.act) { if (ms < p.until) return p; p.act = ''; p.next = ms + rnd(300, 1500); } const s = p.todo[0];
+    if (s) {
+      if (s.act) { p.todo.shift(); begin(p, s.act, ms, s.long); return p; }
+      if (s.hop) { s.at ??= ms; s.from ??= [p.x, p.y, p.z]; const u = min(1, (ms - s.at) / 480), [a, b, c] = s.from, [x, y, z] = s.hop; p.x = a + (x - a) * u; p.z = c + (z - c) * u; p.y = b + (y - b) * u + sin(u * PI) * .8; p.air = u < 1; if (u === 1) { p.on = y; p.todo.shift(); } return p; }
+      const dx = s.x - p.x, dz = s.z - p.z, l = Math.hypot(dx, dz), k = (s.fast ? 3.4 : 1.5) * dt; p.walk = 1; if (abs(dx) > .03) p.right = dx > 0; if (l <= k) { p.x = s.x; p.z = s.z; p.todo.shift(); } else { p.x += dx / l * k; p.z += dz / l * k; } return p;
+    }
+    const far = abs(p.x - me.x); let side = p.x < me.x ? -1 : 1; if (abs(me.x + side * .9) > wide) side = -side; p.right = p.x < me.x;
+    if (far > 1.6 || far < .66) { p.todo = [{ x: keep(me.x + side * rnd(.8, 1.1)), z: front, fast: far > 2 }]; return p; }
+    if (JOIN[me.act] && p.with !== me.act) { p.with = me.act; begin(p, JOIN[me.act], ms); return p; } if (!me.act) p.with = ''; if (ms < p.next) return p; const r = random(); p.next = ms + rnd(400, 1800);
+    if (r < .28) begin(p, any(), ms);
+    else if (r < .52) p.todo = [1, 2].flatMap(() => [{ x: keep(me.x - side * .95), z: front, fast: 1 }, { x: keep(me.x - side * .95), z: me.z - .3, fast: 1 }, { x: keep(me.x + side * .95), z: me.z - .3, fast: 1 }, { x: keep(me.x + side * .95), z: front, fast: 1 }]); // around and around
+    else if (r < .66) p.todo = [{ x: keep(me.x + side * 1.4), z: front }, { x: keep(me.x + side * .72), z: front, fast: 1 }, { act: 'faint' }]; // runs into it and falls over
+    else if (r < .82 || !bed) p.todo = [{ x: rnd(-wide, wide), z: front }, { act: any() }];
+    else p.todo = [{ x: bed[0], z: front, fast: 1 }, { hop: [bed[0], bed[1], bed[2]] }, { act: 'leap', long: 3000 }, { act: 'faint' }, { hop: [bed[0], 0, front] }];
+    return p;
+  }
+  // what to draw right now
+  const pic = (p, ms) => ({ walk: p.walk, right: p.right, look: p.walk || !p.act ? (p.right ? '>' : '<') : '', t: ms / 1000 + (p.seed ??= random() * 9), trick: p.air ? '' : p.act, w: (ms - p.at) / 1000 });
+  return { step, pic, begin, any };
 })();
