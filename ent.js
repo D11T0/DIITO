@@ -119,12 +119,12 @@ const Ent = (() => {
 
   /* ---------- the picture ---------- */
   const TILT = .72, shotsOf = new Map(); // drawings of a DIITO are kept, eight to a second, so a crowd stays quick
-  const TALL = 1.36, keys2 = new WeakMap(), sig = l => { let k = keys2.get(l); if (!k) keys2.set(l, k = JSON.stringify(l)); return k; }; // drawn five times as big and then shrunk to fit, so a DIITO that leans or moves by less than a square stays steady
-  const LOOP = { idle: [2 * PI / 2.3, 8], low: [2 * PI / 2.3, 8], glad: [2 * PI / 1.7, 16], dream: [2 * PI / 2.3, 8], walk: [2 * PI / 9, 8], wave: [2 * PI / 9, 8], claws: [2 * PI / 8, 8], danceA: [2 * PI / 6.5, 12], slash: [.44, 9], shoot: [PI / 10, 4], hurt: [.42, 4], jump: [PI / 5, 8] }; // how long each move takes to come back around, and in how many drawings
+  const TALL = .82, keys2 = new WeakMap(), sig = l => { let k = keys2.get(l); if (!k) keys2.set(l, k = JSON.stringify(l)); return k; }; // drawn a few times as big and then shrunk to fit, so a DIITO that leans or moves by less than a square stays steady
+  const LOOP = { idle: [.6, 6], low: [.6, 6], glad: [.6, 6], dream: [2 * PI / 2.3, 8], walk: [.8, 8], wave: [1.2, 12], claws: [2 * PI / 8, 8], danceA: [6 * PI / 6.5, 24], slash: [.44, 9], shoot: [PI / 10, 4], hurt: [.42, 4], jump: [.8, 8] }; // how long each move takes to come back around, and in how many drawings
   function body(d, look, anim, dir, t) {
-    const l = LOOP[anim], n = l && (list.size > 24 ? l[1] / 2 : l[1]), f = l ? floor(((t / l[0]) % 1 + 1) % 1 * n) : floor(t * 10) % 600, at = l ? f / n * l[0] + (anim === 'glad' ? 2 * l[0] : 0) : f / 10, lid = (performance.now() / 1000 + d.tick) % 4.3 < .14 ? 'shut' : 'on', g = Sprite.glitch(look.pal), k = anim + dir + '|' + f + '|' + lid + '|' + sig(look) + '|' + g; let c = shotsOf.get(k);
+    const l = LOOP[anim], n = l && (list.size > 24 ? l[1] / 2 : l[1]), f = l ? floor(((t / l[0]) % 1 + 1) % 1 * n) : floor(t * 10) % 600, at = l ? f / n * l[0] + .02 + (anim === 'glad' ? 2 * l[0] : 0) : f / 10, lid = (performance.now() / 1000 + d.tick) % 4.3 < .14 ? 'shut' : 'on', g = Sprite.glitch(look.pal), k = anim + dir + '|' + f + '|' + lid + '|' + sig(look) + '|' + g; let c = shotsOf.get(k);
     if (!c) { // every drawing gets a canvas of its own that is never drawn on again
-      const one = Sprite.full(look, anim, at, dir, false, lid, null, g), src = new Uint32Array(one.data.buffer), n1 = one.width, BIG = n1 > N ? 2 : 5, M = n1 * BIG, im = new ImageData(M, M), out = new Uint32Array(im.data.buffer); for (let y = 0; y < M; y++) for (let q = 0; q < M; q++) out[y * M + q] = src[floor(y / BIG) * n1 + floor(q / BIG)];
+      const one = Sprite.full(look, anim, at, dir, false, lid, null, g), src = new Uint32Array(one.data.buffer), n1 = one.width, BIG = n1 > N ? 2 : 3, M = n1 * BIG, im = new ImageData(M, M), out = new Uint32Array(im.data.buffer); for (let y = 0; y < M; y++) for (let q = 0; q < M; q++) out[y * M + q] = src[floor(y / BIG) * n1 + floor(q / BIG)];
       c = document.createElement('canvas'); c.width = c.height = M; c.getContext('2d').putImageData(im, 0, 0); shotsOf.set(k, c); if (shotsOf.size > 170) shotsOf.delete(shotsOf.keys().next().value);
     } else { shotsOf.delete(k); shotsOf.set(k, c); } return c; }
   /* Friends walk around by themselves, close to their DIITO: they run rings around it, jump, dance and fall over. Only what is seen on this phone, so nothing about it is sent */
@@ -144,7 +144,7 @@ const Ent = (() => {
     if (!c) { const n = N * Sprite.FINE, one = Sprite.solo({ pal: l.pal, palC: l.palC }, false, { ...q, t: T, w: T }); if (!one) return; const im = new ImageData(new Uint8ClampedArray(one.buffer), n, n), a = document.createElement('canvas'); a.width = a.height = n; a.getContext('2d').putImageData(im, 0, 0); c = document.createElement('canvas'); c.width = c.height = n * 2; const o = c.getContext('2d'); o.imageSmoothingEnabled = false; o.drawImage(a, 0, 0, n * 2, n * 2); petShots.set(k, c); if (petShots.size > 140) petShots.delete(petShots.keys().next().value); }
     else { petShots.delete(k); petShots.set(k, c); } const n0 = nOf(d), light = d.holo && (n0 === 0 ? '#3a3a44' : n0 === 2 ? '#9aa3b5' : Magic.fill(Magic.get(n0)));
     if (!light) { x.fillStyle = 'rgb(0 0 0/.2)'; x.beginPath(); x.ellipse(X, Y, 6, 2.5, 0, 0, 7); x.fill(); } else c = dyed(c, light, .34, 1);
-    x.save(); x.translate(X, Y); x.rotate(lean); x.scale(big, big); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; if (light) x.globalAlpha = .8; const W1 = N * TALL; x.drawImage(c, -W1 / 2, (3 - N) * TALL, W1, W1); x.restore(); x.imageSmoothingEnabled = false;
+    x.save(); x.translate(X, Y); x.rotate(lean); x.scale(big, big); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; if (light) x.globalAlpha = .8; const W1 = N * TALL; x.drawImage(c, -W1 / 2, (4 - N) * TALL, W1, W1); x.restore(); x.imageSmoothingEnabled = false;
   }
   let axes; const see = p => { const [r, U, D] = axes; return [dot(p, r), dot(p, U), dot(p, D)]; };
   function sphere() { // white, with a little shade made of single squares
@@ -159,7 +159,7 @@ const Ent = (() => {
   const dyes = new WeakMap(); // a drawing in another color, or as a hologram: kept as long as the drawing is
   function dyed(c, col, k, holo) {
     let m = dyes.get(c); if (!m) dyes.set(c, m = {}); const id = col + k + (holo || ''); if (m[id]) return m[id]; const o = m[id] = document.createElement('canvas'), M = o.width = o.height = c.width, q = o.getContext('2d'); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = k; q.fillStyle = col; q.fillRect(0, 0, M, M);
-    if (holo) { q.globalCompositeOperation = 'destination-out'; q.globalAlpha = .6; const h = M / 48; for (let y = 0; y < 48; y += 3) q.fillRect(0, y * h, M, h); } return o;
+    if (holo) { q.globalCompositeOperation = 'destination-out'; q.globalAlpha = .6; const h = M / 80; for (let y = 0; y < 80; y += 4) q.fillRect(0, y * h, M, h); } return o;
   }
   const plus = (L, c, a, b, z) => { L.push([c, a - z, b, z], [c, a + z, b, z], [c, a, b - z, z], [c, a, b + z, z], [c, a, b, z]); }, heart = (L, c, a, b, z) => { for (const [i, j] of [[-1, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [0, 1]]) L.push([c, a + i * z, b + j * z, z]); };
   // what a power looks like on somebody. 0, 0 is between their feet and up is less. u: seconds since, e: 0 to 1 while it comes and goes
@@ -191,7 +191,7 @@ const Ent = (() => {
   };
   function person(d, ms, t) {
     const v = see(d.p); if (v[2] < -.9) return; const X = cx + v[0] * R * PX, Y = cy - v[1] * R * PX, lean = Math.atan2(v[0], max(v[1], -.1) + .8), big = .86 + .14 * cl(v[2] + .3), s = state(d, ms), u = s ? (ms - s.at) / 1000 : 0, e = s ? cl(min(u * 5, (s.till - ms) / 220)) : 0, k = s ? s.does : '', swap = d.swap && ms - d.swap < 700 ? 1 - (ms - d.swap) / 700 : 0;
-    const acts = ms < d.until, anim = k === 'ink' || k === 'ice' || k === 'statue' ? 'still' : ms < d.shot ? 'shoot' : acts ? d.act : d.to ? 'walk' : d.holo ? 'still' : 'idle', T = anim === 'walk' ? (d.gone || 0) * .52 : anim === 'still' ? 0 : t + d.tick;
+    const acts = ms < d.until, anim = k === 'ink' || k === 'ice' || k === 'statue' ? 'still' : ms < d.shot ? 'shoot' : acts ? d.act : d.to ? 'walk' : d.holo ? 'still' : 'idle', T = anim === 'walk' ? (d.gone || 0) * .6 : anim === 'still' ? 0 : t + d.tick;
     if (d.id === aim) { x.strokeStyle = '#000'; x.lineWidth = 2; x.setLineDash([4, 3]); x.lineDashOffset = -t * 12; x.beginPath(); x.ellipse(X, Y, 19, 9, 0, 0, 7); x.stroke(); x.setLineDash([]); }
     const n = nOf(d), light = d.holo && (n === 0 ? '#3a3a44' : n === 2 ? '#9aa3b5' : Magic.fill(Magic.get(n)));
     if (light) { const L = []; for (let i = 0; i < 10; i++) { const a = i * PI / 5 + t * .7; x.fillStyle = light; x.globalAlpha = i % 2 ? .9 : .45; x.fillRect(round(X + cos(a) * 14) - 1, round(Y + sin(a) * 6) - 1, 3, 2); } x.globalAlpha = 1; }
@@ -199,7 +199,7 @@ const Ent = (() => {
     let rise = 0, spin = 0, zoom = 1, jit = 0; if (k === 'float') rise = 24 * e + sin(t * 2.6) * 2; if (k === 'bounce') rise = 52 * abs(sin(u / 1.3 * PI * 1.5)) * (u > .87 ? .35 : 1); if (k === 'slip') spin = (s.r < .5 ? 1 : -1) * 1.5 * e; if (k === 'size') zoom = 1 + (s.r < .5 ? -.5 : .75) * e; if (k === 'roll') spin = (s.r < .5 ? 1 : -1) * min(1, u / 1.4) ** .7 * PI * 4; if (k === 'dizzy') spin = sin(t * 5) * .16; if (k === 'zap') jit = floor(u * 16) % 2 ? 1.6 : -1.6; if (k === 'slip') rise = 5 * e;
     let c = body(d, alone(d.a.look), anim, d.dir, T); if (s && s.dye) c = dyed(c, ...s.dye); if (light) c = dyed(c, light, .34, 1);
     x.save(); x.translate(X, Y); x.rotate(lean); x.scale(big * zoom, big * zoom); x.translate(jit, -rise); if (spin) { const h = k === 'roll' ? -20 : 0; x.translate(0, h); x.rotate(spin); x.translate(0, -h); } if (k === 'sink') { x.beginPath(); x.rect(-60, -90, 120, 92); x.clip(); x.translate(0, 21 * e); }
-    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; const A = -N / 2 * TALL, B = (3 - N) * TALL, S = N * TALL, g = floor(ms / 85), torn = swap > 0 || (light && !still && hash(floor(g / 3), d.tick) > .86); x.globalAlpha = k === 'hide' ? 1 - (d.id === me ? .6 : .97) * e : light ? .74 + .1 * sin(t * 3 + d.tick) - (hash(g, d.tick) > .95 ? .3 : 0) : 1;
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; const A = -N / 2 * TALL, B = (4 - N) * TALL, S = N * TALL, g = floor(ms / 85), torn = swap > 0 || (light && !still && hash(floor(g / 3), d.tick) > .86); x.globalAlpha = k === 'hide' ? 1 - (d.id === me ? .6 : .97) * e : light ? .74 + .1 * sin(t * 3 + d.tick) - (hash(g, d.tick) > .95 ? .3 : 0) : 1;
     if (torn) { const M = c.width, h = M / 8; for (let i = 0; i < 8; i++) { const o = (hash(g + i, d.tick) - .5) * (hash(i, g) > .45 ? 15 : 2) * (swap ? .5 + swap * 1.6 : 1); x.drawImage(c, 0, i * h, M, h, A + o, B + i * S / 8, S, S / 8); } } else x.drawImage(c, A, B, S, S);
     x.imageSmoothingEnabled = false; x.globalAlpha = 1; if (k === 'sink') x.translate(0, -21 * e); if (api.aura && !light && k !== 'hide') Aura.draw(x, api.aura(d.a), t + d.tick);
     if (ms < (d.crown || 0)) { const a = Power.art('crown'); x.drawImage(a, -a.width * .4, -53 - (d.a.look.hat && d.a.look.hat !== 'None' ? 6 : 0), a.width * .8, a.height * .8); }
