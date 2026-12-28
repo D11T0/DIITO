@@ -1120,7 +1120,7 @@ function drawIdeas() {
 }
 function garden() {
   if (view === 'ideas') Garden.draw($('#garden'), [...ideas].sort((x, y) => y.at - x.at).map(i => ({ id: i.id, s: shelfOf(i) === 'In progress' ? 'Working' : shelfOf(i), c: Garden.hue(i.id) })), { ink: black() ? '#ffffff' : '#000000', paper: ground(), tap: id => { // tapping one shows what it is
-    const i = ideas.find(q => q.id === id); if (!i) return; const w = shelfOf(i), p = person(i.by), [name, line] = { Waiting: ['Caterpiillar', 'A suggestion that waits for MOZOW.'], 'In progress': ['Cocoon', 'MOZOW is working on it.'], Fulfilled: ['Butterfly', 'It happened. Now it flies.'] }[w];
+    const i = ideas.find(q => q.id === id); if (!i) return; const w = shelfOf(i), p = person(i.by), [name, line] = { Waiting: ['Caterpiillar', 'A suggestion that waits for MOZOW.'], 'In progress': ['Cocoon', 'MOZOW is working on it.'], Fulfilled: ['Butterfliies', 'It happened. Now it flies.'] }[w];
     open(name, `<div class="bug"><img src="${Garden.pic(w === 'In progress' ? 'Working' : w, Garden.hue(id))}" alt=""></div><p class="bugsay">${wash(str(i.text, 280))}</p><p class="note">From ${esc(p ? full(p) : 'a hero')}. ${line}</p>${i.reply ? `<p class="reply"><b>MOZOW</b> ${wash(str(i.reply, 500))}</p>` : ''}`); } });
 }
 const setIdea = (id, F) => { const i = ideas.find(q => q.id === id), { id: _, ...x } = { ...i, ...F }; return put('ideas/' + id, x).then(() => { Object.assign(i, F); bag(); drawIdeas(); }); };

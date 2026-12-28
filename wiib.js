@@ -142,7 +142,7 @@ const Wiib = (() => {
     if (view.t === 'home') {
       const wait = X.boss() ? added().filter(f => !f.ok) : [], stuck = asks().filter(a => !eaten(a)).sort((x, y) => y.at - x.at);
       panel.innerHTML = `<div class="row">${X.canAsk() ? '<button class="btn" data-wask>Ask a question</button>' : ''}<button class="btn line" data-wadd="">Add a spiider</button></div><p>Questions land on the web as fliies. Spiiders bring sources, and eat the fliies they can answer. Tap one to see what it is.</p>
-      ${stuck.length ? `<h3 class="wide">${stuck.length === 1 ? 'One fly' : stuck.length + ' fliies'} waiting</h3><ul class="wrows">${stuck.slice(0, 5).map(arow).join('')}</ul>` : ''}<h2 class="wide">It's not just AI,<br>it's II</h2><p>AI is already here, and we may be approaching the singularity: the point where it outsmarts us and keeps improving itself.</p><p>That is why we need II. People and machines think together, with people in charge, and we do our best to keep AI sustainable and ethical.</p><button class="wlink" data-wall>See all ${all().length} spiiders</button>
+      ${stuck.length ? `<h3 class="wide">${stuck.length + ' fliies'} waiting</h3><ul class="wrows">${stuck.slice(0, 5).map(arow).join('')}</ul>` : ''}<h2 class="wide">It's not just AI,<br>it's II</h2><p>AI is already here, and we may be approaching the singularity: the point where it outsmarts us and keeps improving itself.</p><p>That is why we need II. People and machines think together, with people in charge, and we do our best to keep AI sustainable and ethical.</p><button class="wlink" data-wall>See all ${all().length} spiiders</button>
       ${wait.length ? `<h3 class="wide">Waiting for your yes</h3><ul class="wrows">${wait.map(f => row(f, STRANDS[f.s].n)).join('')}</ul>` : ''}`;
     } else if (view.t === 'strand') {
       const s = STRANDS[view.k], more = all().filter(f => f.s === view.k).slice(8);
@@ -151,7 +151,7 @@ const Wiib = (() => {
       const a = view.a, eat = eaten(a), L = eat ? [eat] : guess(a.q), judge = X.boss() || X.mine(a.by), sent = added().some(f => !f.ok && f.ans === a.id);
       panel.innerHTML = `${up('', 'Whole web')}<h2 class="wide">${X.wash(a.q)}</h2><p class="note">Asked by ${X.esc(X.name(a.by))}.</p>
       ${eat ? `<h3 class="wide">Eaten by</h3><ul class="wrows">${row(eat, eat.f)}</ul>${judge ? `<div class="row"><button class="btn line" data-wspit="${X.esc(a.id)}">That did not answer it</button></div>` : ''}`
-      : `${L.length ? `<h3 class="wide">${L.length === 1 ? 'This spiider' : 'These spiiders'} might know</h3><div class="wmaybe">${L.map(f => `<ul class="wrows">${row(f, f.f)}</ul>${judge ? `<button class="btn" data-weat="${X.esc(a.id)}" data-with="${X.esc(f.id)}">Yes, this answers it</button>` : ''}`).join('')}</div>` : '<p>No spiider on the web knows this yet. The fly stays until somebody brings a source.</p>'}
+      : `${L.length ? `<h3 class="wide">${L.length === 1 ? 'This spiider' : 'These spiiders'} might know</h3><div class="wmaybe">${L.map(f => `<ul class="wrows">${row(f, f.f)}</ul>${judge ? `<button class="btn" data-weat="${X.esc(a.id)}" data-with="${X.esc(f.id)}">Yes, this answers it</button>` : ''}`).join('')}</div>` : '<p>No spiider on the web knows this yet. The fliies stay until somebody brings a source.</p>'}
       ${sent ? '<p class="note">A source for this one is waiting for MOZOW\'s yes.</p>' : ''}<div class="row"><button class="btn line" data-wadd="" data-wans="${X.esc(a.id)}">Add a spiider that answers it</button></div>`}
       ${judge ? `<div class="row"><button class="btn line" data-wfree="${X.esc(a.id)}">Remove this question</button></div>` : ''}`;
     } else {
@@ -165,7 +165,7 @@ const Wiib = (() => {
   }
   function open(id) { const f = get(id), a = ask(id); view = STRANDS[id] ? { t: 'strand', k: id } : a ? { t: 'ask', a } : f ? { t: 'find', f } : { t: 'home' }; el.scrollTop = 0; draw2(); const h = panel.querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); }
   function card(id) { // what one of them is, before you go to its page
-    const f = get(id), a = ask(id); if (a) { const e = eaten(a); X.show('Fly', `<div class="bug">${FM}</div><p class="bugsay">${X.wash(a.q)}</p><p class="note">A question from ${X.esc(X.name(a.by))}. ${e ? 'A spiider answered it.' : 'It waits for a spiider that knows.'}</p><button class="btn" data-wg="${X.esc(id)}">${e ? 'See the answer' : 'See who might know'}</button>`); }
+    const f = get(id), a = ask(id); if (a) { const e = eaten(a); X.show('Fliies', `<div class="bug">${FM}</div><p class="bugsay">${X.wash(a.q)}</p><p class="note">A question from ${X.esc(X.name(a.by))}. ${e ? 'A spiider answered it.' : 'It waits for a spiider that knows.'}</p><button class="btn" data-wg="${X.esc(id)}">${e ? 'See the answer' : 'See who might know'}</button>`); }
     else if (f) X.show('Spiider', `<div class="bug">${SM}</div><p class="bugsay">${X.wash(f.t)}</p><p>${X.wash(f.f)}</p><p class="note">A finding about good AI, with a source. ${X.esc(STRANDS[f.s].n)}.</p><button class="btn" data-wg="${X.esc(id)}">Follow it</button>`);
   }
   const color = () => view.t === 'home' || view.t === 'ask' ? '' : STRANDS[view.k || view.f.s].g;
