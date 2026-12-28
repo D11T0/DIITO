@@ -65,7 +65,7 @@ const Wiib = (() => {
     const cx = W / 2, cy = H / 2;
     if (view.t === 'home') {
       const rx = Math.min(W / 2 - 64, 250), ry = Math.min(H / 2 - 28, 280), at = (a, r) => [cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r];
-      place(node('core', 'core', 'Good<br>AI', 'Good AI, the middle of the web', () => {}), cx, cy);
+      place(node('core', 'core', 'II', 'II, the middle of the web', () => {}), cx, cy);
       KEYS.forEach((k, i) => {
         const a = -Math.PI / 2 + i * Math.PI / 3; place(strandNode(k), ...at(a, 1)); edges.push(['core', 's:' + k, 2]);
         const list = all().filter(f => f.s === k).slice(-14);
@@ -142,7 +142,7 @@ const Wiib = (() => {
     if (view.t === 'home') {
       const wait = X.boss() ? added().filter(f => !f.ok) : [], stuck = asks().filter(a => !eaten(a)).sort((x, y) => y.at - x.at);
       panel.innerHTML = `<div class="row">${X.canAsk() ? '<button class="btn" data-wask>Ask a question</button>' : ''}<button class="btn line" data-wadd="">Add a spiider</button></div><p>Questions land on the web as fliies. Spiiders bring sources, and eat the fliies they can answer. Tap one to see what it is.</p>
-      ${stuck.length ? `<h3 class="wide">${stuck.length + ' fliies'} waiting</h3><ul class="wrows">${stuck.slice(0, 5).map(arow).join('')}</ul>` : ''}<h2 class="wide">It's not just AI,<br>it's II</h2><p>AI is already here, and we may be approaching the singularity: the point where it outsmarts us and keeps improving itself.</p><p>That is why we need II. People and machines think together, with people in charge, and we do our best to keep AI sustainable and ethical.</p><button class="wlink" data-wall>See all ${all().length} spiiders</button>
+      ${stuck.length ? `<h3 class="wide">${stuck.length + ' fliies'} waiting</h3><ul class="wrows">${stuck.slice(0, 5).map(arow).join('')}</ul>` : ''}<h2 class="wide">It's not AI,<br>it's II</h2><p>AI is already here, and we may be approaching the singularity: the point where it outsmarts us and keeps improving itself.</p><p>That is why we need II. People and machines think together, with people in charge, and we do our best to keep AI sustainable and ethical.</p><button class="wlink" data-wall>See all ${all().length} spiiders</button>
       ${wait.length ? `<h3 class="wide">Waiting for your yes</h3><ul class="wrows">${wait.map(f => row(f, STRANDS[f.s].n)).join('')}</ul>` : ''}`;
     } else if (view.t === 'strand') {
       const s = STRANDS[view.k], more = all().filter(f => f.s === view.k).slice(8);

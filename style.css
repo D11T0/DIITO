@@ -519,3 +519,5 @@ a.ic{color:inherit}
 
 /* the card that says what a bug on O or II is */
 .bug{display:grid;place-items:center;padding:14px 0 20px}.bug img{width:210px;image-rendering:pixelated}.bug .mk{width:auto;height:auto;display:block}.bug .flym svg{width:112px;height:auto}.bug~*{text-align:center}.bug~.btn{width:100%}.bugsay{font-size:30px;line-height:1.05;margin-bottom:12px}.bugsay~p{margin-bottom:12px}
+
+.nd.core>button{font-size:58px;line-height:.8}
