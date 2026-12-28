@@ -21,12 +21,18 @@ window.cloud = (() => {
   const whole = doc => mine ? { ...doc, blocked: mine.blocked || {}, accounts: (doc.accounts || []).map(a => ({ ...a, ...((mine.heroes || {})[a.id] || {}) })) } : doc;
   async function keepMine(own) { if (JSON.stringify(own) === JSON.stringify(mine)) return; await call('/rest/v1/mine?on_conflict=id', { method: 'POST', json: { id: ses.id, doc: own }, headers: { prefer: 'resolution=merge-duplicates,return=minimal' } }); mine = own; }
   const wrap = (c, r) => { const d = { ...(c === 'people' && ses && r.id === ses.id ? whole(r.doc) : r.doc) }; if (c === 'people' && (r.strikes || r.banned)) d.accounts = (d.accounts || []).map(a => ({ ...a, strikes: r.strikes, banned: r.banned })); if (r.hid) d.hid = true; return { id: r.id, exists: true, data: () => d }; };
+  // people change often and are the biggest list: everybody once, then only whoever changed since. Everybody again every ten minutes, or when somebody left
+  const all = new Map(); let upto = '', whenAll = 0, line = Promise.resolve();
+  const crowd = () => line = line.catch(() => {}).then(async () => {
+    const full = !upto || Date.now() - whenAll > 600000, from = full ? '' : `&updated_at=gte.${encodeURIComponent(new Date(Date.parse(upto) - 5000).toISOString())}`, got = [];
+    for (let n = 0; n < 20; n++) { const L = await call(`/rest/v1/people?select=*&order=updated_at.desc,id.asc&limit=1000&offset=${n * 1000}${from}`); got.push(...L); if (L.length < 1000) break; }
+    if (full) { all.clear(); whenAll = Date.now(); } got.forEach(r => all.set(r.id, r)); if (got.length) upto = got[0].updated_at; return [...all.values()].sort((a, b) => a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : a.id < b.id ? -1 : 1);
+  });
   async function pull(c) {
-    if (c === 'people') { // people change often and are the biggest list, so first ask whether anything is new
+    if (c === 'people') {
       if (ses && !mine) { const m = await call(`/rest/v1/mine?id=eq.${ses.id}&select=doc`); if (m.length) mine = m[0].doc; }
-      const r = await fetch(`${url}/rest/v1/people?select=updated_at&order=updated_at.desc&limit=1`, { headers: { apikey: key, authorization: 'Bearer ' + await token(), prefer: 'count=exact' } }), sig = r.ok ? (r.headers.get('content-range') || Math.random()) + await r.text() : Math.random(); if (sig === last.sig) return; last.sig = sig;
     }
-    const rows = await call(`/rest/v1/${c}?select=*&order=${c === 'people' ? 'updated_at' : 'created_at'}.desc&limit=${c === 'posts' ? 300 : 1000}`), s = JSON.stringify(rows); if (s === last[c]) return; last[c] = s; const snap = { metadata: { fromCache: false }, docs: rows.map(r => wrap(c, r)) }; (subs[c] || []).forEach(f => f(snap)); }
+    const rows = c === 'people' ? await crowd() : await call(`/rest/v1/${c}?select=*&order=created_at.desc&limit=${c === 'posts' ? 300 : 1000}`), s = JSON.stringify(rows); if (s === last[c]) return; last[c] = s; const snap = { metadata: { fromCache: false }, docs: rows.map(r => wrap(c, r)) }; (subs[c] || []).forEach(f => f(snap)); }
   const db = {
     collection: c => ({ onSnapshot(ok, no) { if (!T[c]) return; (subs[c] = subs[c] || []).push(ok); pull(c).catch(e => no && no(e)); } }),
     doc(path) { const [c, id] = path.split('/'); return {
@@ -35,7 +41,14 @@ window.cloud = (() => {
       set: async full => { let doc = full; if (c === 'people') { const [pub, own] = split(full); doc = pub; await keepMine(own); } const q = `/rest/v1/${c}?id=eq.${encodeURIComponent(id)}`, had = await call(q + '&select=id').catch(() => []); if (had && had.length) { const r = await call(q, { method: 'PATCH', json: { doc }, headers: { prefer: 'return=representation' } }); if (!r || !r.length) throw new Error('not allowed'); } else await call('/rest/v1/' + c, { method: 'POST', json: { id, doc }, headers: { prefer: 'return=minimal' } }); pull(c).catch(() => {}); },
       delete: async () => { if (c === 'posts') await wipe(filesOf(id)); await call(`/rest/v1/${c}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }); pull(c).catch(() => {}); } }; },
   };
-  setInterval(() => { if (!document.hidden) Object.keys(subs).forEach(c => pull(c).catch(() => {})); }, 20000);
+  // one small question every 20 seconds: which lists changed? Only those are read again. View counts change all the time, so they wait a minute
+  const saw = {}; let views = 0;
+  async function look() {
+    let L; try { L = await call('/rest/v1/changes?select=*'); } catch (e) { return Object.keys(subs).forEach(c => pull(c).catch(() => {})); }
+    const now = Object.fromEntries(L.map(r => [r.c, r]));
+    for (const c of Object.keys(subs)) { const r = now[c]; if (!r) { if (c !== 'reports' || api.admin) pull(c).catch(() => {}); continue; } const was = saw[c]; if (was && was.n === r.n) continue; if (c === 'reach') { if (Date.now() - views < 60000) continue; views = Date.now(); } if (c === 'people' && was && was.gone !== r.gone) whenAll = 0; saw[c] = r; pull(c).catch(() => { delete saw[c]; }); }
+  }
+  setInterval(() => { if (!document.hidden) look(); }, 20000);
   // files go when the post or the account they belong to goes
   const filesOf = id => { const p = (JSON.parse(last.posts || '[]').find(r => r.id === id) || {}).doc || {}; return [...new Set([p.media, p.poster, ...(Array.isArray(p.snaps) ? p.snaps : [])])].filter(m => typeof m === 'string'); };
   const wipe = async L => { const names = L.filter(m => /^m\//.test(m || '')).map(m => m.slice(2)); if (names.length) await call('/storage/v1/object/m', { method: 'DELETE', json: { prefixes: names } }).catch(() => {}); };

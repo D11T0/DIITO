@@ -6,17 +6,17 @@ const Garden = (() => {
   const OPEN = ['.##.....##.', '#cc#.b.#cc#', '#ccc#b#ccc#', '.#cdcbcdc#.', '..#ddbdd#..', '.#dd#b#dd#.', '.##..b..##.'], HALF = ['...#...#...', '..#c#b#c#..', '..#ccbcc#..', '...#cbc#...', '...#dbd#...', '...#dbd#...', '....#b#....'];
   const SHELL = ['..##..', '.#cc#.', '#cccc#', '######', '#cccc#', '#cccc#', '######', '#cccc#', '.#cc#.', '..##..'];
   let cv, x, tap, ink = '#000', paper = '#fff', W = 0, H = 0, raf = 0, last = 0, bugs = new Map(), hand = null;
-  const branch = i => 25 + Math.round(Math.sin(i / 17) * 2), ground = () => H - 5;
+  const mid = () => Math.max(25, Math.round(H * .66)), sky = () => 4 + R() * (mid() - 10), branch = i => mid() + Math.round(Math.sin(i / 17) * 2), ground = () => H - 5;
   const HUES = ['#ff2d3d', '#ff7a00', '#ffd60a', '#19c95b', '#00d5c8', '#00a8ff', '#3a4dff', '#9b3cff', '#ff3dbb', '#ff80d0', '#b6f000', '#ff5a5a'];
   const hue = id => { let h = 2166136261; for (const q of String(id)) h = Math.imul(h ^ q.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1540483477) >>> 0; const a = h % 12; return [HUES[a], HUES[(a + 2 + (h >>> 8) % 9) % 12]]; };
   const art = (rows, l, t, [c, d], ink) => rows.forEach((r, j) => [...r].forEach((v, i) => { if (v === '.') return; x.fillStyle = v === 'c' ? c : v === 'd' ? d : ink; x.fillRect(l + i, t + j, 1, 1); }));
-  function aim(b) { b.wait = 0; if (b.s === 'Fulfilled') { b.gx = 7 + R() * (W - 14); b.gy = 4 + R() * 15; } else if (b.s === 'Waiting') b.gx = 10 + R() * (W - 20); }
+  function aim(b) { b.wait = 0; if (b.s === 'Fulfilled') { b.gx = 7 + R() * (W - 14); b.gy = sky(); } else if (b.s === 'Waiting') b.gx = 10 + R() * (W - 20); }
   function move(b, dt, t) {
     if (b.s === 'Waiting') {
       b.y += (ground() - b.y) * Math.min(1, dt * 5); b.go = false; if (b.curl > 0) { b.curl -= dt; return; }
       if (b.wait > 0) { b.wait -= dt; return; } const d = b.gx - b.x; if (Math.abs(d) < 1) { b.wait = 1 + R() * 4; b.gx = 10 + R() * (W - 20); return; } b.dir = Math.sign(d); b.x += b.dir * dt * (3.2 + 1.6 * Math.sin(t * 5 + b.n)); b.go = true;
     } else if (b.s === 'Working') { b.x += (b.home - b.x) * Math.min(1, dt * 3); b.y += (branch(b.x) + 4 - b.y) * Math.min(1, dt * 3); b.curl = Math.max(0, b.curl - dt); }
-    else { b.curl = Math.max(0, b.curl - dt); if (b.wait > 0) { b.wait -= dt; return; } const dx = b.gx - b.x, dy = b.gy - b.y, d = Math.hypot(dx, dy); if (d < 1.5) { b.wait = b.gy > 14 ? 1 + R() * 3 : R() * .6; b.gx = 7 + R() * (W - 14); b.gy = 4 + R() * 15; return; } const v = (b.curl > 0 ? 34 : 13) * dt; b.x += dx / d * v; b.y += dy / d * v + Math.sin(t * 7 + b.n) * .12; }
+    else { b.curl = Math.max(0, b.curl - dt); if (b.wait > 0) { b.wait -= dt; return; } const dx = b.gx - b.x, dy = b.gy - b.y, d = Math.hypot(dx, dy); if (d < 1.5) { b.wait = b.gy > mid() - 11 ? 1 + R() * 3 : R() * .6; b.gx = 7 + R() * (W - 14); b.gy = sky(); return; } const v = (b.curl > 0 ? 34 : 13) * dt; b.x += dx / d * v; b.y += dy / d * v + Math.sin(t * 7 + b.n) * .12; }
   }
   function show(b, t) {
     const l = Math.round(b.x), y = Math.round(b.y), T = still ? 0 : t;
@@ -38,8 +38,8 @@ const Garden = (() => {
     cv = canvas; x = cv.getContext('2d'); tap = o.tap; ink = o.ink; paper = o.paper; W = Math.max(60, Math.floor(cv.clientWidth / PX)); H = Math.floor(cv.clientHeight / PX); cv.width = W; cv.height = H;
     const old = bugs, hung = list.filter(i => i.s === 'Working'); bugs = new Map();
     list.slice(0, 36).forEach((i, n) => { // one that changes keeps its place, so you see the butterfly leave its cocoon
-      const b = old.get(i.id) || { id: i.id, n: n * 1.7, x: 10 + R() * (W - 20), y: i.s === 'Fulfilled' ? 8 : i.s === 'Working' ? 20 : ground(), dir: R() < .5 ? -1 : 1, curl: 0, wait: R() * 2, s: '' }; const was = b.s; b.c = i.c; b.s = i.s; b.home = W * (hung.indexOf(i) + 1) / (hung.length + 1); if (was !== b.s) { b.curl = 0; aim(b); if (!was && b.s === 'Working') { b.x = b.home; b.y = branch(b.x) + 4; } } b.x = Math.min(W - 6, b.x); bugs.set(i.id, b);
-      if (still) { if (b.s === 'Working') { b.x = b.home; b.y = branch(b.x) + 4; } else { b.x = W * (n + 1) / (list.length + 1); b.y = b.s === 'Waiting' ? ground() : 9; } }
+      const b = old.get(i.id) || { id: i.id, n: n * 1.7, x: 10 + R() * (W - 20), y: i.s === 'Fulfilled' ? 8 : i.s === 'Working' ? mid() - 5 : ground(), dir: R() < .5 ? -1 : 1, curl: 0, wait: R() * 2, s: '' }; const was = b.s; b.c = i.c; b.s = i.s; b.home = W * (hung.indexOf(i) + 1) / (hung.length + 1); if (was !== b.s) { b.curl = 0; aim(b); if (!was && b.s === 'Working') { b.x = b.home; b.y = branch(b.x) + 4; } } b.x = Math.min(W - 6, b.x); bugs.set(i.id, b);
+      if (still) { if (b.s === 'Working') { b.x = b.home; b.y = branch(b.x) + 4; } else { b.x = W * (n + 1) / (list.length + 1); b.y = b.s === 'Waiting' ? ground() : Math.round(mid() / 2) - 3; } }
     });
     cv.onclick = e => { const r = cv.getBoundingClientRect(), a = (e.clientX - r.left) / PX, c = (e.clientY - r.top) / PX; let best = null, d = 13; for (const b of bugs.values()) { const q = Math.hypot(b.x - a, (b.s === 'Working' ? b.y + 5 : b.s === 'Waiting' ? b.y - 2 : b.y) - c); if (q < d) { d = q; best = b; } } if (!best) return; best.curl = 1.4; if (best.s === 'Fulfilled') aim(best); if (still) scene(0); tap(best.id); };
     // butterflies move away from a finger or a mouse, caterpillars curl up
