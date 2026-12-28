@@ -1,8 +1,8 @@
 /* MOZOW's system of magic, from TRUTH IIN TAROT. Everyone picks one of these instead of a hex code: its numeral becomes part of their name,
-   its color fills their posts, and its magic is what their DIITO can do in ENTROPIIA. */
+   its color fills their posts, and its magic is what their DIITO can do in IIDON. */
 const Magic = (() => {
   const roman = n => n === 0 ? 'O' : 'X'.repeat(n / 10 | 0) + ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][n % 10];
-  // title | color | hex | second hex | magic | animal | stone | flower | how it flies in ENTROPIIA
+  // title | color | hex | second hex | magic | animal | stone | flower | how it flies in IIDON
   const ALL = `The Void|Black|#000000|#ffffff|Webs, connection|Spider|Tourmaline|Dahlia|web
 Death|Dark grey|#404040||Smoke, trust|Vulture, bull|Obsidian|Petunia|puff
 The World|White|#ffffff|#000000|Ink, waves, independence|Octopus|Opal|Tulip|drop

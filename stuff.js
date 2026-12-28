@@ -39,7 +39,7 @@ const Stuff = (() => {
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let last = 0;
   function run(ms) { requestAnimationFrame(run); if (document.hidden || ms - last < (calm ? 900 : 90)) return; last = ms; for (const cv of document.querySelectorAll('canvas[data-stuff]')) if (cv.offsetParent) paint(cv, calm ? 2 : ms / 1000 + +cv.dataset.stuff); }
   requestAnimationFrame(run);
-  // four shades of a substance, for the squares that ENTROPIIA shoots
+  // four shades of a substance, for the squares that IIDON shoots
   const shades = n => pal['s' + n] ??= (n === 0 ? ['#ffffff', '#ffffff', '#ffffff', '#dcdce4'] : n === 2 ? ['#101014', '#101014', '#101014', '#3a3a46'] : [0, 0, 2, -1].map(k => '#' + colors(n)[k].map(v => Math.round(v).toString(16).padStart(2, '0')).join('')));
   return { NAMES, shades, paint, of: a => NAMES[Magic.of(a).n], dot: n => `<canvas class="stuff" data-stuff="${n}" aria-hidden="true"></canvas>` };
 })();

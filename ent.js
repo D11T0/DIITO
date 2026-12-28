@@ -1,4 +1,4 @@
-/* ENTROPIIA: a white sphere where everybody meets. It grows as DIITO does. Each person has one identity in here at a time. You walk around as yours, talk out loud,
+/* IIDON: a white sphere where everybody meets. It grows as DIITO does. Each person has one identity in here at a time. You walk around as yours, talk out loud,
    and play with your magic. What each magic does is in power.js. Two that meet make something new, and it stays on the ground for a while.
    Whoever is away has a glitchy hologram on the sphere. It never says anything. When they come in, they take it over. Nothing here is saved.
    Places on the sphere are arrows of length 1 from its middle, and one unit is as wide as a DIITO is thick. */

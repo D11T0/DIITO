@@ -491,7 +491,7 @@ const Bank = {
   async earn(kind, n) { try { if (!cloud) { const q = Bank.mine(); q.coins += n; Bank.keep(q); } else if (cloud.user) purse = await cloud.bank('earn', { kind, n }); } catch (e) {} shown(); },
   async look(a, k) { const own = gears[a.id], cost = Aura.ALL[k][1]; if (!cloud) { const q = Bank.mine(); if (q.coins < cost) throw new Error('too_few'); q.coins -= cost; q.gear[a.id] = { ...q.gear[a.id], looks: { ...obj(obj(q.gear[a.id]).looks), [k]: 1 } }; Bank.keep(q); return; } purse = await cloud.bank('buy_look', { hero: a.id, look: k }); gears = { ...gears, [a.id]: { ...own, looks: { ...obj(obj(own).looks), [k]: 1 } } }; cloud.look('gear'); },
   async views(id) { purse = await cloud.bank('buy_views', { post: id }); const r = obj(reaches[id]); reaches = { ...reaches, [id]: { n: r.n || 0, left: (r.left || 0) + 25 } }; cloud.look('reach'); } };
-const coin = big => `<canvas data-coin width="${big ? 156 : 78}" height="${big ? 180 : 90}" aria-hidden="true"></canvas>`;
+const coin = big => `<canvas data-coin width="${big ? 120 : 60}" height="${big ? 138 : 69}" aria-hidden="true"></canvas>`;
 const shown = () => { const e = $('#pts'), m = $('#mine'); if (e && purse) e.textContent = omiins(purse.coins); if (m && purse) { m.hidden = false; $('b', m).textContent = purse.coins.toLocaleString('en-US'); m.setAttribute('aria-label', `You have ${omiins(purse.coins)}`); } }, few = e => /too_few/.test(e && e.message) ? `You need more OMIINS. Care for your DIITO, find the WORDII or sell something you made in DIITO DESIIGNER.` : 'That did not work. Try again.';
 const auraOf = a => a ? Aura.of(a, gears[a.id]) : '';
 // a post counts as seen once it has been on screen for about two seconds, once for each person
@@ -520,42 +520,35 @@ setInterval(() => {
   if (!cloud || !cloud.user || document.hidden || sheet.open || !V[view]) return;
   for (const e of $$('[data-shout]', V[view])) { const b = e.getBoundingClientRect(), y = b.top + b.height / 2; if (y < 60 || y > innerHeight - 60) continue; e._s = (e._s || 0) + 1; const id = e.dataset.shout, s = $('[data-shskip]', e); if (s && e._s >= SKIP) s.hidden = false; if (e._s === 2 && !heard().has(id)) { heard().add(id); try { localStorage.setItem('diito-heard', JSON.stringify({ day: heard.day, ids: [...heard()] })); } catch (x) {} cloud.bank('saw_shout', { shout: id, tap: false }).catch(() => heard().delete(id)); } }
 }, 1000);
-// the OMIIN: a pearl coin that turns and floats. The white side has a II cut out of it, the black side an O. That cannot be, and it is meant to be that way
-const BOW = Array.from({ length: 360 }, (_, h) => [0, 8, 4].map(n => { const z = (n + h / 30) % 12; return 255 * (.56 - .44 * Math.max(-1, Math.min(z - 3, 9 - z, 1))); }));
-const cutO = (p, q) => p < .33 && q < .43 && !(p < .12 && q < .22), cutII = (p, q) => p > .08 && p < .29 && q < .41;
-// colors that run slowly into each other, with a soft sheen. Shared by the coin, the ad buttons, the question mark and the ENTROPIIA title
-const sheen = { h: 0, z: 0 };
-function pour(x, y, T) {
-  const a = Math.sin(x * .8 + T * .5 + Math.sin(y * 1.1 - T * .35)), b = Math.sin(y * .9 - T * .4 + 1.2 * Math.sin(x * .7 + T * .3) + a * .8);
-  sheen.h = (Math.floor(a * 70 + b * 80 + x * 14 + T * 16) % 360 + 360) % 360; const f = .5 + .5 * Math.cos(a * 1.6 + b * 2.1 + T * .5); sheen.z = f * f * f;
-}
+// the OMIIN: a thick, glossy plastic coin, like a toy brick's. The white side has a II cut out of it, the black side an O. That cannot be, and it is meant to be that way
+const cutO = (p, q) => p < .36 && q < .46 && !(p < .13 && q < .23), cutII = (p, q) => p > .08 && p < .32 && q < .45;
 function drawCoin(cv, t) {
-  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, R = W * .47, a = still ? .5 : t / 900, c = Math.cos(a), s = Math.sin(a), dark = c >= 0, side = dark ? 1 : -1, w = Math.max(Math.abs(c), .015), off = s * side * .11, cy = H / 2 + (still ? 0 : Math.sin(t / 520) * (H - W) * .4), cut = dark ? cutO : cutII, bad = !still && t % 3600 < 200 ? 1 + Math.floor(t % 3600 / 65) : 0, T = t / 900, gleam = s * side * 1.5; D.fill(0);
-  // v: how light it is, 0 to 1. k: how much of the pearl color shows. z: shine on top
-  const put1 = (o, v, k, z, al) => { const C = BOW[sheen.h]; for (let n = 0; n < 3; n++) { const q = 255 * v * (1 - k) + C[n] * k * (dark ? 1 : Math.min(1, v + .1)); D[o + n] = q + (255 - q) * z; } D[o + 3] = al; };
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, a = still ? .5 : t / 900, c = Math.cos(a), s = Math.sin(a), dark = c >= 0, side = dark ? 1 : -1, w = Math.max(Math.abs(c), .015), R = W * .46, off = s * side * .17, cy = H / 2 + (still ? 0 : Math.sin(t / 520) * (H - W) * .4), cut = dark ? cutO : cutII; D.fill(0);
+  const put1 = (o, v, al) => { D[o] = D[o + 1] = D[o + 2] = 255 * Math.min(1, v); D[o + 3] = al; }, body = dark ? .09 : .93;
   for (let j = 0; j < H; j++) {
-    const v = (j + .5 - cy) / R, k = 1 - v * v; if (k <= 0) continue; const half = Math.sqrt(k), wide = half * w + Math.abs(off), q = Math.abs(v), slip = bad && (Math.floor((v + 1) * 4) + bad) % 4 === 0 ? (bad % 2 ? .05 : -.05) : 0;
+    const v = (j + .5 - cy) / R, k = 1 - v * v; if (k <= 0) continue; const half = Math.sqrt(k), wide = half * w + Math.abs(off), q = Math.abs(v);
     for (let i = 0; i < W; i++) {
-      const px = (i + .5 - W / 2) / R - slip, edge = Math.min(1, (wide - Math.abs(px)) * R + .5); if (edge <= 0) continue;
-      const u = (px - off) / w, p = Math.abs(u), o = (j * W + i) * 4, al = 255 * edge * Math.min(1, (1 - q) * R + .5); pour(u * 1.5 + gleam, v * 1.5, T);
-      if (p > half) { put1(o, Math.sin(Math.asin(v) * 34) > 0 ? (dark ? .42 : .8) - .16 * v : dark ? .1 : .42, .1, 0, al); continue; } // the ridges around the edge
-      if (cut(p, q)) { if (!cut(Math.abs((px + off) / w), q)) put1(o, dark ? .2 : .5, .12, 0, al); continue; } // the wall inside the hole. Past it you see the page
-      const r = Math.hypot(u, v), lit = r ? -(u * .6 + v * .8) / r : 0, d = u + v * .6 - gleam, streak = Math.max(0, 1 - Math.abs(d) / .3), thin = Math.max(0, 1 - Math.abs(d - .55) / .09), glow = Math.max(0, 1 - Math.hypot(u + .38, v + .42) / .6);
-      let L = dark ? .07 + .05 * lit : .93 + .05 * lit, K = dark ? .09 + .15 * sheen.z : .2 + .12 * sheen.z, z = dark ? streak * streak * .5 + thin * .28 + glow * glow * .3 : streak * .8 + thin * .5 + glow * .5;
-      if (r > .84) { L = dark ? .17 + .2 * lit : .8 + .2 * lit; K *= .8; z = z * .5 + Math.max(0, lit - .5) * (dark ? .9 : 1.2); } // the raised rim
-      else if (r > .78) { L = dark ? .02 : .62 - .14 * lit; z *= .2; } // and the groove inside it
-      else if (cut(Math.abs(u + .045), Math.abs(v + .05))) { L = dark ? .38 : 1; z = Math.max(z, dark ? .25 : .6); } else if (cut(Math.abs(u - .045), Math.abs(v - .05))) { L = dark ? .16 : .56; z = 0; } // the lip of the cut
-      put1(o, L, K, Math.min(1, z), al);
+      const px = (i + .5 - W / 2) / R, edge = Math.min(1, (wide - Math.abs(px)) * R + .5); if (edge <= 0) continue;
+      const u = (px - off) / w, p = Math.abs(u), o = (j * W + i) * 4, al = 255 * edge * Math.min(1, (1 - q) * R + .5);
+      if (p > half) { put1(o, dark ? (Math.abs(v + .45) < .13 ? .42 : .17 - .08 * v) : Math.abs(v + .45) < .13 ? 1 : .7 - .16 * v, al); continue; } // the smooth, thick edge, with one highlight
+      if (cut(p, q)) { if (!cut(Math.abs((px + off) / w), q)) put1(o, dark ? .24 : .58, al); continue; } // the wall inside the hole. Past it you see the page
+      const r = Math.hypot(u, v), lit = r ? -(u * .6 + v * .8) / r : 0; let L = body;
+      if (r > .8) L = r > .93 ? body + (dark ? .24 : -.27) + lit * .08 : body + (dark ? .06 : .05) + (lit > .8 ? (dark ? .62 : .07) : 0); // the raised rim, with one glossy arc
+      else if (r > .74) L = lit > 0 ? (dark ? .02 : .72) : dark ? .2 : .86; // its shadow
+      else if (cut(Math.abs(u - .06), Math.abs(v - .06))) L = dark ? .26 : .8;
+      put1(o, L, al);
     }
   }
   x.putImageData(m, 0, 0);
 }
-function drawFoil(cv, t) { // deeper on white and lighter on black, so letters in the color of the page stay easy to read on it, and it stays easy to read as letters
-  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, dark = black(), T = still ? 3 : t / 1000, U = +cv.dataset.foil;
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { pour(i / U, j / U, T); const C = BOW[sheen.h], o = (j * W + i) * 4, z = dark ? .34 + sheen.z * .22 : sheen.z * .12, g = dark ? .12 : .24; for (let n = 0; n < 3; n++) D[o + n] = (C[n] * (dark ? 1 : .8) * (1 - g) + (dark ? 200 : 105) * g) * (1 - z) + 255 * z; D[o + 3] = 255; }
+// one smooth rainbow that drifts along in a slow wave. The ad buttons, the question mark and the IIDON title have it. It is deeper on white and lighter on black, so it stays easy to read
+const BOW = Array.from({ length: 720 }, (_, h) => [0, 1, 2].map(n => .5 + .5 * Math.cos((h / 720 - n / 3) * 2 * Math.PI)));
+function drawFoil(cv, t) {
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, m = cv._m || (cv._m = x.createImageData(W, H)), D = m.data, T = still ? 3 : t / 1000, U = +cv.dataset.foil, low = black() ? 105 : 22, top = black() ? 255 : 205;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = i / U, b = j / U, C = BOW[(Math.floor((a * .13 + b * .1 + .05 * Math.sin(a * .7 + b * .9 + T * .5) - T * .07) * 720) % 720 + 720) % 720], o = (j * W + i) * 4; for (let n = 0; n < 3; n++) D[o + n] = low + (top - low) * C[n]; D[o + 3] = 255; }
   x.putImageData(m, 0, 0);
 }
-const foil = (w, h, u) => `<canvas data-foil="${u}" width="${w}" height="${h}" aria-hidden="true"></canvas>`, entTitle = `<b class="wide foiled">ENTROPIIA${foil(150, 30, 15)}</b>`;
+const foil = (w, h, u) => `<canvas data-foil="${u}" width="${w}" height="${h}" aria-hidden="true"></canvas>`, entTitle = `<b class="wide torn">${['', ' aria-hidden="true"', ' aria-hidden="true"'].map(q => `<span class="foiled"${q}>IIDON${foil(100, 30, 12)}</span>`).join('')}</b>`;
 const adButton = (on, says) => `<div class="adb"><button type="button" class="btn rain" ${on}>${foil(200, 29, 20)}<span>${says}</span></button><small>You pay with OMIINS, the in-game currency</small></div>`;
 let foilBeat = 0; setInterval(() => { if (document.hidden) return; foilBeat++; for (const cv of $$(foilBeat % 2 ? '[data-coin]' : '[data-coin],[data-foil]')) { // the slow colors need only half as many pictures
   const v = cv.closest('.view'), dark = black(); if (sheet.contains(cv) ? !sheet.open : sheet.open || v && v.id !== 'v' + view) continue; if (still && cv._on === dark) continue; cv._on = dark; ('foil' in cv.dataset ? drawFoil : drawCoin)(cv, performance.now()); } }, 40);
@@ -989,8 +982,8 @@ const MOST = 4; // identities to a person
 // the Void and the World are MOZOW's alone
 const KEPT = () => boss ? [] : [0, 2];
 function trade() { if (!cloud || !cloud.user || boss || sheet.open || trade.done) return; const a = S.accounts.find(q => [0, 2].includes(q.num)); if (!a) return; trade.done = 1; open('Pick a new magic', `<p>${esc(Stuff.of(a))} belongs to MOZOW now. Everything ${esc(full(a))} has made stays yours, and only the numeral, color and magic change.</p><div class="stack" style="margin-top:14px"><button class="btn" data-trade="${esc(a.id)}">Choose</button><button class="btn line" data-close>Later</button></div>`); }
-function magicSheet(id) { const a = person(id), m = a && Magic.of(a); if (!m) return; open(esc(Stuff.NAMES[m.n]), `<div class="spell">${Stuff.dot(m.n)}<b class="wide">${m.num}</b></div><dl class="lore">${[['Color', m.color], ['Animal', m.animal], ['Stone', m.stone], ['Flower', m.flower]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p>In ENTROPIIA: splashes ${esc(Stuff.NAMES[m.n].toLowerCase())}.</p><button class="btn" data-go="ent" style="margin-top:14px">Go to ENTROPIIA</button>`); }
-const spellLine = m => m ? `${Stuff.dot(m.n)}<div><b class="wide">${m.num}</b><strong>${esc(Stuff.NAMES[m.n])}</strong><small>${esc(m.color)}</small><small>Splashes ${esc(Stuff.NAMES[m.n].toLowerCase())}</small></div>` : '<p>Tap a circle. Its numeral joins your name, its color fills your posts, and you splash its substance in ENTROPIIA.</p>';
+function magicSheet(id) { const a = person(id), m = a && Magic.of(a); if (!m) return; open(esc(Stuff.NAMES[m.n]), `<div class="spell">${Stuff.dot(m.n)}<b class="wide">${m.num}</b></div><dl class="lore">${[['Color', m.color], ['Animal', m.animal], ['Stone', m.stone], ['Flower', m.flower]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p>In IIDON: splashes ${esc(Stuff.NAMES[m.n].toLowerCase())}.</p><button class="btn" data-go="ent" style="margin-top:14px">Go to IIDON</button>`); }
+const spellLine = m => m ? `${Stuff.dot(m.n)}<div><b class="wide">${m.num}</b><strong>${esc(Stuff.NAMES[m.n])}</strong><small>${esc(m.color)}</small><small>Splashes ${esc(Stuff.NAMES[m.n].toLowerCase())}</small></div>` : '<p>Tap a circle. Its numeral joins your name, its color fills your posts, and you splash its substance in IIDON.</p>';
 /* hero form, used for a new identity and for editing one */
 let photo = null; // the picture being chosen: { img, x, y }, where x and y say how far it was dragged from the middle
 function drawPhoto() {
@@ -1358,7 +1351,7 @@ function clubSubmit(d) {
     }, e => toast(rude(e) ? RUDE : 'That did not send. Try again.')); return 1; }
 }
 
-/* ---------- ENTROPIIA: the sphere everybody shares. You go in as one identity at a time ---------- */
+/* ---------- IIDON: the sphere everybody shares. You go in as one identity at a time ---------- */
 let entAs = '';
 const okay = p => !obj(S.blocked)[p.id] && !p.banned, entAll = () => real().filter(okay).length;
 // who is in there this moment, one identity for each person: { id, at, since }. Phones say so every 20 seconds, and say goodbye when they leave
@@ -1377,7 +1370,7 @@ setInterval(() => { let n = 0; for (const [k, v] of inNow) if (Date.now() - v.at
 // while Explore is open it listens too, so the count under the sphere is true
 let peeking = false; function entPeek() { const want = view === 'explore' && !document.hidden && !!(cloud && cloud.user); if (want === peeking) return; peeking = want; if (want) cloud.live.open(entHeard, () => cloud.live.send({ t: 'who', id: '' })); else if (!Ent.on) cloud.live.close(); }
 document.addEventListener('visibilitychange', entPeek);
-const entDoor = () => `<button class="door" data-go="ent" aria-label="Go to ENTROPIIA. ${entLine()}"><canvas data-peek></canvas>${entTitle}<small>${entLine()}</small></button>`;
+const entDoor = () => `<button class="door" data-go="ent" aria-label="Go to IIDON. ${entLine()}"><canvas data-peek></canvas>${entTitle}<small>${entLine()}</small></button>`;
 const peek = () => { const c = $('[data-peek]', V.explore); if (c) Ent.peek(c); };
 // words out loud: the server looks at them first and passes them on to everybody who is in there. They are not saved in DIITO
 let lastOut = 0; async function sayOut(f) {
@@ -1388,7 +1381,7 @@ function drawEnt() {
   if (Ent.on && entAs === Ent.me) return Ent.crowd();
   const L = S.accounts, a = L.find(q => q.id === entAs);
   if (!a) { V.ent.innerHTML = `<div class="gate"><button class="ic back" data-go="explore" aria-label="Back to Explore">${I.x}</button><h1>${entTitle}</h1><p>Who is going in? One at a time.</p><div class="pickone">${L.map(p => { const m = Magic.of(p); return `<button data-ent="${esc(p.id)}"><canvas data-hero="${esc(p.id)}"></canvas><b class="wide">${esc(full(p))}</b><span>${Stuff.dot(m.n)}${esc(Stuff.NAMES[m.n])}</span></button>`; }).join('')}</div></div>`; return; }
-  const m = Magic.of(a); V.ent.innerHTML = `<div class="roomwrap world"><canvas id="world" role="img" aria-label="A white sphere with everybody's DIITO on it. Tap the ground to walk, tap somebody to choose them."></canvas><p class="say">${entTitle}<span id="entn"></span></p><button class="mixes" data-act="mixes"></button><button class="ic back" data-go="explore" aria-label="Leave ENTROPIIA">${I.x}</button></div><div class="panel spells"><p id="entsay" aria-live="polite"></p><div class="doings">${[['hug', 'Hug'], ['five', 'High five'], ['wave', 'Wave'], ['danceA', 'Dance'], ['jump', 'Jump'], ['snack', 'Snack'], ['nap', 'Nap']].map(([k, n]) => `<button class="btn line" data-spell="${k}">${n}</button>`).join('')}<button class="btn line magic" data-power>${Stuff.dot(m.n)}<span>${esc(Stuff.NAMES[m.n])}</span></button></div><form class="say2" data-form-out><input class="in" id="outloud" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="none" aria-label="Say something out loud" placeholder="Say something"><button class="btn">Say</button></form><div class="keys" role="group" aria-label="Keyboard" hidden></div></div>`; pad(); mixCount();
+  const m = Magic.of(a); V.ent.innerHTML = `<div class="roomwrap world"><canvas id="world" role="img" aria-label="A white sphere with everybody's DIITO on it. Tap the ground to walk, tap somebody to choose them."></canvas><p class="say">${entTitle}<span id="entn"></span></p><button class="mixes" data-act="mixes"></button><button class="ic back" data-go="explore" aria-label="Leave IIDON">${I.x}</button></div><div class="panel spells"><p id="entsay" aria-live="polite"></p><div class="doings">${[['hug', 'Hug'], ['five', 'High five'], ['wave', 'Wave'], ['danceA', 'Dance'], ['jump', 'Jump'], ['snack', 'Snack'], ['nap', 'Nap']].map(([k, n]) => `<button class="btn line" data-spell="${k}">${n}</button>`).join('')}<button class="btn line magic" data-power>${Stuff.dot(m.n)}<span>${esc(Stuff.NAMES[m.n])}</span></button></div><form class="say2" data-form-out><input class="in" id="outloud" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="none" aria-label="Say something out loud" placeholder="Say something"><button class="btn">Say</button></form><div class="keys" role="group" aria-label="Keyboard" hidden></div></div>`; pad(); mixCount();
   const tip = $('#entsay'), rest = () => { tip.dataset.hint = 1; tip.textContent = entHint(); }; rest(); let back = 0; const say = (t, ms = 3500) => { clearTimeout(back); delete tip.dataset.hint; tip.textContent = t; back = setTimeout(rest, ms); };
   Ent.enter($('#world'), a.id, { people: entPeople, ghosts: entGhosts, made: mixMade, total: entAll, heard: entHeard, own: id => S.accounts.some(q => q.id === id), name: p => p.honor ? `${p.name} • ${p.honor.title}` : full(p), say, net: cloud && cloud.user ? cloud.live : null, aura: auraOf, clean: t => plain(str(t, 80).replace(/\s+/g, ' ').trim()),
     aim: p => { clearTimeout(back); if (!p) return rest(); delete tip.dataset.hint; tip.innerHTML = `<button class="who" data-who="${esc(p.id)}">${esc(full(p))}</button> ${esc(Stuff.of(p))}${entPeople().includes(p) ? '' : ', hologram'}`; },
@@ -1409,7 +1402,7 @@ function pad() {
   for (const k of ['pointerup', 'pointercancel', 'pointerleave']) box.addEventListener(k, () => clearInterval(hold)); box.addEventListener('click', e => { const b = e.target.closest('[data-ekey]'); if (b && !e.detail) { if (b.dataset.ekey === 'page') { page = 1 - page; draw(); } else put(b.dataset.ekey); } });
   i.addEventListener('focus', () => show(true)); i.addEventListener('pointerdown', () => show(true)); $('.world', V.ent).addEventListener('pointerdown', () => show(false));
 }
-// what this phone has made in ENTROPIIA by letting two magics meet
+// what this phone has made in IIDON by letting two magics meet
 let mixes; try { mixes = new Set(JSON.parse(localStorage.getItem('diito-mixes') || '[]').filter(k => Power.MIX[k])); } catch (e) { mixes = new Set(); }
 function mixCount() { const b = $('.mixes', V.ent); if (b) { b.textContent = `Mixes ${mixes.size}/${Power.ALLMIX.length}`; b.setAttribute('aria-label', `${mixes.size} of ${Power.ALLMIX.length} mixes found. Open the list`); } }
 function mixMade(k) { const first = !mixes.has(k); mixes.add(k); try { localStorage.setItem('diito-mixes', JSON.stringify([...mixes])); } catch (e) {} mixCount(); if (first) toast(`New mix: ${k}. ${mixes.size} of ${Power.ALLMIX.length} found.`); }

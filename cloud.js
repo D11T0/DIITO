@@ -94,7 +94,7 @@ window.cloud = (() => {
     if (P.on) link().catch(() => {}); else if (ses) rpc('push_key', {}).then(k => { live = !!k; }, () => {}); clean(); setInterval(() => { if (!document.hidden) here(true); }, 15000);
     document.addEventListener('visibilitychange', () => { here(!document.hidden); if (!document.hidden) clean(); }); return P;
   })();
-  /* who is in ENTROPIIA right now: one private channel for people who are signed in. Whatever is sent goes straight to the others and is never kept */
+  /* who is in IIDON right now: one private channel for people who are signed in. Whatever is sent goes straight to the others and is never kept */
   api.live = (() => {
     let ws = null, want = null, up = false, busy = false, n = 0, tick, again, tries = 0; const T = 'realtime:entropiia', SAID = 'realtime:entropiia-say', put = (event, payload, topic = T) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic, event, payload, ref: String(++n), join_ref: '1' })); };
     async function dial() {

@@ -1,4 +1,4 @@
-/* What every magic does in ENTROPIIA, and what comes of two of them meeting. This file only says what they are. ent.js makes them happen. */
+/* What every magic does in IIDON, and what comes of two of them meeting. This file only says what they are. ent.js makes them happen. */
 const Power = (() => {
   /* fly: how it leaves the hand. string: one line of squares that holds on. spray: many small squares. bolt: a line that jumps about. rings: circles that grow. beam: a straight line. ball: one big lump
      does: what happens to whoever it hits, for ms. hold: cannot walk. mute: cannot shoot. pace: how fast they walk meanwhile. dye: a color over the body, and how strong. say: what they read
