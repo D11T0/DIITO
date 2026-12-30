@@ -118,23 +118,52 @@ const ROUND = [6, 12, 18], turns = p => p.kind === '3D' && Array.isArray(p.snaps
 const spinner = (L, label, go1) => `<div class="spin${go1 ? '' : ' hold'}" role="img" aria-label="${label}, ${L.length} pictures around it" style="--n:${L.length}">${L.map((u, i) => `<img ${i && !go1 ? 'data-u' : 'src'}="${esc(u)}" class="${i ? '' : 'sb'}" alt="" draggable="false">`).join('')}${go1 ? '' : '<b class="hint">Drag to turn</b>'}</div>`;
 const spinOf = e => { const I = e._I || (e._I = $$('img', e)); return { I, n: Math.max(0, I.findIndex(i => i.matches('.sa'))) }; }, fetchSide = i => { if (i && i.dataset.u) { i.src = i.dataset.u; delete i.dataset.u; } }, here1 = i => i.complete && i.naturalWidth > 0;
 function faceTo(e, m, soft) { const { I, n } = spinOf(e); if (m === n || !here1(I[m])) return false; e.classList.toggle('soft', !!soft); I.forEach((x, i) => { x.className = i === m ? 'sa' : i === n ? 'sb' : ''; }); const a = e.closest('.post'), f = a && $('.seek i', a); if (f) f.style.width = (m + 1) / I.length * 100 + '%'; return true; }
-/* Loop or swipe, picked at the bottom right of every 3D piece and remembered on this phone. To keep downloads low, a loop starts after a moment, uses six of
-   the pictures for its first time around, and only brings in the rest for somebody who stays */
+/* Loop or swipe, picked at the bottom right of every 3D piece and remembered on this phone. To keep downloads low, a loop starts after a moment with six of
+   the pictures, and brings in the rest only for somebody who is still there a second and a half in */
 let flow = 'swipe'; try { if (localStorage.getItem('diito-flow') === 'loop') flow = 'loop'; } catch (e) {} document.body.dataset.flow = flow;
 const flowBar = () => `<div class="flow" role="group" aria-label="How it turns">${[['loop', 'Loop'], ['swipe', 'Swipe']].map(([k, n]) => `<button type="button" data-flow="${k}" aria-pressed="${flow === k}">${n}</button>`).join('')}</div>`, flows = e => { const a = e.closest('.post'); return !!a && !!$('.flow', a); };
-function setFlow(k) { flow = document.body.dataset.flow = k; try { localStorage.setItem('diito-flow', k); } catch (e) {} $$('button[data-flow]').forEach(b => b.setAttribute('aria-pressed', b.dataset.flow === k)); $$('.spin').forEach(e => { e._want = undefined; e._stop = false; e._from = 0; }); }
-function turnOne(e, step) { const { I, n } = spinOf(e), N = I.length, m = (Math.floor(n / step) + 1) * step % N; for (let k = 0; k < 2; k++) fetchSide(I[(m + k * step) % N]); if (!faceTo(e, m, N / step < 12)) return false; if (!m) e._laps = (e._laps || 0) + 1; return true; }
-setInterval(() => { if (document.hidden) return; const now = performance.now(); $$('.spin').forEach(e => {
-  const loops = flows(e); if (loops ? flow !== 'loop' || e._stop || sheet.open : e.matches('.hold')) return; if (!e.offsetParent) return; const b = e.getBoundingClientRect(), y = b.top + b.height / 2; if (y < innerHeight * .1 || y > innerHeight * .9) { e._from = 0; return; }
-  if (loops && !e._from) { e._from = 1; e._next = now + 700; } if (now < (e._next || 0) || turning && turning.s === e) return; e._want = undefined; const N = spinOf(e).I.length, step = loops && (!e._laps || (navigator.connection || {}).saveData) ? N / 6 : 1; if (turnOne(e, step)) e._next = now + (still ? 12000 : 6000) * step / N - 40; }); }, 80);
+function setFlow(k) { flow = document.body.dataset.flow = k; try { localStorage.setItem('diito-flow', k); } catch (e) {} $$('button[data-flow]').forEach(b => b.setAttribute('aria-pressed', b.dataset.flow === k)); $$('.spin').forEach(e => { settle(e); e._want = undefined; e._stop = false; e._next = 0; e._seen = k === 'loop' ? performance.now() - 600 : 0; }); }
+/* The loop is one steady glide: each picture melts into the next, in step with the screen, and one time around takes about three seconds */
+const LAP = still ? 9000 : 3200; let gliding = [], lastG = 0;
+const inHand = i => { if (!here1(i)) return false; if (!i._dec) { i._dec = 1; const ok = () => { i._ok = true; }; i.decode ? i.decode().then(ok, ok) : ok(); } return !!i._ok; };
+function settle(e) { const g = e._g; if (!g) return; e._g = null; const { I } = spinOf(e), m = g.f > .5 ? g.b : g.a; I.forEach((x, i) => { x.style.opacity = ''; x.className = i === m ? 'sa' : ''; }); }
+setInterval(() => { // which pieces should be turning right now, usually one
+  const now = performance.now(), was = gliding, slow = (navigator.connection || {}).saveData;
+  gliding = document.hidden ? [] : $$('.spin').filter(e => {
+    const loops = flows(e); if (loops ? flow !== 'loop' || e._stop || sheet.open : e.matches('.hold')) return false; if (!e.offsetParent) return false; const b = e.getBoundingClientRect(), y = b.top + b.height / 2; if (y < innerHeight * .1 || y > innerHeight * .9) { e._seen = 0; return false; }
+    e._seen ||= now; if (now - e._seen < 700 || now < (e._next || 0) || turning && turning.s === e) return false;
+    const { I } = spinOf(e), N = I.length; I.forEach((x, i) => { if (i % (N / 6) === 0 || !slow && now - e._seen > 1500) fetchSide(x); }); return true; });
+  was.forEach(e => { if (!gliding.includes(e)) settle(e); }); if (gliding.length && !lastG) { lastG = now; requestAnimationFrame(glide); }
+}, 100);
+function glide(now) {
+  if (!gliding.length) { lastG = 0; return; } const dt = Math.min(50, Math.max(0, now - lastG)); lastG = now;
+  for (const e of gliding) {
+    const { I, n } = spinOf(e), N = I.length; let g = e._g; if (!g) { e._want = undefined; e.classList.remove('soft'); g = e._g = { p: n, a: n, b: n, f: 0, v: 0 }; }
+    g.v = Math.min(1, g.v + dt / 400); let p = g.p + dt / LAP * N * g.v, len = ((g.b - g.a) % N + N) % N, from = p - g.a; if (from < 0) from += N;
+    if (!len || from >= len) { // this picture is all the way in, so the next one that has arrived starts
+      const a = g.b; let k = 1; while (k < N && !inHand(I[(a + k) % N])) k++; const late = k >= N || k > N / 6 && now - e._seen < 6000; if (len && late || !len && late) { g.a = g.b = a; g.p = a; g.v = 0; g.f = 0; I.forEach((x, i) => { x.style.opacity = ''; x.className = i === a ? 'sa' : ''; }); continue; }
+      from = len ? Math.min(from - len, k * .9) : 0; g.a = a; g.b = (a + k) % N; len = k; p = a + from; I.forEach((x, i) => { x.className = i === g.b ? 'sa' : i === a ? 'sb' : ''; x.style.opacity = ''; });
+    }
+    g.p = p % N; g.f = from / len; I[g.b].style.opacity = g.f.toFixed(3); const s = e.closest('.post'), f = s && $('.seek i', s); if (f) f.style.width = (g.p / N * 100).toFixed(2) + '%';
+  }
+  requestAnimationFrame(glide);
+}
 // one drag across the whole piece is one full circle
 let turning = null, turned = 0;
-document.addEventListener('pointerdown', e => { const s = e.isPrimary && e.button === 0 && e.target.closest && e.target.closest('.spin'); turning = s ? { s, x: e.clientX, id: e.pointerId, n: spinOf(s).n, on: false } : null; });
+document.addEventListener('pointerdown', e => { const s = e.isPrimary && e.button === 0 && e.target.closest && e.target.closest('.spin'); if (s) settle(s); turning = s ? { s, x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId, n: spinOf(s).n, on: false } : null; });
 document.addEventListener('pointermove', e => {
-  const t = turning; if (!t || e.pointerId !== t.id) return; const dx = e.clientX - t.x, { I } = spinOf(t.s), N = I.length; if (!t.on) { if (Math.abs(dx) < 7) return; t.on = true; t.s.classList.add('hold', 'known'); try { t.s.setPointerCapture(t.id); } catch (x) {} }
+  const t = turning; if (!t || e.pointerId !== t.id) return; if (t.page) return t.page.move(e); const dx = e.clientX - t.x, { I } = spinOf(t.s), N = I.length; if (!t.on) { const dy = e.clientY - t.y, X = Math.abs(dx), Y = Math.abs(dy); if (e.pointerType !== 'mouse' && flow === 'swipe' && flows(t.s) && Y > 30 && Y > X * 2) { t.page = pageBy(t.s, e); return; } if (X < 7 || X < Y * .5) return; t.on = true; t.x += Math.sign(dx) * 6; t.s.classList.add('hold', 'known'); try { t.s.setPointerCapture(t.id); } catch (x) {} }
   const step = Math.round(-dx / (t.s.clientWidth / N)), want = ((t.n + step) % N + N) % N, way = dx < 0 ? 1 : -1; for (const k of [0, way, way * 2]) fetchSide(I[(want + k + N) % N]); t.want = want; faceTo(t.s, want);
 });
-for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { if (turning && turning.on) { turned = Date.now(); const { s, want } = turning; s._want = want; s._next = performance.now() + 1500; } turning = null; });
+for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, e => { if (turning && turning.id !== e.pointerId) return; if (turning && turning.page) turning.page.end(k === 'pointerup'); if (turning && !turning.on) turning.s._next = performance.now() + 420; if (turning && turning.on) { turned = Date.now(); const { s, want } = turning; s._want = want; s._next = performance.now() + 1000; } turning = null; });
+/* In swipe, a finger on a piece turns it, and the page stays put unless the finger clearly goes up or down. The browser's own scrolling
+   is off there (touch-action in the style sheet), so this moves the page: it follows the finger, then goes to the next post or back */
+function pageBy(s, e0) {
+  const box = s.closest('.feed'), post = s.closest('.post'); if (!box || !post) return { move() {}, end() {} }; const y0 = e0.clientY, d0 = turning.y, t1 = turning.t, top = box.scrollTop, tops = $$('.post', box).filter(q => q.offsetParent).map(q => Math.round(q.getBoundingClientRect().top - box.getBoundingClientRect().top + top)); let y = y0, t = e0.timeStamp, v = 0; box.style.scrollSnapType = 'none'; turned = Date.now();
+  return { move(e) { const d = e.timeStamp - t; if (d > 0) v = v * .4 + (y - e.clientY) / d * .6; y = e.clientY; t = e.timeStamp; box.scrollTop = top + y0 - y; },
+    end(ok) { turned = Date.now(); const went = y0 - y, far = ok && (Math.abs(went) > box.clientHeight * .16 || v * went > 0 && Math.abs(d0 - y) / Math.max(1, t - t1) > .35), way = far ? Math.sign(went) : 0, next = way > 0 ? tops.find(q => q > top + 8) : way < 0 ? tops.filter(q => q < top - 8).pop() : top, to = next === undefined ? top : next, a = box.scrollTop, t0 = performance.now(), T = still ? 1 : 260;
+      const step = n => { const k = Math.min(1, Math.max(0, (n - t0) / T)); box.scrollTop = a + (to - a) * (1 - (1 - k) ** 3); if (k < 1 && !(turning && turning.page)) requestAnimationFrame(step); else if (k === 1) box.style.scrollSnapType = ''; }; requestAnimationFrame(step); } };
+}
 // a side that was still loading when the finger got there shows as soon as it is in
 document.addEventListener('load', e => { const i = e.target, s = i.parentNode; if (!s || !s.matches || !s.matches('.spin.hold')) return; const m = turning && turning.s === s ? turning.want : s._want; if (m !== undefined && spinOf(s).I[m] === i) faceTo(s, m); }, true);
 document.addEventListener('load', e => { const i = e.target; if (i.closest && i.closest('.post.vid .spin')) i.parentNode.classList.toggle('wide', i.naturalWidth > i.naturalHeight * .9); }, true);
@@ -363,7 +392,7 @@ document.addEventListener('pointerdown', e => {
   const to = q => { const r = s.getBoundingClientRect(); if (isFinite(v.duration)) { v.currentTime = Math.max(0, Math.min(.999, (q.clientX - r.left) / r.width)) * v.duration; $('i', s).style.width = v.currentTime / v.duration * 100 + '%'; } };
   s.setPointerCapture(e.pointerId); to(e); s.onpointermove = to; s.onpointerup = s.onpointercancel = () => { s.onpointermove = null; };
 });
-function scrub(s, sp, e) { const to = q => { const r = s.getBoundingClientRect(), { I } = spinOf(sp), m = Math.max(0, Math.min(I.length - 1, Math.floor((q.clientX - r.left) / r.width * I.length))); fetchSide(I[m]); sp._want = m; sp._next = performance.now() + 1500; sp.classList.add('known'); faceTo(sp, m); }; s.setPointerCapture(e.pointerId); to(e); s.onpointermove = to; s.onpointerup = s.onpointercancel = () => { s.onpointermove = null; }; }
+function scrub(s, sp, e) { settle(sp); const to = q => { const r = s.getBoundingClientRect(), { I } = spinOf(sp), m = Math.max(0, Math.min(I.length - 1, Math.floor((q.clientX - r.left) / r.width * I.length))); fetchSide(I[m]); settle(sp); sp._want = m; sp._next = performance.now() + 1000; sp.classList.add('known'); faceTo(sp, m); }; s.setPointerCapture(e.pointerId); to(e); s.onpointermove = to; s.onpointerup = s.onpointercancel = () => { s.onpointermove = null; }; }
 // a wide piece on the whole screen, still turning the way it did
 function openSpin(p) { const from = $(`.post[data-id="${CSS.escape(p.id)}"] .spin`, V[view]), at = from ? spinOf(from).n : 0; $('#look').innerHTML = `<button class="ic" data-close aria-label="Close">${I.x}</button>${spinner(p.snaps.map(src), esc(plain(p.title)))}`; const sp = $('#look .spin'); if (flow === 'loop') sp.classList.remove('hold'); fetchSide(spinOf(sp).I[at]); sp._want = at; $('#look').showModal(); }
 const film = p => (p.kind === '4D' || p.kind === '3D' && !turns(p)) && !!p.media;
