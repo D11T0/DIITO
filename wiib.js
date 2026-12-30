@@ -28,12 +28,17 @@ const Wiib = (() => {
 
   /* questions. One that was seen open and has been answered since is wrapped up while you watch */
   const SEEN = 'diito-flies'; let feast = null, seen = []; try { seen = JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) {}
-  const asks = () => X.asks().filter(a => a.q), ask = id => asks().find(a => a.id === id), eaten = a => a.ate && get(a.ate), isFly = n => n.on && n.el.classList.contains('fly'), wrapped = a => eaten(a) && !seen.includes(a.id);
+  const asks = () => X.asks().filter(a => a.q), ask = id => asks().find(a => a.id === id), eaten = a => catchers(a)[0], isFly = n => n.on && n.el.classList.contains('fly'), wrapped = a => eaten(a) && !seen.includes(a.id);
+  // everything that answered a question: the first one, then each approved source brought for it since. The ones somebody said no to are left out
+  let caught = new Map(); const noes = a => String(a.no || '').split(',').filter(Boolean);
+  function catchers(a) { let L = caught.get(a.id); if (!L) { const no = noes(a), first = a.ate && get(a.ate); L = [...(first ? [first] : []), ...added().filter(f => f.ok && f.ans === a.id && f.id !== a.ate && !no.includes(f.id)).sort((x, y) => x.at - y.at)]; caught.set(a.id, L); } return L; }
+  const heads = a => new Set(catchers(a).map(f => f.by || '')).size, times = n => n === 1 ? 'Caught once' : `Caught ${n} times`;
+  const wanted = L => L.sort((x, y) => heads(y) - heads(x) || catchers(y).length - catchers(x).length || y.at - x.at); // a question that more people bring sources for matters more, so it goes first
   const newest = L => L.sort((x, y) => y.at - x.at), flies = () => { const L = asks(); return [...newest(L.filter(a => !wrapped(a))).slice(0, 14), ...newest(L.filter(wrapped)).slice(0, 10)]; }; // the web has room for so many. The rest are in the lists
   const keep = L => { seen = L.slice(-60); try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch (e) {} };
   function hunt() { // send out the next spider that has an answer
     if (view.t !== 'home') { feast = null; return; } const L = asks(); for (const a of L) if (!eaten(a) && !seen.includes(a.id)) seen.push(a.id); keep(seen.filter(id => L.some(a => a.id === id)));
-    if (feast) return; const a = L.find(q => eaten(q) && seen.includes(q.id)); if (!a) return; const s = nodes.get(a.ate), f = nodes.get(a.id); if (still || !s || !s.on || !f || !f.on) { keep(seen.filter(id => id !== a.id)); if (f && f.on) layout(); return; } feast = { id: a.id, s, at: 0, from: performance.now() }; s.el.style.zIndex = 3; wake();
+    if (feast) return; const a = L.find(q => eaten(q) && seen.includes(q.id)); if (!a) return; const s = nodes.get(eaten(a).id), f = nodes.get(a.id); if (still || !s || !s.on || !f || !f.on) { keep(seen.filter(id => id !== a.id)); if (f && f.on) layout(); return; } feast = { id: a.id, s, at: 0, from: performance.now() }; s.el.style.zIndex = 3; wake();
   }
   function digest() { const { id, s } = feast; feast = null; s.el.style.zIndex = ''; keep(seen.filter(q => q !== id)); layout(); words(); hunt(); }
   /* which findings might answer it: the words they share, where a rare word counts for more. Only a person says whether one really does */
@@ -58,8 +63,8 @@ const Wiib = (() => {
   }
   function place(n, x, y, cls) { if (!n.seen) { n.x = W / 2; n.y = H / 2; n.seen = 1; } n.on = true; n.tx = x; n.ty = y; n.el.className = n.base + ' ' + (cls || ''); }
   const strandNode = k => { const s = STRANDS[k], n = node('s:' + k, 'st', X.esc(s.n), s.n, () => open(k)); n.el.style.setProperty('--c', s.g); n.el.style.setProperty('--k', X.ink(s.g)); return n; };
-  const findNode = f => node(f.id, `fd${f.by ? ' mine' : ''}`, `<span class="b">${X.esc(f.big)}</span><span class="l">${X.esc(f.l)}</span>`, f.t, () => view.t === 'home' ? card(f.id) : open(f.id));
-  const flyNode = a => node(a.id, 'fly', '', `Question: ${short(a.q, 140)}`, () => view.t === 'home' ? card(a.id) : open(a.id));
+  const findNode = f => node(f.id, `fd${f.by ? ' added' : ''}`, `<span class="b">${X.esc(f.big)}</span><span class="l">${X.esc(f.l)}</span>`, f.t, () => view.t === 'home' ? card(f.id) : open(f.id));
+  const flyNode = a => { const n = node(a.id, 'fly', '<span class="caught"></span>', '', () => view.t === 'home' ? card(a.id) : open(a.id)), k = catchers(a).length, b = n.el.firstChild; b.setAttribute('aria-label', `Question: ${short(a.q, 140)}${k ? `. ${times(k)}` : ''}`); b.firstChild.textContent = k > 1 && view.t === 'home' ? k : ''; return n; };
   function layout() {
     W = stage.clientWidth; H = stage.clientHeight; if (!W) return; for (const n of nodes.values()) n.on = false; edges = []; rings = [];
     const cx = W / 2, cy = H / 2;
@@ -81,9 +86,10 @@ const Wiib = (() => {
           for (const k of KEYS) { const s = nodes.get('s:' + k), half = STRANDS[k].n.length * 5 + 26; if (Math.abs(p.tx - s.tx) < half && Math.abs(p.ty - s.ty) < 34) p.ty = s.ty + (s.ty < cy ? 34 : -34); }
         }
       }
+      flies().filter(wrapped).forEach(a => catchers(a).forEach(f => { const n = nodes.get(f.id); if (n && n.on) edges.push([a.id, f.id, 1]); })); // every catch ties the question to one more spider
       [.38, .56, .74, .92].forEach(r => { for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 3, b = a + Math.PI / 3, m = at((a + b) / 2, r * .8); rings.push([at(a, r), m], [m, at(b, r)]); } });
     } else if (view.t === 'ask') {
-      const a = view.a, eat = eaten(a), L = eat ? [eat] : guess(a.q), n = L.length, rx = Math.min(W / 2 - 58, 210), ry = Math.min(H / 2 - 60, 200); place(flyNode(a), cx, cy, 'hub');
+      const a = view.a, eat = eaten(a), L = eat ? catchers(a).slice(0, 8) : guess(a.q), n = L.length, rx = Math.min(W / 2 - 58, 210), ry = Math.min(H / 2 - 60, 200); place(flyNode(a), cx, cy, 'hub');
       L.forEach((f, i) => { const g = -Math.PI / 2 + i * 2 * Math.PI / n; place(findNode(f), cx + Math.cos(g) * rx, cy + Math.sin(g) * ry, ''); edges.push([a.id, f.id, 2]); });
       [.35, .6, .85, 1.1].forEach(r => { for (let i = 0; i < 6; i++) { const p = -Math.PI / 2 + i * Math.PI / 3, q = p + Math.PI / 3, at = (g, k) => [cx + Math.cos(g) * rx * k, cy + Math.sin(g) * ry * k], m = at((p + q) / 2, r * .8); rings.push([at(p, r), m], [m, at(q, r)]); if (r > 1) rings.push([[cx, cy], at(p, r)]); } });
     } else {
@@ -138,26 +144,27 @@ const Wiib = (() => {
   const row = (f, why) => `<li><button data-wg="${X.esc(f.id)}">${SM}<span><b>${X.wash(f.t)}</b>${why ? `<small>${X.esc(why)}</small>` : ''}</span></button></li>`;
   const pic = R => `<i class="mk flym" aria-hidden="true"><svg viewBox="0 0 7 7" shape-rendering="crispEdges">${R.map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<path d="M${x} ${y}h1v1h-1z"${c === 'v' ? ' opacity=".45"' : c === 'w' ? ' opacity=".3"' : ''}/>`).join('')).join('')}</svg></i>`, FM = pic(FLY), WM = pic(SILK);
   const short = (t, n) => { t = String(t); if (t.length <= n) return t; const s = t.slice(0, n), i = s.lastIndexOf(' '); return (i > n * .6 ? s.slice(0, i) : s).replace(/[\s,.;:]+$/, '') + '…'; }; // a long question is cut in lists and cards. Its own page has all of it
-  const arow = a => `<li><button data-wg="${X.esc(a.id)}">${eaten(a) ? WM : FM}<span><b>${X.wash(short(a.q, 140))}</b></span></button></li>`;
+  const arow = a => `<li><button data-wg="${X.esc(a.id)}">${eaten(a) ? WM : FM}<span><b>${X.wash(short(a.q, 140))}</b>${eaten(a) ? `<small>${times(catchers(a).length)}</small>` : ''}</span></button></li>`;
   const up = (id, t) => `<button class="wup" data-wg="${id}">${X.back}${X.esc(t)}</button>`;
+  const WAIT = '<p class="note">A new catch for this one is waiting for MOZOW\'s yes.</p>';
   function words() {
     if (view.t === 'home') {
-      const wait = X.boss() ? added().filter(f => !f.ok) : [], stuck = newest(asks().filter(a => !eaten(a))), done = newest(asks().filter(eaten));
-      panel.innerHTML = `<div class="row">${X.canAsk() ? '<button class="btn" data-wask>Ask a question</button>' : ''}<button class="btn line" data-wadd="">Add a spiider</button></div><p>Questions land on the web as fliies. Spiiders bring sources, and wrap up the fliies they can answer. Tap one to see what it is.</p>
+      const wait = X.boss() ? added().filter(f => !f.ok) : [], stuck = newest(asks().filter(a => !eaten(a))), done = wanted(asks().filter(eaten));
+      panel.innerHTML = `<div class="row">${X.canAsk() ? '<button class="btn" data-wask>Ask a question</button>' : ''}<button class="btn line" data-wadd="">Add a spiider</button></div><p>Questions land on the web as fliies. Spiiders bring sources, and wrap up the fliies they can answer. Tap a fliie to catch it again with your own research. Every catch makes the web bigger.</p>
       ${stuck.length ? `<h3 class="wide">${stuck.length + ' fliies'} waiting</h3><ul class="wrows">${stuck.slice(0, 5).map(arow).join('')}</ul>` : ''}${done.length ? `<h3 class="wide">${done.length} answered</h3><ul class="wrows">${done.slice(0, 5).map(arow).join('')}</ul>${done.length > 5 ? '<button class="wlink" data-wdone>See all answered questions</button>' : ''}` : ''}<p>AI is already here, and we may be approaching the singularity: the point where it outsmarts us and keeps improving itself.</p><p>That is why we need II. People and machines think together, with people in charge, and we do our best to keep AI sustainable and ethical.</p><button class="wlink" data-wall>See all ${all().length} spiiders</button>
       ${wait.length ? `<h3 class="wide">Waiting for your yes</h3><ul class="wrows">${wait.map(f => row(f, STRANDS[f.s].n)).join('')}</ul>` : ''}`;
     } else if (view.t === 'strand') {
       const s = STRANDS[view.k], more = all().filter(f => f.s === view.k).slice(8);
       panel.innerHTML = `${up('', 'Whole web')}<h2 class="wide">${s.q}</h2><p>${s.p}</p><div class="wbox"><h3 class="wide">What you can do</h3><p>${s.d}</p></div>${more.length ? `<h3 class="wide">More</h3><ul class="wrows">${more.map(f => row(f)).join('')}</ul>` : ''}<div class="row"><button class="btn line" data-wadd="">Add a spiider</button></div>`;
     } else if (view.t === 'ask') {
-      const a = view.a, eat = eaten(a), L = eat ? [eat] : guess(a.q), judge = X.boss() || X.mine(a.by), sent = added().some(f => !f.ok && f.ans === a.id);
+      const a = view.a, eat = eaten(a), L = eat ? catchers(a) : guess(a.q), judge = X.boss() || X.mine(a.by), sent = added().some(f => !f.ok && f.ans === a.id);
       panel.innerHTML = `${up('', 'Whole web')}<h2 class="wide${a.q.length > 140 ? ' long' : ''}">${X.wash(a.q)}</h2><p class="note">Asked by ${X.esc(X.name(a.by))}.</p>
-      ${eat ? `<h3 class="wide">Wrapped up by</h3><ul class="wrows">${row(eat, eat.f)}</ul>${judge ? `<div class="row"><button class="btn line" data-wspit="${X.esc(a.id)}">That did not answer it</button></div>` : ''}`
+      ${eat ? `<h3 class="wide">${times(L.length)}</h3><div class="row"><button class="btn" data-wadd="" data-wans="${X.esc(a.id)}">Catch it again</button></div><p class="note">Know something they missed? Answer it with your own research and a source.</p>${sent ? WAIT : ''}<div class="wmaybe">${L.map(f => `<ul class="wrows">${row(f, f.f)}</ul>${judge ? `<button class="wlink" data-wspit="${X.esc(a.id)}" data-with="${X.esc(f.id)}">That did not answer it</button>` : ''}`).join('')}</div>`
       : `${L.length ? `<h3 class="wide">${L.length === 1 ? 'This spiider' : 'These spiiders'} might know</h3><div class="wmaybe">${L.map(f => `<ul class="wrows">${row(f, f.f)}</ul>${judge ? `<button class="btn" data-weat="${X.esc(a.id)}" data-with="${X.esc(f.id)}">Yes, this answers it</button>` : ''}`).join('')}</div>` : '<p>No spiider on the web knows this yet. The fliies stay until somebody brings a source.</p>'}
-      ${sent ? '<p class="note">A source for this one is waiting for MOZOW\'s yes.</p>' : ''}<div class="row"><button class="btn line" data-wadd="" data-wans="${X.esc(a.id)}">Add a spiider that answers it</button></div>`}
+      ${sent ? WAIT : ''}<div class="row"><button class="btn line" data-wadd="" data-wans="${X.esc(a.id)}">Catch it with your own source</button></div>`}
       ${judge ? `<div class="row"><button class="btn line" data-wfree="${X.esc(a.id)}">Remove this question</button></div>` : ''}`;
     } else {
-      const f = view.f, th = threads(f.id), ate = asks().filter(a => a.ate === f.id); let host = ''; try { host = new URL(f.u).hostname.replace(/^www\./, ''); } catch (e) {}
+      const f = view.f, th = threads(f.id), ate = asks().filter(a => catchers(a).some(q => q.id === f.id)); let host = ''; try { host = new URL(f.u).hostname.replace(/^www\./, ''); } catch (e) {}
       panel.innerHTML = `${up(f.s, STRANDS[f.s].n)}<h2 class="wide">${X.wash(f.t)}</h2><p>${X.wash(f.f)}</p>${f.c ? `<div class="wbox"><h3 class="wide">The catch</h3><p>${X.esc(f.c)}</p></div>` : ''}
       <a class="btn" href="${X.esc(f.u)}" target="_blank" rel="noopener">Read the source</a><p class="note">${X.esc(host)}. ${X.wash((f.w || '').replace(/([^.])$/, '$1.'))}${f.by ? ` Added by ${X.esc(X.name(f.by))}.` : ''}</p>
       <p class="note">${f.by ? (f.ok ? 'MOZOW said yes to this one. Read the source yourself before you trust it.' : 'Only you and MOZOW can see this until MOZOW says yes.') : 'Compared with the linked page on 23 December 2026, not with the whole study behind it.'}</p>
@@ -167,21 +174,22 @@ const Wiib = (() => {
   }
   function open(id) { const f = get(id), a = ask(id); view = STRANDS[id] ? { t: 'strand', k: id } : a ? { t: 'ask', a } : f ? { t: 'find', f } : { t: 'home' }; el.scrollTop = 0; draw2(); const h = panel.querySelector('h2') || el.querySelector('h1'); h.tabIndex = -1; h.focus({ preventScroll: true }); }
   function card(id) { // what one of them is, before you go to its page
-    const f = get(id), a = ask(id); if (a) { const e = eaten(a); X.show('Fliies', `<div class="bug">${e ? WM : FM}</div><p class="bugsay${a.q.length > 140 ? ' long' : ''}">${X.wash(short(a.q, 280))}</p><p class="note">A question from ${X.esc(X.name(a.by))}. ${e ? 'A spiider answered it and wrapped it up.' : 'It waits for a spiider that knows.'}</p><button class="btn" data-wg="${X.esc(id)}">${e ? 'See the answer' : 'See who might know'}</button>`); }
+    const f = get(id), a = ask(id); if (a) { const e = eaten(a); X.show('Fliies', `<div class="bug">${e ? WM : FM}</div><p class="bugsay${a.q.length > 140 ? ' long' : ''}">${X.wash(short(a.q, 280))}</p><p class="note">A question from ${X.esc(X.name(a.by))}. ${e ? `${times(catchers(a).length)}.` : 'It waits for a spiider that knows.'}</p><button class="btn" data-wg="${X.esc(id)}">${e ? catchers(a).length > 1 ? 'See the answers' : 'See the answer' : 'See who might know'}</button><button class="btn line" data-wadd="" data-wans="${X.esc(id)}">${e ? 'Catch it again' : 'Catch it with your own source'}</button>`); }
     else if (f) X.show('Spiider', `<div class="bug">${SM}</div><p class="bugsay">${X.wash(f.t)}</p><p>${X.wash(f.f)}</p><p class="note">A finding about good AI, with a source. ${X.esc(STRANDS[f.s].n)}.</p><button class="btn" data-wg="${X.esc(id)}">Follow it</button>`);
   }
   const color = () => view.t === 'home' || view.t === 'ask' ? '' : STRANDS[view.k || view.f.s].g;
   function draw2() {
+    caught = new Map();
     if (view.t === 'find') { const f = get(view.f.id); if (f) view.f = f; else view = { t: 'home' }; }
     if (view.t === 'ask') { const a = ask(view.a.id); if (a) view.a = a; else view = { t: 'home' }; }
     if (feast && !ask(feast.id)) feast = null; for (const [id, n] of nodes) if (!n.base.startsWith('nd st') && id !== 'core' && !get(id) && !ask(id)) { n.el.remove(); nodes.delete(id); }
     X.tint(color()); el.dataset.at = view.t; layout(); words(); setTimeout(hunt, 900);
   }
   return {
-    short,
+    short, caught: id => { const a = ask(id); return a ? catchers(a).map(f => f.id) : []; },
     KEYS, all, color, home: () => { view = { t: 'home' }; }, open,
     waiting: () => added().filter(f => !f.ok).length,
-    answered: () => newest(asks().filter(eaten)).map(arow).join(''),
+    answered: () => wanted(asks().filter(eaten)).map(arow).join(''),
     list: q => { const w = q.toLowerCase().split(/\s+/).filter(Boolean); return all().filter(f => w.every(x => [f.t, f.f, f.c, f.w, f.l, STRANDS[f.s].n].join(' ').toLowerCase().includes(x))).map(f => row(f, STRANDS[f.s].n)).join('') || '<li><p>Nothing here yet.</p></li>'; },
     draw(root, ctx) {
       X = ctx; el = root;

@@ -329,6 +329,8 @@ a.ic{color:inherit}
 /* the W and M pages sit in the middle */
 #vwiib h1{text-align:center;padding-left:8px;padding-right:8px}.wsay{text-align:center;font-family:var(--t);font-size:30px;line-height:1;padding:4px 12px 0}#vwiib:not([data-at=home]) .wsay{display:none}
 .wbow{padding:8px 12px 2px}.wbow canvas{display:block;width:auto;height:auto;max-width:min(100%,600px);margin:auto}.wend{font-size:min(6.6vw,30px);padding-bottom:16px}#vwiib h1:focus{outline:0}
+/* how many times a question was caught */
+.caught{position:absolute;right:-3px;top:-5px;min-width:17px;padding:0 4px 1px;font:400 18px/16px var(--t);background:var(--i);color:var(--g)}.caught:empty{display:none}.fly{z-index:1}.wmaybe .wlink{justify-self:center}.bug~.btn.line{margin-top:10px}
 /* a long question */
 .wpanel h2.long{font-size:26px;line-height:1.1;text-wrap:pretty;overflow-wrap:anywhere;-webkit-text-stroke:0}.bugsay.long{font-size:23px;line-height:1.12}.wrows b,.bugsay{overflow-wrap:anywhere}
 .wpanel{justify-items:center;text-align:center}.wpanel h2:focus{outline:0}.wup{margin-left:0}.wpanel .row{justify-content:center;padding-left:0;padding-right:0}
