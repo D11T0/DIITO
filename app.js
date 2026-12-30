@@ -31,7 +31,7 @@ $('.riddle').addEventListener('animationend', e => { if (e.animationName === 'ri
 const RULES = 'Art for good. No threats, hate, nudity or harassment, and nobody else\'s face without their say.';
 // 1D is words, 2D is pictures, 3D is a video of up to 6 seconds, 4D of up to 60 seconds
 const LONG = { '3D': 6, '4D': 60 }, BIG = window.cloud ? 50 : 30;
-const KINDS = ['1D', '2D', '3D', '4D'], FEEDS = ['2d', '3d'], isFeed = v => FEEDS.includes(v) || v === 'art'; // 'art' is one profile's own posts, 1D is a thread and 4D a list
+const KINDS = ['1D', '2D', '3D', '4D'], FEEDS = ['2d', '3d'], isFeed = v => FEEDS.includes(v) || v === 'art', SOON = true, MAKES = KINDS.filter(k => !SOON || k !== '4D'); // SOON: 4D waits until the beta is over. Its posts stay saved, and nothing loads or uploads. Set it to false to open 4D again. 'art' is one profile's own posts, 1D is a thread and 4D a list
 const FORMS = { // the kinds of art on each page. A name can be on several pages
   '1D': ['Jokes', 'Poetry', 'Lyrics', 'Rap', 'Stories', 'Haiku', 'Essays', 'Quotes', 'Riddles', 'Scripts', 'Spoken word', 'Letters', 'Journals', 'Philosophy', 'Worldbuilding', 'Recipes', 'Other'],
   '2D': ['Painting', 'Drawing', 'Photography', 'Illustration', 'Digital art', 'Comics', 'Collage', 'Graphic design', 'Posters', 'Typography', 'Calligraphy', 'Graffiti', 'Murals', 'Tattoo', 'Pixel art', 'Printmaking', 'Zines', 'Memes', 'Fashion', 'Textiles', 'Makeup', 'Ceramics', 'Sculpture', 'Architecture', 'Cooking', 'Other'],
@@ -110,7 +110,7 @@ const person = id => id === 'diito' ? DIITO : real().find(p => p.id === id) || S
 // once MOZOW has joined, the pieces that came with the app belong to those heroes. Nobody else can take that name
 const heir = by => { const s = SAMPLES.find(q => q.id === by && q.name === 'MOZOW'), h = s && real().find(q => full(q) === full(s)); return h ? h.id : by; };
 let touched = {}; // what MOZOW changed or removed among the samples
-const all = () => [...posts, ...SPOSTS.filter(p => !obj(touched[p.id]).gone).map(p => ({ ...p, ...obj(touched[p.id]), by: heir(p.by) }))].filter(p => !obj(S.blocked)[p.by]);
+const all = () => [...posts, ...SPOSTS.filter(p => !obj(touched[p.id]).gone).map(p => ({ ...p, ...obj(touched[p.id]), by: heir(p.by) }))].filter(p => !obj(S.blocked)[p.by] && (!SOON || p.kind !== '4D'));
 const src = m => !m ? '' : /^(img\/|vid\/|blob:|data:image)/.test(m) ? m : cloud ? cloud.media(m) : '/_blob/' + encodeURIComponent(m);
 // a 3D piece is a short video or six photos taken around it. The photos turn by themselves, one every second, and only while they are on screen
 const turns = p => p.kind === '3D' && Array.isArray(p.snaps) && p.snaps.length === 6 && p.snaps.every(m => typeof m === 'string' && src(m)), isPic = p => p.kind === '2D' || turns(p);
@@ -217,7 +217,7 @@ function turn(e, fn) { // a circle of the new color opens from where you tapped
 }
 
 function chips() { const f = $('#chips'), o = view === 'art' && person(shelf.by); f.innerHTML = o ? `<button data-back aria-label="Back to the profile">${I.back} ${esc(full(o))}</button>` : ''; const r = o || !isFeed(view) && view !== '4d' ? '' : view, t = $('#rail'); t.hidden = !r; const x = t.dataset.of === r ? t.scrollLeft : 0; t.dataset.of = r; t.innerHTML = r && tabsOf(r.toUpperCase()); t.scrollLeft = x; }
-const kindsIn = k => [...new Set(all().flatMap(tagsOf).filter(t => t[0] === k).map(t => t[1]))];
+const kindsIn = k => SOON && k === '4D' ? [] : [...new Set(all().flatMap(tagsOf).filter(t => t[0] === k).map(t => t[1]))];
 const tabsOf = k => { const has = kindsIn(k); return !has.length ? '' : ['All', ...FORMS[k].filter(f => has.includes(f))].map(f => `<button data-form="${esc(f)}" aria-pressed="${f === form}">${esc(f)}</button>`).join(''); }; // only the kinds somebody has made so far, and no row at all on an empty page
 // what you like, save and follow moves similar art up; your own new posts come first
 function ranked(kind) {
@@ -285,6 +285,7 @@ const facts = p => { const n = count(p); return [n && `${n} ${n === 1 ? 'smiley'
 function watch(id) { V['4d']._live = null; drawTube(id); }
 // the screen you are on and the ones above it never move or reload while you watch. Only the ones further down are put in a new order
 function drawTube(first) {
+  if (SOON) return drawSoon();
   const el = V['4d'], h = el.clientHeight || 1, fresh = el._live !== form || first, L = ranked('4D'), rows = [...el.children], old = rows.filter(a => a.dataset.id), have = new Map(old.map(a => [a.dataset.id, a])), at = fresh ? 0 : Math.round(el.scrollTop / h), here = rows[at];
   if (first) { const k = L.findIndex(p => p.id === first), p = all().find(q => q.id === first); if (k >= 0) L.splice(k, 1); if (p) L.splice(Math.max(0, k), 0, p); }
   const ids = new Set(L.map(p => p.id)), top = fresh ? [] : rows.slice(0, at + 1).map(a => a.dataset.id).filter(id => ids.has(id)), by = Object.fromEntries(L.map(p => [p.id, p])), order = [...top.map(id => by[id]), ...L.filter(p => !top.includes(p.id))], box = document.createElement('template');
@@ -297,6 +298,10 @@ function drawTube(first) {
   for (const a of [...el.children]) if (!K.includes(a)) a.remove(); K.forEach((a, i) => { if (el.children[i] !== a) el.insertBefore(a, el.children[i] || null); });
   el._live = form; const to = first ? K.findIndex(a => a.dataset.id === first) : fresh ? 0 : here && K.includes(here) ? K.indexOf(here) : Math.min(at, K.length - 1); if (Math.round(el.scrollTop / h) !== to || fresh) el.scrollTop = to * h;
   $$('.poem', el).forEach(e => e.classList.toggle('long', e.scrollHeight > e.clientHeight + 4)); chips(); el._on = null; if (view === '4d') drape();
+}
+function drawSoon() {
+  const el = V['4d']; if (!$('.soon', el)) el.innerHTML = `<article class="post soon"><div role="status"><canvas data-iidon="COMING SOON" data-fat width="640" height="92" role="img" aria-label="Coming soon"></canvas><p>Once the app is no longer in beta, videos will be introduced.</p></div></article>`;
+  el.firstElementChild.dataset.hex = ground(); el.scrollTop = 0; chips(); el._on = null; if (view === '4d') drape();
 }
 // a video that is taller than it is wide fills the screen in 4D, the way 3D does. New posts carry their shape, older ones are measured the first time they load
 let shapes = {}; try { shapes = obj(JSON.parse(localStorage.getItem('diito-shapes') || '{}')); } catch (e) {}
@@ -395,7 +400,7 @@ function under() {
 }
 setInterval(under, 250);
 // when the first thing on a page is a video that fills the screen, the title folds into the little logo by itself, so it covers less of it
-const filled = () => { if (view === '4d') return true; const el = V[view], h = el.clientHeight, p = /^(3d|4d|art)$/.test(view) && $$('.post', el).find(q => q.offsetTop <= el.scrollTop + h * .4 && q.offsetTop + q.offsetHeight > el.scrollTop + h * .4); return !!p && p.matches('.vid'); };
+const filled = () => { if (view === '4d') return !SOON; const el = V[view], h = el.clientHeight, p = /^(3d|4d|art)$/.test(view) && $$('.post', el).find(q => q.offsetTop <= el.scrollTop + h * .4 && q.offsetTop + q.offsetHeight > el.scrollTop + h * .4); return !!p && p.matches('.vid'); };
 function fold() { clearTimeout(fold.t); fold.t = setTimeout(() => { if (filled()) { Head.fit(true); under(); } }, still ? 0 : 650); }
 document.addEventListener('scroll', e => { const v = V[view]; if (e.target !== v || view === '4d') return; under(); const max = v.scrollHeight - v.clientHeight, y = Math.min(max, Math.max(0, v.scrollTop)); /* the bounce at the end of a page is not a swipe */ const down = document.body.classList.contains('dive'), dive = on => { document.body.classList.toggle('dive', on); Head.fit(on || filled()); under(); }; if (y < 20) { mark = y; return dive(false); } if (down ? y > mark : y < mark) mark = y; else if (Math.abs(y - mark) > (down && max - y < 160 ? 70 : 14)) { mark = y; dive(!down); } }, { capture: true, passive: true });
 
@@ -628,7 +633,7 @@ let foilBeat = 0; setInterval(() => { if (document.hidden) return; foilBeat++; c
   const v = cv.closest('.view'), dark = black(); if (sheet.contains(cv) ? !sheet.open : sheet.open || v && v.id !== 'v' + view) continue; if (still && cv._on === dark) continue; if (('foil' in cv.dataset ? drawFoil : 'iidon' in cv.dataset ? drawTitle : drawCoin)(cv, now) !== false) cv._on = dark; } }, 40);
 function shoutWhy(id) { const q = shouts.find(s => s.id === id), a = q && person(q.by); if (!a) return; open('Ad', `<p>${esc(a.name)} spent OMIINS so people see this.</p><p class="note">DIITO shows ads in no order, and uses nothing about you to choose them.</p><div class="stack" style="margin-top:14px"><button class="btn" data-shreport="${esc(id)}">Report</button><button class="btn line" data-block="${esc(kin(q.by).join())}">Block ${esc(a.name)}</button>${boss ? `<button class="btn line" data-shend="${esc(id)}">Take down</button>` : ''}</div>`); }
 function shoutSheet(what) {
-  if (cloud && !cloud.user) return join(); if (!S.accounts.length) return profile(); const mine = posts.filter(p => S.accounts.some(a => a.id === p.by) && !p.hid).sort((a, b) => b.at - a.at); if (what) shoutPick.what = what; if (shoutPick.what !== 'room' && !mine.some(p => p.id === shoutPick.what)) shoutPick.what = 'room';
+  if (cloud && !cloud.user) return join(); if (!S.accounts.length) return profile(); const mine = posts.filter(p => (!SOON || p.kind !== '4D') && S.accounts.some(a => a.id === p.by) && !p.hid).sort((a, b) => b.at - a.at); if (what) shoutPick.what = what; if (shoutPick.what !== 'room' && !mine.some(p => p.id === shoutPick.what)) shoutPick.what = 'room';
   const L = myShouts(), pick = (id, h, l) => `<button type="button" data-shpick="${esc(id)}" aria-pressed="${shoutPick.what === id}" aria-label="${esc(l)}">${h}</button>`;
   open('Ads', `<p>Show one of your posts, or your room, between other people's posts. You have ${oo(purse ? purse.coins : 0)}.</p>${L.length ? `<div>${L.map(q => `<div class="idea"><div><p>${wash(str(q.line, 80))}</p><small>${q.hid ? 'In review. ' : ''}${q.n} seen, ${q.taps} tapped${q.left ? `, ${q.left} to go` : '. Finished'}</small><div class="opts"><button data-shend="${esc(q.id)}">${q.left ? 'End it' : 'Remove'}</button></div></div></div>`).join('')}</div>` : ''}
   <form data-form-shout novalidate><div class="shpicks">${pick('room', '<canvas data-twin></canvas>', 'My room')}${mine.slice(0, 40).map(p => pick(p.id, thumb(p, 1), plain(p.title))).join('')}</div><label class="f"><span>What should it say?</span><input class="in" id="shline" data-d maxlength="80" autocomplete="off" placeholder="Come see what I made"></label>
@@ -1133,7 +1138,7 @@ const aiAsk = `<fieldset class="aiask"><legend>Was this made with AI?</legend><d
 function compose(forWord) {
   if (cloud && !cloud.user) return join(); if (!S.accounts.length) return profile(); const a = acc(); if (a.banned) return toast('This account is closed, so it cannot post.');
   if (!a.face || (!cloud && !S.phone)) { profile(a); return err('Finish your hero first. Then you can post.'); }
-  clearArt(); picked = new Set(); kind = KINDS.includes(view.toUpperCase()) ? view.toUpperCase() : kind; open('Post', `<form data-form-post novalidate>${shoutsOn ? adButton('data-shnext aria-pressed="false"', 'Make it an ad') + '<p class="note" id="shnote" hidden>Post it first. Then you pick how many views.</p>' : ''}<div class="seg four" role="group" aria-label="What are you posting?">${KINDS.map(k => `<button type="button" class="wide" data-dim="${k}">${k}</button>`).join('')}</div><div id="work"></div>
+  clearArt(); picked = new Set(); kind = MAKES.includes(view.toUpperCase()) ? view.toUpperCase() : kind; open('Post', `<form data-form-post novalidate>${shoutsOn ? adButton('data-shnext aria-pressed="false"', 'Make it an ad') + '<p class="note" id="shnote" hidden>Post it first. Then you pick how many views.</p>' : ''}<div class="seg four" role="group" aria-label="What are you posting?">${MAKES.map(k => `<button type="button" class="wide" data-dim="${k}">${k}</button>`).join('')}</div><div id="work"></div>
   <p class="note" id="where"></p>
   <label class="f"><span id="ptn">Title</span><input id="ptitle" data-d maxlength="60" autocomplete="off"></label><div id="pform"></div><label class="f"><span>Hashtags</span><input id="phash" data-d maxlength="140" autocomplete="off" autocapitalize="none" placeholder="#bugs #tiny"><small>Up to 5, so people can find it.</small></label>
   ${sellForm()}${aiAsk}
@@ -1144,7 +1149,7 @@ let kind = '2D';
 // choosing the kinds of art: the post's own page is open, and the other pages can be opened to show it there too
 let picked = new Set();
 const chosen = k => [...picked].sort((a, b) => (b.slice(0, 2) === k) - (a.slice(0, 2) === k));
-const picker = k => `<fieldset class="kindsof"><legend>What kind of art is it? Pick up to 5</legend>${[k, ...KINDS.filter(x => x !== k)].map((x, i) => `<details ${!i || chosen(k).some(t => t.startsWith(x)) ? 'open' : ''}><summary>${i ? `Also show it in ${x}` : x}</summary><div class="opts">${FORMS[x].map(f => `<button type="button" data-pt="${x} ${f}" aria-pressed="${picked.has(`${x} ${f}`)}">${f}</button>`).join('')}</div></details>`).join('')}</fieldset>`;
+const picker = k => `<fieldset class="kindsof"><legend>What kind of art is it? Pick up to 5</legend>${[k, ...MAKES.filter(x => x !== k)].map((x, i) => `<details ${!i || chosen(k).some(t => t.startsWith(x)) ? 'open' : ''}><summary>${i ? `Also show it in ${x}` : x}</summary><div class="opts">${FORMS[x].map(f => `<button type="button" data-pt="${x} ${f}" aria-pressed="${picked.has(`${x} ${f}`)}">${f}</button>`).join('')}</div></details>`).join('')}</fieldset>`;
 function dim(k) { // the four kinds of post share one form
   const was = kind; kind = k; $$('[data-dim]', sheet).forEach(b => b.setAttribute('aria-pressed', b.dataset.dim === k)); if ($('#shopf')) $('#shopf').hidden = k === '1D'; if (was !== k || !picked.size) picked = new Set([...picked].filter(t => t.slice(0, 2) !== was || was === k)); $('#pform').innerHTML = picker(k); err('');
   $('#where').textContent = { '1D': 'A joke, poetry or lyrics', '2D': 'A picture', '3D': 'Go all the way around something you made. It turns by itself on the 3D page.', '4D': 'Up to 60 seconds. Big videos are made smaller on your phone first.' }[k];
@@ -1156,7 +1161,7 @@ function dim(k) { // the four kinds of post share one form
   $('#work').innerHTML = ways + `<label class="pick"><span id="prev">${vid ? 'Video' : 'Picture'}</span><input type="file" id="media" accept="${vid ? 'video/mp4,video/webm,video/quicktime' : 'image/png,image/jpeg,image/webp'}" aria-label="Choose a ${vid ? 'video' : 'picture'}"></label>`;
   if (k === '4D') $('#work').insertAdjacentHTML('beforeend', picThumb()); cover = null;
   $('#media').onchange = async e => { let f = e.target.files[0]; if (!f) return; if (/quicktime|m4v/.test(f.type)) f = new File([f], 'video.mp4', { type: 'video/mp4' }); // an iPhone's file is an MP4 by another name
-    if (f.type.startsWith('video') !== vid) return err(`Choose a ${vid ? 'video' : 'picture'}, or switch the kind above.`); if (f.size > (vid ? 1500 : BIG) * 1e6) return err(vid ? 'That file is over 1.5 GB. Trim it, or save it at 1080p, and try again.' : `That file is over ${BIG} MB. Pick a smaller one.`); if (vid) { err('Checking how long it is'); const s = await secs(f); f.len = Math.round(s * 10) / 10; if (kind !== k) return; if (!s) return err('That video could not be opened here. Save it as an MP4 and try again.'); if (s > LONG[k] + .9) return err(k === '3D' ? `3D stops at 6 seconds, and this is ${Math.round(s)}. Trim it${s <= LONG['4D'] + .9 ? ', or post it in 4D' : ''}.` : `4D stops at 60 seconds, and this is ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}. Trim it first.`); } err(''); file = f; if (vid) ready4(f); const u = URL.createObjectURL(f); $('#prev').innerHTML = vid ? `<video src="${u}" muted loop autoplay playsinline></video>` : `<img src="${u}" alt="Your picture">`; };
+    if (f.type.startsWith('video') !== vid) return err(`Choose a ${vid ? 'video' : 'picture'}, or switch the kind above.`); if (f.size > (vid ? 1500 : BIG) * 1e6) return err(vid ? 'That file is over 1.5 GB. Trim it, or save it at 1080p, and try again.' : `That file is over ${BIG} MB. Pick a smaller one.`); if (vid) { err('Checking how long it is'); const s = await secs(f); f.len = Math.round(s * 10) / 10; if (kind !== k) return; if (!s) return err('That video could not be opened here. Save it as an MP4 and try again.'); if (s > LONG[k] + .9) return err(k === '3D' ? `3D stops at 6 seconds, and this is ${Math.round(s)}. Trim it${!SOON && s <= LONG['4D'] + .9 ? ', or post it in 4D' : ''}.` : `4D stops at 60 seconds, and this is ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}. Trim it first.`); } err(''); file = f; if (vid) ready4(f); const u = URL.createObjectURL(f); $('#prev').innerHTML = vid ? `<video src="${u}" muted loop autoplay playsinline></video>` : `<img src="${u}" alt="Your picture">`; };
 }
 // the six stops. Picking several at once fills the empty ones in order, and tapping a full one swaps that photo
 function drawSnaps() {
