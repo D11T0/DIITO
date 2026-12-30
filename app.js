@@ -123,10 +123,10 @@ function faceTo(e, m, soft) { const { I, n } = spinOf(e); if (m === n || !here1(
 let flow = 'swipe'; try { if (localStorage.getItem('diito-flow') === 'loop') flow = 'loop'; } catch (e) {} document.body.dataset.flow = flow;
 const flowBar = () => `<div class="flow" role="group" aria-label="How it turns">${[['loop', 'Loop'], ['swipe', 'Swipe']].map(([k, n]) => `<button type="button" data-flow="${k}" aria-pressed="${flow === k}">${n}</button>`).join('')}</div>`, flows = e => { const a = e.closest('.post'); return !!a && !!$('.flow', a); };
 function setFlow(k) { flow = document.body.dataset.flow = k; try { localStorage.setItem('diito-flow', k); } catch (e) {} $$('button[data-flow]').forEach(b => b.setAttribute('aria-pressed', b.dataset.flow === k)); $$('.spin').forEach(e => { settle(e); e._want = undefined; e._stop = false; e._next = 0; e._seen = k === 'loop' ? performance.now() - 600 : 0; }); }
-/* The loop is one steady glide: each picture melts into the next, in step with the screen, and one time around takes about three seconds */
-const LAP = still ? 9000 : 3200; let gliding = [], lastG = 0;
+/* The loop goes at one steady speed, two and a half seconds around. Each picture is swapped for the next in one clean cut, with nothing of the last one left behind, and the next one is already waiting underneath */
+const LAP = still ? 9000 : 2400; let gliding = [], lastG = 0;
 const inHand = i => { if (!here1(i)) return false; if (!i._dec) { i._dec = 1; const ok = () => { i._ok = true; }; i.decode ? i.decode().then(ok, ok) : ok(); } return !!i._ok; };
-function settle(e) { const g = e._g; if (!g) return; e._g = null; const { I } = spinOf(e), m = g.f > .5 ? g.b : g.a; I.forEach((x, i) => { x.style.opacity = ''; x.className = i === m ? 'sa' : ''; }); }
+function settle(e) { const g = e._g; if (!g) return; e._g = null; const { I } = spinOf(e), m = g.a; I.forEach((x, i) => { x.style.opacity = ''; x.className = i === m ? 'sa' : ''; }); }
 setInterval(() => { // which pieces should be turning right now, usually one
   const now = performance.now(), was = gliding, slow = (navigator.connection || {}).saveData;
   gliding = document.hidden ? [] : $$('.spin').filter(e => {
@@ -142,9 +142,9 @@ function glide(now) {
     g.v = Math.min(1, g.v + dt / 400); let p = g.p + dt / LAP * N * g.v, len = ((g.b - g.a) % N + N) % N, from = p - g.a; if (from < 0) from += N;
     if (!len || from >= len) { // this picture is all the way in, so the next one that has arrived starts
       const a = g.b; let k = 1; while (k < N && !inHand(I[(a + k) % N])) k++; const late = k >= N || k > N / 6 && now - e._seen < 6000; if (len && late || !len && late) { g.a = g.b = a; g.p = a; g.v = 0; g.f = 0; I.forEach((x, i) => { x.style.opacity = ''; x.className = i === a ? 'sa' : ''; }); continue; }
-      from = len ? Math.min(from - len, k * .9) : 0; g.a = a; g.b = (a + k) % N; len = k; p = a + from; I.forEach((x, i) => { x.className = i === g.b ? 'sa' : i === a ? 'sb' : ''; x.style.opacity = ''; });
+      from = len ? Math.min(from - len, k * .9) : 0; g.a = a; g.b = (a + k) % N; len = k; p = a + from; I.forEach((x, i) => { x.className = i === a ? 'sa' : i === g.b ? 'sb' : ''; x.style.opacity = i === g.b ? 0 : ''; });
     }
-    g.p = p % N; g.f = from / len; I[g.b].style.opacity = g.f.toFixed(3); const s = e.closest('.post'), f = s && $('.seek i', s); if (f) f.style.width = (g.p / N * 100).toFixed(2) + '%';
+    g.p = p % N; g.f = from / len;  const s = e.closest('.post'), f = s && $('.seek i', s); if (f) f.style.width = (g.p / N * 100).toFixed(2) + '%';
   }
   requestAnimationFrame(glide);
 }
