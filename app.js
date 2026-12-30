@@ -608,11 +608,11 @@ function drawFoil(cv, t, deep = !black()) { // one dot of the canvas is one pixe
   x.putImageData(m, 0, 0);
 }
 // letters filled with the rainbow: the IIDON title, which lies on the white sphere, and the ad buttons. Now and then strips of them jump sideways
-const bow1 = document.createElement('canvas'); bow1.width = 140; bow1.height = 16;
+const bow1 = document.createElement('canvas'); bow1.width = 400; bow1.height = 16; // as wide as the longest line of letters
 function drawTitle(cv, t) {
   const face = "400 120px 'Jersey 10'", says = cv.dataset.iidon; if (cv._says !== says) { if (!document.fonts.check(face)) { document.fonts.load(face); cv._wait = (cv._wait || 0) + 1; if (cv._wait < 40) return false; } cv._says = says; const c = cv._c = document.createElement('canvas'), m = c.getContext('2d'); m.font = face; c.width = cv.width = Math.ceil(m.measureText(says).width) + 44 + ('fat' in cv.dataset ? says.length * 10 : 0); c.height = cv.height = 92; }
   const c = cv._c, W = c.width, H = c.height, m = c.getContext('2d'), x = cv.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.font = face; m.lineJoin = 'miter'; if ('fat' in cv.dataset) { m.lineWidth = 6; let at = 22; for (const l of says) { m.fillText(l, at, 82); m.strokeText(l, at, 82); at += m.measureText(l).width + 10; } } else { m.lineWidth = 4; m.fillText(says, 22, 82); m.strokeText(says, 22, 82); }
-  drawFoil(bow1, t, says === 'IIDON' || black() !== ('fat' in cv.dataset)); m.globalCompositeOperation = 'source-in'; m.imageSmoothingEnabled = false; m.drawImage(bow1, 0, 0, 140 * 6, 16 * 6); // deep on the white sphere and on white buttons, bright on black ones
+  drawFoil(bow1, t, says === 'IIDON' || black() !== ('fat' in cv.dataset)); m.globalCompositeOperation = 'source-in'; m.imageSmoothingEnabled = false; m.drawImage(bow1, 0, 0, 400 * 6, 16 * 6); // deep on the white sphere and on white buttons, bright on black ones
   x.clearRect(0, 0, W, H); const g = t % 2900, bad = !still && (g < 330 || g > 1650 && g < 1820), beat = Math.floor(t / 80); if (!bad) return x.drawImage(c, 0, 0);
   for (let i = 0; i < 6; i++) { const y = Math.round(H * i / 6), h = Math.round(H * (i + 1) / 6) - y, k = Math.abs(Math.sin(beat * 12.9 + i * 78.2) * 43758.5) % 1; x.drawImage(c, 0, y, W, h, k < .5 ? 0 : Math.round((k - .75) * 84), y, W, h); }
 }
