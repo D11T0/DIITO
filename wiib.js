@@ -59,7 +59,7 @@ const Wiib = (() => {
   function place(n, x, y, cls) { if (!n.seen) { n.x = W / 2; n.y = H / 2; n.seen = 1; } n.on = true; n.tx = x; n.ty = y; n.el.className = n.base + ' ' + (cls || ''); }
   const strandNode = k => { const s = STRANDS[k], n = node('s:' + k, 'st', X.esc(s.n), s.n, () => open(k)); n.el.style.setProperty('--c', s.g); n.el.style.setProperty('--k', X.ink(s.g)); return n; };
   const findNode = f => node(f.id, `fd${f.by ? ' mine' : ''}`, `<span class="b">${X.esc(f.big)}</span><span class="l">${X.esc(f.l)}</span>`, f.t, () => view.t === 'home' ? card(f.id) : open(f.id));
-  const flyNode = a => node(a.id, 'fly', '', `Question: ${a.q}`, () => view.t === 'home' ? card(a.id) : open(a.id));
+  const flyNode = a => node(a.id, 'fly', '', `Question: ${short(a.q, 140)}`, () => view.t === 'home' ? card(a.id) : open(a.id));
   function layout() {
     W = stage.clientWidth; H = stage.clientHeight; if (!W) return; for (const n of nodes.values()) n.on = false; edges = []; rings = [];
     const cx = W / 2, cy = H / 2;
@@ -137,7 +137,8 @@ const Wiib = (() => {
   const SM = `<i class="mk flym" aria-hidden="true"><svg viewBox="0 0 10 9" shape-rendering="crispEdges"><path d="M3 2h4v4h-4zM4 6h2v1h-2z${LEGS.flatMap(L => L.flatMap(([i, j]) => [`M${5 + i} ${4 + j}h1v1h-1z`, `M${4 - i} ${4 + j}h1v1h-1z`])).join('')}"/></svg></i>`;
   const row = (f, why) => `<li><button data-wg="${X.esc(f.id)}">${SM}<span><b>${X.wash(f.t)}</b>${why ? `<small>${X.esc(why)}</small>` : ''}</span></button></li>`;
   const pic = R => `<i class="mk flym" aria-hidden="true"><svg viewBox="0 0 7 7" shape-rendering="crispEdges">${R.map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<path d="M${x} ${y}h1v1h-1z"${c === 'v' ? ' opacity=".45"' : c === 'w' ? ' opacity=".3"' : ''}/>`).join('')).join('')}</svg></i>`, FM = pic(FLY), WM = pic(SILK);
-  const arow = a => `<li><button data-wg="${X.esc(a.id)}">${eaten(a) ? WM : FM}<span><b>${X.wash(a.q)}</b></span></button></li>`;
+  const short = (t, n) => { t = String(t); if (t.length <= n) return t; const s = t.slice(0, n), i = s.lastIndexOf(' '); return (i > n * .6 ? s.slice(0, i) : s).replace(/[\s,.;:]+$/, '') + '…'; }; // a long question is cut in lists and cards. Its own page has all of it
+  const arow = a => `<li><button data-wg="${X.esc(a.id)}">${eaten(a) ? WM : FM}<span><b>${X.wash(short(a.q, 140))}</b></span></button></li>`;
   const up = (id, t) => `<button class="wup" data-wg="${id}">${X.back}${X.esc(t)}</button>`;
   function words() {
     if (view.t === 'home') {
@@ -150,7 +151,7 @@ const Wiib = (() => {
       panel.innerHTML = `${up('', 'Whole web')}<h2 class="wide">${s.q}</h2><p>${s.p}</p><div class="wbox"><h3 class="wide">What you can do</h3><p>${s.d}</p></div>${more.length ? `<h3 class="wide">More</h3><ul class="wrows">${more.map(f => row(f)).join('')}</ul>` : ''}<div class="row"><button class="btn line" data-wadd="">Add a spiider</button></div>`;
     } else if (view.t === 'ask') {
       const a = view.a, eat = eaten(a), L = eat ? [eat] : guess(a.q), judge = X.boss() || X.mine(a.by), sent = added().some(f => !f.ok && f.ans === a.id);
-      panel.innerHTML = `${up('', 'Whole web')}<h2 class="wide">${X.wash(a.q)}</h2><p class="note">Asked by ${X.esc(X.name(a.by))}.</p>
+      panel.innerHTML = `${up('', 'Whole web')}<h2 class="wide${a.q.length > 140 ? ' long' : ''}">${X.wash(a.q)}</h2><p class="note">Asked by ${X.esc(X.name(a.by))}.</p>
       ${eat ? `<h3 class="wide">Wrapped up by</h3><ul class="wrows">${row(eat, eat.f)}</ul>${judge ? `<div class="row"><button class="btn line" data-wspit="${X.esc(a.id)}">That did not answer it</button></div>` : ''}`
       : `${L.length ? `<h3 class="wide">${L.length === 1 ? 'This spiider' : 'These spiiders'} might know</h3><div class="wmaybe">${L.map(f => `<ul class="wrows">${row(f, f.f)}</ul>${judge ? `<button class="btn" data-weat="${X.esc(a.id)}" data-with="${X.esc(f.id)}">Yes, this answers it</button>` : ''}`).join('')}</div>` : '<p>No spiider on the web knows this yet. The fliies stay until somebody brings a source.</p>'}
       ${sent ? '<p class="note">A source for this one is waiting for MOZOW\'s yes.</p>' : ''}<div class="row"><button class="btn line" data-wadd="" data-wans="${X.esc(a.id)}">Add a spiider that answers it</button></div>`}
@@ -166,7 +167,7 @@ const Wiib = (() => {
   }
   function open(id) { const f = get(id), a = ask(id); view = STRANDS[id] ? { t: 'strand', k: id } : a ? { t: 'ask', a } : f ? { t: 'find', f } : { t: 'home' }; el.scrollTop = 0; draw2(); const h = panel.querySelector('h2') || el.querySelector('h1'); h.tabIndex = -1; h.focus({ preventScroll: true }); }
   function card(id) { // what one of them is, before you go to its page
-    const f = get(id), a = ask(id); if (a) { const e = eaten(a); X.show('Fliies', `<div class="bug">${e ? WM : FM}</div><p class="bugsay">${X.wash(a.q)}</p><p class="note">A question from ${X.esc(X.name(a.by))}. ${e ? 'A spiider answered it and wrapped it up.' : 'It waits for a spiider that knows.'}</p><button class="btn" data-wg="${X.esc(id)}">${e ? 'See the answer' : 'See who might know'}</button>`); }
+    const f = get(id), a = ask(id); if (a) { const e = eaten(a); X.show('Fliies', `<div class="bug">${e ? WM : FM}</div><p class="bugsay${a.q.length > 140 ? ' long' : ''}">${X.wash(short(a.q, 280))}</p><p class="note">A question from ${X.esc(X.name(a.by))}. ${e ? 'A spiider answered it and wrapped it up.' : 'It waits for a spiider that knows.'}</p><button class="btn" data-wg="${X.esc(id)}">${e ? 'See the answer' : 'See who might know'}</button>`); }
     else if (f) X.show('Spiider', `<div class="bug">${SM}</div><p class="bugsay">${X.wash(f.t)}</p><p>${X.wash(f.f)}</p><p class="note">A finding about good AI, with a source. ${X.esc(STRANDS[f.s].n)}.</p><button class="btn" data-wg="${X.esc(id)}">Follow it</button>`);
   }
   const color = () => view.t === 'home' || view.t === 'ask' ? '' : STRANDS[view.k || view.f.s].g;
@@ -177,6 +178,7 @@ const Wiib = (() => {
     X.tint(color()); el.dataset.at = view.t; layout(); words(); setTimeout(hunt, 900);
   }
   return {
+    short,
     KEYS, all, color, home: () => { view = { t: 'home' }; }, open,
     waiting: () => added().filter(f => !f.ok).length,
     answered: () => newest(asks().filter(eaten)).map(arow).join(''),
