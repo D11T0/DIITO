@@ -1183,7 +1183,7 @@ function dim(k) { // the four kinds of post share one form
   $('#ptn').textContent = k === '1D' ? 'Title, if it has one' : 'Title';
   const vid = k === '4D'; if (file && (k === '1D' || vid !== file.type.startsWith('video'))) file = null; if (file && $('#media') && was !== k && k !== '3D' && was !== '3D') return; if (k !== '3D') { snaps.forEach(q => q && URL.revokeObjectURL(q.u)); snaps = []; pool = []; } else file = null;
   if (k === '1D') { $('#work').innerHTML = '<label class="f"><span>Your words</span><textarea id="ptext" data-d rows="8" maxlength="4000"></textarea></label>'; $('#ptext').value = drafts.ptext || ''; return; }
-  if (k === '3D') { $('#work').innerHTML = `<div class="opts ways" role="group" aria-label="How many pictures?">${ROUND.map(n => `<button type="button" data-way="${n}" aria-pressed="${goes === n}">${n} pictures</button>`).join('')}</div><p class="note">Take one, step to the side, take the next. ${{ 6: 'Six', 12: 'Twelve', 18: 'Eighteen' }[goes]} stops make one full circle${goes > 6 ? ', and it turns smoother' : ''}.</p><div class="snaps${goes > 6 ? ' many' : ''}">${Array.from({ length: goes }, (_, i) => `<label class="pick"><span></span><input type="file" multiple accept="image/png,image/jpeg,image/webp" data-snap="${i}"></label>`).join('')}</div><div id="turnpv"></div>`; drawSnaps(); return; }
+  if (k === '3D') { $('#work').innerHTML = `<div class="opts ways" role="group" aria-label="How many pictures?">${ROUND.map(n => `<button type="button" data-way="${n}" aria-pressed="${goes === n}">${n} pictures</button>`).join('')}</div><button type="button" class="btn" data-cam="open"></button><p class="note">The camera shows the last picture faintly on top, and how far to step each time. ${{ 6: 'Six', 12: 'Twelve', 18: 'Eighteen' }[goes]} stops make one full circle${goes > 6 ? ', and it turns smoother' : ''}. Got pictures already? Tap a number to add them.</p><div class="snaps${goes > 6 ? ' many' : ''}">${Array.from({ length: goes }, (_, i) => `<label class="pick"><span></span><input type="file" multiple accept="image/png,image/jpeg,image/webp" data-snap="${i}"></label>`).join('')}</div><div id="turnpv"></div>`; drawSnaps(); return; }
   $('#work').innerHTML = `<label class="pick"><span id="prev">${vid ? 'Video' : 'Picture'}</span><input type="file" id="media" accept="${vid ? 'video/mp4,video/webm,video/quicktime' : 'image/png,image/jpeg,image/webp'}" aria-label="Choose a ${vid ? 'video' : 'picture'}"></label>`;
   if (k === '4D') $('#work').insertAdjacentHTML('beforeend', picThumb()); cover = null;
   $('#media').onchange = async e => { let f = e.target.files[0]; if (!f) return; if (/quicktime|m4v/.test(f.type)) f = new File([f], 'video.mp4', { type: 'video/mp4' }); // an iPhone's file is an MP4 by another name
@@ -1192,13 +1192,71 @@ function dim(k) { // the four kinds of post share one form
 // the stops around it. Picking several at once fills the empty ones in order, and tapping a full one swaps that photo
 function drawSnaps() {
   $$('[data-snap]', sheet).forEach((e, i) => { const q = snaps[i]; e.previousElementSibling.innerHTML = q ? `<img src="${q.u}" alt="">` : i + 1; e.setAttribute('aria-label', q ? `Change picture ${i + 1} of ${goes}` : `Add picture ${i + 1} of ${goes}`); e.value = ''; });
-  const full = snaps.filter(Boolean).length === goes; $('#turnpv').innerHTML = full ? `${spinner(snaps.map(q => q.u), 'How it turns', 1)}<p class="note">This is how it turns. Drag it, or tap a picture above to change it.</p>` : '';
+  const have = snaps.filter(Boolean).length, full = have === goes, cb = $('[data-cam="open"]', sheet); if (cb) { cb.hidden = full; cb.textContent = have ? `Keep going, ${goes - have} left` : 'Open the camera'; } $('#turnpv').innerHTML = full ? `${spinner(snaps.map(q => q.u), 'How it turns', 1)}<p class="note">This is how it turns. Drag it, or tap a picture above to change it.</p>` : '';
 }
 async function addSnaps(i, L) { // small copies are shown while picking, because 18 full photos at once are too much for a phone's memory
   if (!L.length) return; err(''); let bad = ''; const N = goes; pool = [];
   for (const f of L) { if (snaps[i] && f !== L[0]) i = Array.from({ length: N }, (_, n) => n).find(n => !snaps[n]) ?? -1; if (i < 0) { bad = `${N} is all it needs, so the rest were left out.`; break; } const small = f.type.startsWith('image') && f.size <= BIG * 1e6 && await shrink(f, 560).catch(() => null); if (!small) { bad = 'One of those pictures could not be opened. Try it as a JPEG.'; continue; } if (!$('.snaps') || goes !== N) return; if (snaps[i]) URL.revokeObjectURL(snaps[i].u); snaps[i] = { f, u: URL.createObjectURL(small) }; if (L.length > 6) drawSnaps(); }
   drawSnaps(); if (bad) err(bad);
 }
+/* The camera for 3D. The last picture lies faintly on top of the live view, so the piece keeps its size and place, and the
+   little angle shows how far to step. Walking to the right around something while facing it turns the phone to the left by the
+   same amount, so a phone that knows which way it faces can count the degrees down. Nothing here leaves the phone until it is posted. */
+let cam = null; const camBox = $('#cam');
+const wrap180 = a => ((a + 180) % 360 + 360) % 360 - 180;
+function faces(e) { // which way the back of the phone looks, however it is held
+  const k = Math.PI / 180, a = e.alpha * k, b = e.beta * k, g = e.gamma * k;
+  return Math.atan2(-Math.cos(a) * Math.sin(g) - Math.sin(a) * Math.sin(b) * Math.cos(g), -Math.sin(a) * Math.sin(g) + Math.cos(a) * Math.sin(b) * Math.cos(g)) / k;
+}
+const camOri = e => { if (!cam || e.alpha === null || e.beta === null) return; cam.h = faces(e); camSay(); };
+async function openCam(i) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return err('The camera does not open in this browser. Tap a number to add pictures instead.');
+  if (cam) return; const from = snaps.find(Boolean), me = cam = { i, step: 360 / goes, ar: 9 / 16, h: null, zero: null }; err('');
+  const D = window.DeviceOrientationEvent; if (D && D.requestPermission) try { await D.requestPermission(); } catch (e) {} // an iPhone asks first, and the camera works without it too
+  if (from) { const q = await bmp(from.f).catch(() => null); if (q) me.ar = Math.min(1.8, Math.max(.5, q.naturalWidth / q.naturalHeight)); }
+  if (cam !== me || !sheet.open) { cam = null; return; }
+  camBox.innerHTML = `<div class="camtop"><b id="camn"></b><div class="flow" role="group" aria-label="Shape"><button type="button" data-cam="tall">Tall</button><button type="button" data-cam="wide">Wide</button></div><button type="button" class="ic" data-close aria-label="Close the camera">${I.x}</button></div><div class="finder"><div class="camview"><video playsinline muted autoplay></video><img class="ghost" alt="" hidden><p id="camsay" role="status"></p></div></div><div class="camrow"><div id="camang"></div><button type="button" class="camshut" data-cam="shoot" aria-label="Take the picture"><i></i></button><button type="button" class="again" data-cam="undo">Retake last</button></div>`;
+  camBox.showModal(); addEventListener('deviceorientation', camOri); camDraw(); camOn();
+}
+async function camOn() {
+  const me = cam; if (!me || me.st || me.busy) return; me.busy = true; let st = null, bad = null;
+  try { st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); } catch (e) { bad = e; }
+  me.busy = false; if (cam !== me || document.hidden) return st && st.getTracks().forEach(t => t.stop());
+  if (!st) { camBox.close(); return err(bad.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this site in your browser settings, or tap a number to add pictures instead.' : 'The camera did not open. Tap a number to add pictures instead.'); }
+  me.st = st; const v = $('video', camBox); v.srcObject = st; v.play().catch(() => {});
+}
+const camOff = () => { if (cam && cam.st) { cam.st.getTracks().forEach(t => t.stop()); cam.st = null; } };
+camBox.addEventListener('close', () => { camOff(); cam = null; removeEventListener('deviceorientation', camOri); camBox.innerHTML = ''; if ($('.snaps')) drawSnaps(); });
+document.addEventListener('visibilitychange', () => { if (cam) document.hidden ? camOff() : camOn(); });
+function camDraw() { // everything that changes from one picture to the next
+  const { i, ar } = cam, q = snaps[i] || snaps[i - 1] || snaps[i + 1] || (i === 0 && snaps[goes - 1]), g = $('.ghost', camBox), any = snaps.some(Boolean);
+  $('#camn').textContent = `${i + 1} / ${goes}`; $('.camview', camBox).style.setProperty('--ar', ar); g.hidden = !q; if (q) g.src = q.u;
+  $('.flow', camBox).hidden = any; $$('.flow button', camBox).forEach(b => b.setAttribute('aria-pressed', (b.dataset.cam === 'wide') === ar > 1)); $('.again', camBox).disabled = !snaps[i - 1]; camSay();
+}
+function camSay() {
+  const { i, step, h, zero } = cam, live = h !== null && zero !== null, left = live ? wrap180(h - zero + i * step) : step, there = live && Math.abs(left) <= Math.max(2.5, step * .15), first = !snaps.some(Boolean), n = Math.max(1, Math.round(Math.abs(left)));
+  const say = first ? 'Put it in the middle' : there ? 'Stop here' : live ? left > 0 ? `${n}° more to the right` : `${n}° back to the left` : snaps[i - 1] && !snaps[i] ? `Step ${step}° to the right` : 'Match the faint picture';
+  if ($('#camsay').textContent !== say) $('#camsay').textContent = say; if (there && !cam.there && !first && navigator.vibrate) navigator.vibrate(15); cam.there = there; camBox.classList.toggle('there', there && !first);
+  const at = (d, r) => { const a = d * Math.PI / 180; return `${(50 + Math.sin(a) * r).toFixed(1)} ${(14 + Math.cos(a) * r).toFixed(1)}`; }, H = step / 2, me = Math.max(-H - 8, Math.min(H + 8, H - left)), dot = (d, r, z, c) => { const [x, y] = at(d, r).split(' '); return `<rect class="${c}" x="${x - z / 2}" y="${y - z / 2}" width="${z}" height="${z}"/>`; };
+  $('#camang').innerHTML = `<svg viewBox="0 0 100 100" role="img" aria-label="The angle to the next picture: ${step} degrees"><path class="wedge" d="M50 14L${at(-H, 66)}A66 66 0 0 0 ${at(H, 66)}Z"/><path class="ray" d="M50 14L${at(-H, 66)}M50 14L${at(H, 66)}"/><rect class="on" x="43" y="7" width="14" height="14"/>${dot(-H, 72, 9, 'on')}${dot(H, 72, 11, 'to')}${live ? dot(me, 72, 9, 'me') : ''}</svg><b>${step}°</b>`;
+}
+async function camShoot() {
+  const me = cam, v = $('video', camBox), W = v.videoWidth, H = v.videoHeight; if (!me || me.shot || !me.st || !W) return; me.shot = true;
+  const w = Math.min(W, H * me.ar), h = w / me.ar, cut = max => { const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(v, (W - w) / 2, (H - h) / 2, w, h, 0, 0, c.width, c.height); return c; }, blob = (c, q) => new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+  const big = cut(1920), small = cut(560), i = me.i, face = me.h; const [f, s] = [await blob(big, .92), await blob(small, .85)]; me.shot = false; if (cam !== me || !f || !s) return;
+  if (snaps[i]) URL.revokeObjectURL(snaps[i].u); snaps[i] = { f: new File([f], `turn-${i + 1}.jpg`, { type: 'image/jpeg' }), u: URL.createObjectURL(s), cam: true }; pool = [];
+  if (face !== null && (me.zero === null || Math.abs(wrap180(face - me.zero + i * me.step)) > me.step * .5)) me.zero = face + i * me.step; // someone who went their own way is counted from where they are
+  const all = Array.from({ length: goes }, (_, n) => n), next = all.find(n => n > i && !snaps[n]) ?? all.find(n => !snaps[n]);
+  if (next === undefined) { camBox.close(); $('#turnpv').scrollIntoView({ block: 'center' }); return toast('All the way around'); }
+  me.i = next; camDraw(); $('.camview', camBox).animate([{ opacity: .2 }, { opacity: 1 }], 160);
+}
+function camTap(k) {
+  if (k === 'open') { const i = Array.from({ length: goes }, (_, n) => n).find(n => !snaps[n]); return i === undefined || openCam(i); } if (!cam) return;
+  if (k === 'shoot') return camShoot(); if (k === 'undo') { const q = snaps[cam.i - 1]; if (q) { URL.revokeObjectURL(q.u); cam.i--; delete snaps[cam.i]; camDraw(); } return; }
+  cam.ar = k === 'wide' ? 4 / 3 : 9 / 16; camDraw();
+}
+// a picture taken here is taken again here, and one from the phone's photos is changed there
+sheet.addEventListener('click', e => { const l = e.target.closest('.snaps .pick'); if (!l) return; const i = +$('input', l).dataset.snap; if (snaps[i] && snaps[i].cam) { e.preventDefault(); openCam(i); } });
 // going from 18 down to 6 keeps every third one, and going back up brings the others back
 function setRound(n) { const L = snaps.filter(Boolean); if (L.length > pool.length) pool = L; const P = pool.length ? pool : L; goes = n; snaps = P.length > n ? Array.from({ length: n }, (_, i) => P[Math.floor(i * P.length / n)]) : P.slice(); dim('3D'); }
 // every photo takes the shape of the first, so the piece does not jump while it turns
@@ -1669,7 +1727,7 @@ document.addEventListener('click', e => {
   if (d.make || d.makenew || d.wearmade) return makeTap(d); if (d.pat) { setRoom(d.of, { p: d.pat, ...(d.of === 'poster' ? { post: '' } : {}) }); return pane(); } if (d.hang) { setRoom('poster', { post: d.hang }); return pane(); } if (d.tint) { setRoom(d.of, { [d.k]: d.tint }); return pane(); } if (d.act === 'drawposter') { drawPoster(); return 1; }
   if (d.act === 'note') return noteForm(); if (d.notedone) { cloud.clearNote(d.notedone).then(() => { mailbag = mailbag.filter(n => String(n.id) !== d.notedone); bag(); noteList(); }, () => toast('That did not work. Try again.')); return; }
   if (chatTap(d)) return; if (clubTap(b, d, e)) return;
-  if (d.way) return setRound(+d.way); if (d.byai) { byAI = d.byai === 'yes'; err(''); return $$('[data-byai]', sheet).forEach(q => q.setAttribute('aria-pressed', q === b)); }
+  if (d.cam) return camTap(d.cam); if (d.way) return setRound(+d.way); if (d.byai) { byAI = d.byai === 'yes'; err(''); return $$('[data-byai]', sheet).forEach(q => q.setAttribute('aria-pressed', q === b)); }
   if (d.pt) { if (picked.has(d.pt)) picked.delete(d.pt); else if (picked.size >= 5) return err('Five kinds is the most.'); else picked.add(d.pt); err(''); return b.setAttribute('aria-pressed', picked.has(d.pt)); }
   if (d.dim) return dim(d.dim); if (d.act === 'compose') return compose(); if (d.act === 'signup') return profile(); if (d.act === 'edit') return profile(S.accounts.length ? acc() : null); if (d.act === 'home') return go('home'); if (d.act === 'trick') return perform(); if (d.visit) return turn(e, () => go('home', d.visit));
 });
