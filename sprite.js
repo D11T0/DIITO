@@ -422,7 +422,7 @@ const Sprite = (() => {
     const now = burst !== undefined ? t : performance.now() / 1000 + (kind === DIITOS.O ? 0 : 3.1), q = solo ? { cx: F / 2, ...solo } : burst !== undefined || calm || still === true || /sleep|bed/.test(a) ? { cx: 19, right: 1, look: '', t: now } : round1(now); rear = !!q.back;
     if (!kind) {
       lay.fill(0); ox = 0; friend(name, solo ? q.t : t, tone(look.palC), q.walk); ox = 0; const s = outlined(dark), high = name === 'Bee' || name === 'Butterfly', c0 = high ? 36 : 8, Y = high ? 12 : F - 3 * FINE - 90;
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = s[y * N + x]; if (c) for (const i of [0, 1]) for (const j of [0, 1]) put(q.cx + (q.right ? -1 : 1) * ((x - c0) * 2 + i), Y + y * 2 + j, c); } return out;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = s[y * N + x]; if (c) for (const i of [0, 1]) for (const j of [0, 1]) put(Math.round(q.cx) + (q.right ? -1 : 1) * ((x - c0) * 2 + i), Y + y * 2 + j, c); } return out;
     }
     const line = kind === DIITOS.O ? (dark ? '#fff' : '') : dark ? '' : '#000', [pose, lift] = calm || still === true ? ['', 0] : q.walk ? (([p, y]) => [p, -y])(DIITOS.cel('walk', q.t * 1000)) : trick(q.trick, q.trick ? q.w : q.t), see = q.look || '', k = name + line + see + '/' + pose;
     let m = cut.get(k); if (!m) { const c = DIITOS.mascot(kind, line, see, pose); m = { w: c.width, h: c.height, px: new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer) }; cut.set(k, m); }
@@ -476,7 +476,9 @@ const Sprite = (() => {
     const k = JSON.stringify(look); if (shots[k]) return shots[k]; const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#fff'; x.fillRect(0, 0, 200, 200);
     x.drawImage(draw({ ...look, pal: 'None' }, 'idle', 1.6), 9, 9, 30, 30, 0, 0, 200, 200); return shots[k] = c.toDataURL();
   }
-  return { PARTS, GROUPS, LOCKS, PLAIN, OWN, FOODS: Object.keys(FOOD), data, mini, solo, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
+  // the friend alone, for the DIITOs of fig.js. r.back tells whether it is behind its DIITO just now
+  const petData = (look, a, t, still, r) => { const o = pet(look, a, t, document.documentElement.hasAttribute('data-night'), still, undefined); r.back = rear; return o; };
+  return { PARTS, GROUPS, LOCKS, PLAIN, OWN, FOODS: Object.keys(FOOD), petData, data, mini, solo, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
 })();
 
 /* What a friend gets up to when it has a room or all of IIDON to itself. It stays near its DIITO, runs around it, bumps into it and falls over, jumps along when the DIITO jumps,
