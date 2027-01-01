@@ -1,6 +1,6 @@
 /* IIDON: a white ball with nothing on it, where everybody meets. The more people are in it, the bigger it is. Each person has one identity in here at a time.
    You walk with the stick, use the power of your TIIT, talk out loud and use emotes. How powers look and what they do is in fx.js, and what two of them make together in power.js.
-   Whoever is away has a glitchy hologram on the ball. It never says anything. When they come in, they take it over. Nothing here is saved.
+   Only people who are inside right now are on it. Nothing here is saved.
    Places on the ball are arrows of length 1 from its middle. The powers live on a flat plane around you (a DIITO is 67 tall), and the pen bends that plane onto the ball. */
 const Ent = (() => {
   const { sin, cos, min, max, abs, PI, round, hypot, sqrt, floor, random: rnd } = Math, still = matchMedia('(prefers-reduced-motion:reduce)').matches, { World, Ent: Body, CD, KIND, say: SAYS } = WORLD;
@@ -66,7 +66,7 @@ const Ent = (() => {
 
   /* ---------- who lives here ---------- */
   function crowd() {
-    const here = api.people(), G = api.ghosts().filter(a => !here.some(p => p.id === a.id)), all = [...here.map(a => [a, 0]), ...G.map(a => [a, 1])], ids = new Set(all.map(q => q[0].id)); for (const [k, e] of list) if (!ids.has(k)) { e.gone = 1; list.delete(k); } if (aim && !list.has(aim)) { aim = ''; api.aim(null); }
+    const here = api.people(), all = here.map(a => [a, 0]), ids = new Set(all.map(q => q[0].id)); for (const [k, e] of list) if (!ids.has(k)) { e.gone = 1; list.delete(k); } if (aim && !list.has(aim)) { aim = ''; api.aim(null); }
     for (const [a, ho] of all) {
       let e = list.get(a.id); if (e) { e.acc = a; e.n = kin(nOf(e)); if (e.holo !== ho) { e.holo = ho; e.tear = .8; e.to = null; e.st = {}; e.cast = null; e.act = ''; } continue; }
       e = new Body({ id: a.id, acc: a, holo: ho, u: home(a.id), remote: a.id === api.me, seed: seedOf(a.id) % 97 / 10, skin: new Skin(), remote2: 1 }); e.remote = a.id === api.me ? 0 : 1; e.n = kin(nOf(e)); e.a = 0; e.t = e.seed; list.set(a.id, e);
@@ -209,7 +209,7 @@ const Ent = (() => {
   document.addEventListener('visibilitychange', () => { if (!on) return; if (document.hidden) send({ t: 'bye' }); else hello(); }); addEventListener('pagehide', () => { if (on) send({ t: 'bye' }); });
   const hello = () => { if (me) send({ t: 'hi', p: r3(me.u) }); };
 
-  /* a: { people, ghosts, total, own, heard, name, say, aim, cool, glitch, made, net, aura, clean, stick } */
+  /* a: { people, total, own, heard, name, say, aim, cool, glitch, made, net, aura, clean, stick } */
   function enter(canvas, id, a) {
     leave(); cv = canvas; g = cv.getContext('2d'); hi = canvas.nextElementSibling; h = hi.getContext('2d'); api = a; api.me = id; list = new Map(); aim = ''; R = 0; things = []; casts = []; keys = {}; sx = sz = 0; seenAt = {}; shown = ''; toldP = null; glitch = 0; L = new Ball(g); W = new Ground(); me = null; crowd(); me = list.get(id); if (!me) return; me.me = 1; me.x = me.z = 0; X = side(me.u, [.9, .1, .4]); F = cross(X, me.u); me.tear = .8; emote(me, 'wave');
     W.note = (e, k, who, s) => { if (e === me) { if (who && who !== me) api.say(`${who.acc.name} got you. ${s}.`, 2200); else if (KIND.includes(k)) api.say(s + '.', 1800); } else if (who === me && k !== 'hurt' && k !== 'hop') api.say(`${e.acc.name}: ${s}.`, 1800); }; W.glitch = s => { glitch = max(glitch, s); };

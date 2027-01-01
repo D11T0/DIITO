@@ -137,7 +137,7 @@ const Fig = (() => {
     switch (a) {
       case 'walk': return ['walk', t * 1.25, dir, 0]; case 'run': return ['run', t, dir, 0]; case 'wave': return ['wave', t, dir, 0]; case 'low': return ['sad', t, dir, 0]; case 'glad': return ['idle', t, dir, 0, 'Grin'];
       case 'jump': return ['yay', t, dir, hop(1, 26)]; case 'hop': return ['yay', t, dir, hop(2.2, 9)]; case 'danceA': return [floor(t / 1.6) % 2 ? 'yay' : 'hit', t, [0, 1, 0, 7][floor(t * 2.4) % 4], hop(2.4, 4), 'Laugh']; case 'love': return ['yay', t * .7, dir, hop(1.4, 4)];
-      case 'squat': return ['idle', t, dir, 0]; case 'faint': return t % 2.3 < .3 ? ['hit', t, dir, 0, 'Wow'] : ['idle', 2.3, dir, 0, 'Sleepy']; case 'claws': case 'shoot': return [a === 'claws' ? 's' : 'a', .2 + t % 1.6, dir, 0]; case 'special': return ['s', t, dir, 0];
+      case 'squat': return ['idle', t, dir, 0]; case 'faint': return t % 2.3 < .3 ? ['hit', t, dir, 0, 'Wow'] : ['idle', 2.3, dir, 0, 'Sleepy']; case 'claws': case 'shoot': return [a === 'claws' ? 's' : 'a', .2 + t % 1.6, dir, 0]; case 'grab': return ['a', min(.85, .15 + t * 1.1), dir, 0]; /* a hand goes into the fridge */ case 'special': return ['s', t, dir, 0];
       case 'dangle': return ['hit', t, dir, 0, 'Wow']; case 'climb': return ['yay', t * 1.4, 0, 0]; case 'sleep': case 'bed': return ['idle', 2.3, dir, 0, 'Sleepy']; case 'drink': return ['eat', t, abs(dir) > 1 ? dir > 4 ? 7 : 1 : dir, 0]; case 'nap': return ['idle', 2.3, dir, 0, 'Sleepy'];
     } if (FOODS.test(a)) return ['eat', t, dir > 4 ? 7 : dir > 1 ? 1 : dir, 0]; return ANIM[a] ? [a, t, dir, 0] : ['idle', t, dir, 0];
   }
