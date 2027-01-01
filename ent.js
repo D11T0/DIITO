@@ -20,7 +20,7 @@ const Ent = (() => {
     see(x, z) { const q = this.at(x - this.x, z - this.z); return q[1] * SP + q[2] * CP; } // above 0 is this side of the ball
   }
   /* ---------- what somebody looks like ---------- */
-  const ANIMS = Object.fromEntries(['idle', 'run', 'hit', 'a', 's', 'wave', 'yay', 'eat'].map(k => [k, [0, Fig.ANIM[k].f, Fig.LONG[k]]])), glow = new WeakMap();
+  const ANIMS = Object.fromEntries(['idle', 'run', 'hit', 'a', 's', 'web', 'wave', 'yay', 'eat'].map(k => [k, [0, Fig.ANIM[k].f, Fig.LONG[k]]])), glow = new WeakMap();
   const light = e => { const n = nOf(e); return n === 0 ? '#3a3a44' : n === 2 ? '#9aa3b5' : Magic.fill(Magic.get(n)); };
   function holo(c, col) { // a hologram: in the color of its magic, with lines missing
     let m = glow.get(c); if (m && m.col === col) return m; m = document.createElement('canvas'); m.width = c.width; m.height = c.height; m.x = c.x; m.y = c.y; m.col = col; const q = m.getContext('2d'); q.globalAlpha = .82; q.drawImage(c, 0, 0); q.globalAlpha = .36; q.globalCompositeOperation = 'source-atop'; q.fillStyle = col; q.fillRect(0, 0, m.width, m.height); q.globalCompositeOperation = 'destination-out'; q.globalAlpha = .6; for (let y = floor(-c.y) % 6; y < m.height; y += 6) q.fillRect(0, y, m.width, 2); glow.set(c, m); return m;
@@ -44,7 +44,7 @@ const Ent = (() => {
       if (e.safe > 0 && e !== me && who && who !== e && !KIND.includes(k)) return; super.st(e, k, d, who);
     }
     frame(e) {
-      super.frame(e); const c = e.cast; if (c) { const i = Fig.WHEN.findIndex(w => (c.q ?? c.t) < w + .07); c.fi = i < 0 ? 4 : i; e.m = c.sheet === 's' ? 's' : 'a'; e.f = c.fi; return; }
+      super.frame(e); const c = e.cast; if (c) { const i = Fig.WHEN.findIndex(w => (c.q ?? c.t) < w + .07); c.fi = i < 0 ? 4 : i; e.m = c.sheet in ANIMS ? c.sheet : 'a'; e.f = c.fi; return; }
       if (e.act && e.m === 'idle' && MOVE[e.act]) { const m = MOVE[e.act], a = ANIMS[m]; e.m = m; e.f = floor((e.t / a[2] % 1) * a[1]); }
       if (still && e.m === 'idle') e.f = 0;
     }
@@ -92,6 +92,7 @@ const Ent = (() => {
       if (m.st && typeof m.st === 'object') for (const k in SAYS) { const s = Object.hasOwn(m.st, k) && +m.st[k] > 0 ? min(6, +m.st[k]) : 0; if (s || e.st[k] > .3) e.st[k] = s; } }
     if (m.t === 'say' && m.spoken) { const t = api.clean(m.w); if (t) speak(e, t); return; }
     if (m.t === 'cast') { const i = [0, 1, 2].includes(m.i) ? m.i : 0, o = list.get(m.to); if (e.cast || e.cd[i] > 1.2) return; e.act = ''; e.foe = null; if (o && o !== e && near(o.u, e.u) < 260) { e.foe = o; face(e, o); } else if (p) { const [x, z] = plane(p); face(e, { x, z }); } e.r = cl(+m.r || 0); W.use(e, i, true); meet(e, o); }
+    if (m.t === 'cut') { if (e.tow) e.tow.cut(); return; }
     if (m.t === 'mix' && Object.hasOwn(Power.MIX, m.k) && p && ms - (e.mixAt || -1e9) > 900) { const b = list.get(m.b), a = nOf(e); if (!Power.MIX[m.k].of.some(([x, y]) => (x === a && (!b || nOf(b) === y)) || (y === a && (!b || nOf(b) === x)))) return; e.mixAt = ms; create(m.k, p, e, b); }
     if (m.t === 'hug' || m.t === 'five') { const o = list.get(m.to); if (o && o !== e) both(e, o, m.t); } if (m.t === 'do' && Object.hasOwn(DO, m.a)) emote(e, m.a);
   }
@@ -108,10 +109,11 @@ const Ent = (() => {
   }
 
   /* ---------- powers ---------- */
-  function power(i = 2) { // everybody has one power: the big one of their TIIT
+  function power(i = 0) { // everybody has one power, out of one hand: the first one of their TIIT
+    if (me && me.tow && me.tow.t < .5) return false; if (me && me.tow) { me.tow.cut(); send({ t: 'cut' }); return true; }
     if (!me || me.cast || me.cd[i] > 0) return false; if (me.stuck) { api.say('You are stuck.'); return false; } me.act = ''; me.st.dance = 0; let o = list.get(aim); if (!o || near(o.u, me.u) > 170 || o.has('hide')) { o = null; let low = 1e9; for (const e of list.values()) { if (e === me || e.has('hide')) continue; const x = e.x - me.x, z = e.z - me.z, d = hypot(x, z), a = abs(Math.atan2(sin(Math.atan2(x, z) - me.a), cos(Math.atan2(x, z) - me.a))); if (d > 150 || a > (me.go ? .75 : 1.6)) continue; const q = d * (1 + a) + (e.holo ? 40 : 0); if (q < low) { low = q; o = e; } } }
     me.foe = null; if (o) { me.foe = o; face(me, o); } else me.aim = me.a; if (!W.use(me, i)) return false; const d = unit(add(by(X, sin(me.aim)), F, cos(me.aim))), p = o ? o.u : unit(add(by(me.u, cos(.2)), d, sin(.2))); send({ t: 'cast', to: o ? o.id : '', p: r3(p), r: round(rnd() * 100) / 100, i }); meet(me, o);
-    if (o && o.holo && rnd() < .5 && Power.mix(nOf(me), nOf(o)) && !o.cast) { o.foe = me; face(o, me); W.use(o, 2, true); meet(o, me); } return true; // a hologram answers when its magic goes with yours
+    if (o && o.holo && rnd() < .5 && Power.mix(nOf(me), nOf(o)) && !o.cast) { o.foe = me; face(o, me); W.use(o, 0, true); meet(o, me); } return true; // a hologram answers when its magic goes with yours
   }
   // two powers that meet make something new. Only the phones of the two who did it decide
   function meet(e, o) {
@@ -128,7 +130,7 @@ const Ent = (() => {
     const l = e.acc.look; if (!l.pal || l.pal === 'None') { e.pal = null; return; } const p = e.pal ??= { of: e, d: beside(22), x: e.x + 20, z: e.z + 8, next: ms + rnd() * 3000, todo: [], right: 1 }; p.walk = 0; if (e.x0 !== undefined) { p.x += e.x - e.x1; p.z += e.z - e.z1; p.x -= e.mx2 || 0; p.z -= e.mz2 || 0; } if (still) { p.x = e.x + 20; p.z = e.z + 8; return; }
     const far = hypot(p.x - e.x, p.z - e.z); if (far > 170) { const b = beside(22); p.x = e.x + b[0]; p.z = e.z + b[1]; p.todo = []; return; } if (p.act) { if (ms < p.until) return; p.act = ''; p.next = ms + 300 + rnd() * 1500; } if (far > 42 && !p.todo.length) { p.todo = [beside(22)]; p.fast = far > 60; }
     const to = p.todo[0]; if (to) { const x = e.x + to[0] - p.x, z = e.z + to[1] - p.z, d = hypot(x, z), k = dt * (far > 46 || p.fast ? 118 : 46); p.walk = 1; if (d <= k) { p.x += x; p.z += z; p.todo.shift(); if (!p.todo.length) { p.fast = 0; if (p.then) { Pals.begin(p, p.then, ms); p.then = ''; } } } else { if (abs(x) > d * .2) p.right = x > 0; p.x += x / d * k; p.z += z / d * k; } return; }
-    p.right = e.x > p.x; if (ms < p.next) return; p.next = ms + 400 + rnd() * 1800; const r = rnd(), a0 = rnd() * 7; if (r < .35) Pals.begin(p, Pals.any(), ms); else if (r < .65) { p.fast = 1; p.todo = Array.from({ length: 11 }, (_, i) => [cos(a0 + i * .8) * 24, sin(a0 + i * .8) * 18]); } else if (r < .8) { p.fast = 1; p.todo = [beside(36), beside(12)]; p.then = 'faint'; } else { p.todo = [beside(16 + rnd() * 18)]; p.then = Pals.any(); }
+    p.right = e.x > p.x; if (ms < p.next) return; p.next = ms + 400 + rnd() * 1800; const r = rnd(), a0 = rnd() * 7; if (r < .35) Pals.begin(p, Pals.any(), ms); else if (r < .65) { p.fast = 1; p.todo = Array.from({ length: 11 }, (_, i) => [cos(a0 + i * .8) * 24, sin(a0 + i * .8) * 18]); } else if (r < .8) { p.fast = 1; p.todo = [beside(36), beside(12)]; p.then = Pals.any(); } else { p.todo = [beside(16 + rnd() * 18)]; p.then = Pals.any(); }
   }
   function drawPet(p, ms) {
     const e = p.of, q = Pals.pic(p, ms), l = e.acc.look, f = 10, T = still ? 0 : floor((q.act || q.trick ? q.w : q.t % 1.2) * f) / f, gl = Sprite.glitch(l.pal), k = [l.pal, l.palC, q.trick, q.walk, q.right, q.look, T, gl, e.holo && light(e)].join(); let c = petPic.get(k);
@@ -191,7 +193,7 @@ const Ent = (() => {
     W.step(dt); const mx = me.x - me.x1, mz = me.z - me.z1; for (const e of W.ents) { if (e !== me) shift(e, e.x - e.x1, e.z - e.z1); e.dirn = ((round(e.a / (PI / 4)) % 8) + 8) % 8; e.yaw = e.dirn * PI / 4; } for (const e of W.ents) pet(e, dt, ms); mine(mx, mz);
     for (const t of things) if (ms > t.at + 400) for (const e of W.ents) { const a = near(e.u, t.u); if (a > 26) t.in.delete(e.id); else if (a < 15 && !t.in.has(e.id)) { t.in.add(e.id); touch(t, e); } } things = things.filter(t => ms < t.till);
     glitch = max(0, glitch - dt, me.has('scram') ? .1 : 0); api.glitch && api.glitch(glitch > 0);
-    if (ms - toldAt > (me.go || !toldP || near(toldP, me.u) > 3 ? 330 : 20000) || me.go !== toldGo && ms - toldAt > 90) tell(); const c = me.cd.map(v => Math.ceil(v * 5)).join(); if (c !== shown) { shown = c; api.cool([[me.cd[2], me.cd[2] / CD[2]]]); }
+    if (ms - toldAt > (me.go || !toldP || near(toldP, me.u) > 3 ? 330 : 20000) || me.go !== toldGo && ms - toldAt > 90) tell(); const c = me.cd.map(v => Math.ceil(v * 5)).join(); if (c !== shown) { shown = c; api.cool([[me.cd[0], me.cd[0] / CD[0]]]); }
   }
   function fit() { const b = cv.getBoundingClientRect(); if (!b.width) return false; dpr = min(3, devicePixelRatio || 1); const k = max(1, round(dpr * .67)), even = abs(k / dpr - .667) < .12; px = even ? k / dpr : dpr < 1.3 ? 1 : .667; const a = Math.ceil(b.width / px), c = Math.ceil(b.height / px); if (a !== w || c !== hh || cv.width !== a) { w = cv.width = a; hh = cv.height = c; cv.style.imageRendering = even || dpr < 1.3 ? 'pixelated' : 'auto'; hi.width = round(b.width * dpr); hi.height = round(b.height * dpr); } cv.style.width = w * px + 'px'; cv.style.height = hh * px + 'px'; return true; }
   function frame(ms) { if (!on) return; requestAnimationFrame(frame); if (document.hidden) { last = ms; return; } const dt = min(.05, (ms - last) / 1000); if (dt < .011) return; last = ms; if (!fit()) return; step(dt, ms); draw(ms); }
@@ -211,7 +213,7 @@ const Ent = (() => {
   function enter(canvas, id, a) {
     leave(); cv = canvas; g = cv.getContext('2d'); hi = canvas.nextElementSibling; h = hi.getContext('2d'); api = a; api.me = id; list = new Map(); aim = ''; R = 0; things = []; casts = []; keys = {}; sx = sz = 0; seenAt = {}; shown = ''; toldP = null; glitch = 0; L = new Ball(g); W = new Ground(); me = null; crowd(); me = list.get(id); if (!me) return; me.me = 1; me.x = me.z = 0; X = side(me.u, [.9, .1, .4]); F = cross(X, me.u); me.tear = .8; emote(me, 'wave');
     W.note = (e, k, who, s) => { if (e === me) { if (who && who !== me) api.say(`${who.acc.name} got you. ${s}.`, 2200); else if (KIND.includes(k)) api.say(s + '.', 1800); } else if (who === me && k !== 'hurt' && k !== 'hop') api.say(`${e.acc.name}: ${s}.`, 1800); }; W.glitch = s => { glitch = max(glitch, s); };
-    for (const e of W.ents) { if (e !== me) put(e); Fig.load(e.acc.look, e.holo ? 'h' : 'hi'); } on = true; last = performance.now(); hi.addEventListener('click', tap); if (a.stick) stick(a.stick); if (api.net) api.net.open(heard, hello); requestAnimationFrame(frame);
+    for (const e of W.ents) { if (e !== me) put(e); Fig.load(e.acc.look, (e.holo ? 'h' : 'hi') + (nOf(e) === 0 ? 'w' : '')); } on = true; last = performance.now(); hi.addEventListener('click', tap); if (a.stick) stick(a.stick); if (api.net) api.net.open(heard, hello); requestAnimationFrame(frame);
   }
   function leave() { if (!on) return; send({ t: 'bye' }); on = false; if (me) clearTimeout(me.sf); clearTimeout(later); later = 0; if (api.net) api.net.close(); }
   // the sphere on Explore: nobody on it, just a light that moves over it very slowly
@@ -224,6 +226,6 @@ const Ent = (() => {
       q.putImageData(im, 0, 0);
     }; paint(performance.now());
   }
-  const names = id => { const a = Magic.ok(id) ? FX.AB[kin(id)] : []; return a.slice(2).map(q => [q[0], q[1]]); }; // what the power of a TIIT is called
+  const names = id => { const a = Magic.ok(id) ? FX.AB[kin(id)] : []; return a.slice(0, 1).map(q => [q[0], q[1]]); }; // what the power of a TIIT is called
   return { enter, leave, power, act, names, talk: t => { if (me) speak(me, t); }, crowd: () => { if (on) crowd(); }, peek, get on() { return on; }, get me() { return me ? me.id : ''; }, debug: { heard, get list() { return list; }, get W() { return W; }, get mine() { return me; }, get L() { return L; }, get R() { return R; }, step, draw, create } };
 })();
