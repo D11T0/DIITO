@@ -1,6 +1,6 @@
 /* IIDON: a white ball with nothing on it, where everybody meets. The more people are in it, the bigger it is. Each person has one identity in here at a time.
    You walk with the stick, use the power of your TIIT, talk out loud and use emotes. How powers look and what they do is in fx.js, and what two of them make together in power.js.
-   Only people who are inside right now are on it. Nothing here is saved.
+   Only people who are inside right now are on it. A finger on the ground sprays the substance of your TIIT there (ground.js), and what is drawn stays until midnight in New York.
    Places on the ball are arrows of length 1 from its middle. The powers live on a flat plane around you (a DIITO is 67 tall), and the pen bends that plane onto the ball. */
 const Ent = (() => {
   const { sin, cos, min, max, abs, PI, round, hypot, sqrt, floor, random: rnd } = Math, still = matchMedia('(prefers-reduced-motion:reduce)').matches, { World, Ent: Body, CD, KIND, say: SAYS } = WORLD;
@@ -46,6 +46,7 @@ const Ent = (() => {
     frame(e) {
       super.frame(e); const c = e.cast; if (c) { const i = Fig.WHEN.findIndex(w => (c.q ?? c.t) < w + .07); c.fi = i < 0 ? 4 : i; e.m = c.sheet in ANIMS ? c.sheet : 'a'; e.f = c.fi; return; }
       if (e.act && e.m === 'idle' && MOVE[e.act]) { const m = MOVE[e.act], a = ANIMS[m]; e.m = m; e.f = floor((e.t / a[2] % 1) * a[1]); }
+      if (e.spray > 0 && !e.go && e.m === 'idle') { e.m = 'a'; e.f = 3; } // the palm stays out while something comes out of it
       if (still && e.m === 'idle') e.f = 0;
     }
     body(L, e) {
@@ -92,6 +93,7 @@ const Ent = (() => {
       if (m.st && typeof m.st === 'object') for (const k in SAYS) { const s = Object.hasOwn(m.st, k) && +m.st[k] > 0 ? min(6, +m.st[k]) : 0; if (s || e.st[k] > .3) e.st[k] = s; } }
     if (m.t === 'say' && m.spoken) { const t = api.clean(m.w); if (t) speak(e, t); return; }
     if (m.t === 'cast') { const i = [0, 1, 2].includes(m.i) ? m.i : 0, o = list.get(m.to); if (e.cast || e.cd[i] > 1.2) return; e.act = ''; e.foe = null; if (o && o !== e && near(o.u, e.u) < 260) { e.foe = o; face(e, o); } else if (p) { const [x, z] = plane(p); face(e, { x, z }); } e.r = cl(+m.r || 0); W.use(e, i, true); meet(e, o); }
+    if (m.t === 'draw') { if (Paint.ok(m.k, m.c, m.z) && m.k === nOf(e)) { if (!e.to || !e.to.go) { const [x, z] = plane(Paint.where(m.c[0])); if (!e.cast) face(e, { x, z }); } lay(e, m.k, m.c, m.z, false, min(30, 280 / m.c.length), m.z === 2 ? 300 : 0); } return; }
     if (m.t === 'cut') { if (e.tow) e.tow.cut(); return; }
     if (m.t === 'mix' && Object.hasOwn(Power.MIX, m.k) && p && ms - (e.mixAt || -1e9) > 900) { const b = list.get(m.b), a = nOf(e); if (!Power.MIX[m.k].of.some(([x, y]) => (x === a && (!b || nOf(b) === y)) || (y === a && (!b || nOf(b) === x)))) return; e.mixAt = ms; create(m.k, p, e, b); }
     if (m.t === 'hug' || m.t === 'five') { const o = list.get(m.to); if (o && o !== e) both(e, o, m.t); } if (m.t === 'do' && Object.hasOwn(DO, m.a)) emote(e, m.a);
@@ -108,11 +110,44 @@ const Ent = (() => {
     if (k === 'hug' || k === 'five') { const o = target(150); if (!o) return api.say('Walk up to somebody first.'); both(me, o, k); send({ t: k, to: o.id }); return; } if (DO[k]) { emote(me, k); send({ t: 'do', a: k }); }
   }
 
+  /* ---------- drawing on the ground ---------- */
+  let pen = null, batch = [], batchAt = 0, store = [], storeAt = 0, recent = [], today = '', loads = 0, loading = 0; const GAP = .03;
+  function under(x, y) { // the place on the ball under a point of the screen
+    const r = L.R * L.s, u = (x - L.cx) / r, v = (y - L.cy - r * CP) / r, d = u * u + v * v; if (d > .97) return null; const e = sqrt(1 - d); return unit(add(add(by(X, u), me.u, e * SP - v * CP), F, v * SP + e * CP));
+  }
+  const spot = e => { const b = hi.getBoundingClientRect(); return [(e.clientX - b.left) / px, (e.clientY - b.top) / px]; }, dyes = n => n === 0 ? ['#777b90', '#ffffff'] : n === 2 ? ['#000000', '#343446'] : [Stuff.shades(n)[3], Stuff.shades(n)[0], Stuff.shades(n)[2]];
+  function squirt(e, list, gap = 0) { // what flies from the palm to where it lands
+    e.spray = max(e.spray || 0, .35 + list.length * gap / 1000); let f = e.jet; if (!f || f.t >= f.life) { e.jet = f = W.add(new FX.Fx({ by: e, life: 1, P: [], step() { this.life = this.P.length ? this.t + 1 : 0; this.zz = e.z + (sin(e.a) ** 2 > .9 || cos(e.a) > 0 ? 5 : -5); const ms = performance.now(); this.P = this.P.filter(p => ms < p.at + 230); }, draw(L) {
+      const ms = performance.now(), C = dyes(nOf(e)); for (const p of this.P) { if (ms < p.at) continue; p.from ??= e.hand(0); const [x, z] = plane(p.u), q = (ms - p.at) / 230; for (let i = 0; i < 4; i++) { const u = cl(q - i * .07), s = hash(p.c, i); if (q - i * .07 < 0) continue; L.dot([p.from[0] + (x - p.from[0]) * u + (s - .5) * 5 * u, p.from[1] * (1 - u) + sin(u * PI) * 12, p.from[2] + (z - p.from[2]) * u], C[i % C.length], 2.4 - i * .4); } } } })); }
+    const ms = performance.now(); list.forEach((c, n) => f.P.push({ c, u: Paint.where(c), at: ms + n * gap })); if (f.P.length > 40) f.P.splice(0, f.P.length - 40);
+  }
+  function lay(e, k, list, z, mine, gap = 0, hold = 0) { const ms = performance.now(); if (hold) setTimeout(() => { if (on) Paint.draw(k, list, z, performance.now()); }, hold); else { squirt(e, z === 2 ? list.slice(0, 1) : list, gap); Paint.draw(k, list, z, ms + 200, gap); } recent.push([ms, k, z, list]); if (recent.length > 400) recent.shift(); if (mine) { batch.push([k, z, list]); } }
+  function flush(all) { // the others see it right away, and it is kept for whoever comes later
+    const ms = performance.now(); if (batch.length && (all || ms - batchAt > 300)) { batchAt = ms; for (const [k, z, c] of pack(batch)) { send({ t: 'draw', k, z, c }); store.push([k, z, c]); } batch = []; }
+    if (store.length && (all || ms - storeAt > 1500)) { storeAt = ms; const Q = pack(store); store = []; for (const [k, z, c] of Q) api.ground && api.ground.save(me.id, k, z, c); }
+  }
+  const pack = L => { const out = []; for (const [k, z, c] of L) { const q = out[out.length - 1]; if (q && q[0] === k && q[1] === z && q[2].length + c.length <= 60) q[2].push(...c); else out.push([k, z, [...c]]); } return out; };
+  function spraying(ms, dt) {
+    if (today !== Paint.day()) { if (today) { Paint.clear(); recent = []; batch = []; store = []; api.say('A new day. The ground is clean again.', 5000); } today = Paint.day(); }
+    for (const e of W.ents) e.spray = max(0, (e.spray || 0) - dt); flush(); if (!pen || !pen.go || me.stuck || me.cast) return; const u = under(pen.x, pen.y); if (!u) return; const was = pen.u, list = []; let a = was ? Math.acos(cl(dot(was, u), -1, 1)) : 0;
+    if (!was || a > .5) { list.push(Paint.at(...u)); pen.u = u; } else { let p = was; for (let n = 0; n < 14 && a > GAP; n++) { const d = side(p, u); p = unit(add(by(p, cos(GAP)), d, sin(GAP))); list.push(Paint.at(...p)); a -= GAP; } pen.u = p; }
+    if (!me.go) { const [x, z] = plane(u); face(me, { x, z }); } me.spray = max(me.spray || 0, .2); me.act = ''; if (list.length) lay(me, nOf(me), list, 1, true); else if (ms - (pen.drip || 0) > 110) { pen.drip = ms; squirt(me, [Paint.at(...u)]); }
+  }
+  async function reload() { // everything that was drawn today, in order
+    if (loading || !api.ground) return; loading = 1; const n = ++loads, a = api; let L = null; try { L = await a.ground.load(); } catch (e) {} loading = 0; if (!on || api !== a || n !== loads || !L) return; const ms = performance.now(); Paint.clear(); for (const [k, z, c] of L) if (Paint.ok(k, c, z)) Paint.draw(k, c, z); for (const [t, k, z, c] of recent) if (ms - t < 8000) Paint.draw(k, c, z);
+  }
+  function pens(el) {
+    const end = e => { if (!pen || e.pointerId !== pen.id) return; const q = pen; pen = null; if (e.type === 'pointerup' && !q.go) q.who ? choose(q.who) : (pen = q, q.go = 1, me.act = '', spraying(performance.now(), 0), pen = null); };
+    el.addEventListener('pointerdown', e => { if (!me || pen || e.button > 0) return; e.preventDefault(); const [x, y] = spot(e), who = touched(x, y); pen = { id: e.pointerId, x, y, x0: x, y0: y, who, go: !who }; try { el.setPointerCapture(e.pointerId); } catch (q) {} });
+    el.addEventListener('pointermove', e => { if (!pen || e.pointerId !== pen.id) return; [pen.x, pen.y] = spot(e); if (!pen.go && hypot(pen.x - pen.x0, pen.y - pen.y0) > 16) pen.go = 1; }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, end);
+  }
+
   /* ---------- powers ---------- */
   function power(i = 0) { // everybody has one power, out of one hand: the first one of their TIIT
     if (me && me.tow && me.tow.t < .5) return false; if (me && me.tow) { me.tow.cut(); send({ t: 'cut' }); return true; }
     if (!me || me.cast || me.cd[i] > 0) return false; if (me.stuck) { api.say('You are stuck.'); return false; } me.act = ''; me.st.dance = 0; let o = list.get(aim); if (!o || near(o.u, me.u) > 170 || o.has('hide')) { o = null; let low = 1e9; for (const e of list.values()) { if (e === me || e.has('hide')) continue; const x = e.x - me.x, z = e.z - me.z, d = hypot(x, z), a = abs(Math.atan2(sin(Math.atan2(x, z) - me.a), cos(Math.atan2(x, z) - me.a))); if (d > 150 || a > (me.go ? .75 : 1.6)) continue; const q = d * (1 + a) + (e.holo ? 40 : 0); if (q < low) { low = q; o = e; } } }
     me.foe = null; if (o) { me.foe = o; face(me, o); } else me.aim = me.a; if (!W.use(me, i)) return false; const d = unit(add(by(X, sin(me.aim)), F, cos(me.aim))), p = o ? o.u : unit(add(by(me.u, cos(.2)), d, sin(.2))); send({ t: 'cast', to: o ? o.id : '', p: r3(p), r: round(rnd() * 100) / 100, i }); meet(me, o);
+    if (!o) { const k = 82 / R; lay(me, nOf(me), [Paint.at(...unit(add(by(me.u, cos(k)), d, sin(k))))], 2, true, 0, 620); } // with nobody in the way it lands on the ground
     if (o && o.holo && rnd() < .5 && Power.mix(nOf(me), nOf(o)) && !o.cast) { o.foe = me; face(o, me); W.use(o, 0, true); meet(o, me); } return true; // a hologram answers when its magic goes with yours
   }
   // two powers that meet make something new. Only the phones of the two who did it decide
@@ -157,10 +192,10 @@ const Ent = (() => {
       else { const snow = q.k === 'snowfall'; for (let i = 0; i < 9; i++) { const u = (a * 1.3 + hash(i)) % 1; A.push([snow ? '#ffffff' : '#5aa2ff', (hash(i, 2) - .5) * 40 + (snow ? sin(a * 2 + i) * 4 : 0), -54 + u * 54, snow ? 3 : 2]); } for (let i = 0; i < 11; i++) A.push([C[i % 2], (i - 5) * 4.6 * e, -60 + sin(i * 1.9 + a) * 2 - (2 - abs(i - 5) * .4) * 2, 10 - abs(i - 5)]); } } if (A.length) squares(A); g.restore();
   }
   function draw(ms) {
-    const u = W.sh > .3 && !still ? (rnd() - .5) * W.sh * 2 : 0; L.R = R; L.cx = round(w / 2); L.cy = round(hh * .53); L.x = me.x; L.z = me.z; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, hh); g.imageSmoothingEnabled = false; if (u) g.translate(round(u), round(u));
+    const u = W.sh > .3 && !still ? (rnd() - .5) * W.sh * 2 : 0; L.R = R; L.cx = round(w / 2); L.cy = round(hh * (hh * px < 640 ? .56 : .49)); L.x = me.x; L.z = me.z; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, hh); g.imageSmoothingEnabled = false; if (u) g.translate(round(u), round(u));
     const Q = []; for (const e of W.ents) { const v = L.see(e.x, e.z); e.v = v; if (v > -.45) Q.push([e.z, v, 0, e]); if (e.pal) { const k = L.see(e.pal.x, e.pal.z); if (k > -.4 && !e.has('hide')) Q.push([e.pal.z, k, 3, e.pal]); } } for (const f of W.fx) if (f.t > 0 && f.by && f.by.v > .05) Q.push([f.zz, 1, 1, f]); for (const t of things) { [t.x, t.z] = plane(t.u); t.v = L.see(t.x, t.z); if (t.v > 0) Q.push([Power.MIX[t.k].as === 'floor' ? -1e5 : t.z, t.v, 2, t]); } Q.sort((a, b) => a[0] - b[0]);
     const one = ([, , k, o]) => k === 0 ? W.body(L, o) : k === 1 ? o.draw(L) : k === 2 ? thing(o, ms) : drawPet(o, ms), foot = ([, v, k, e]) => { if (k || e.has('hide') && e !== me) return; const p = L.P([e.x, 0, e.z]); if (e.holo) { g.fillStyle = light(e); for (let i = 0; i < 12; i++) { const a = i * PI / 6 + ms / 1400; g.globalAlpha = i % 2 ? .9 : .45; g.fillRect(round(p[0] + cos(a) * 24) - 1, round(p[1] + sin(a) * 13) - 1, 4, 3); } g.globalAlpha = 1; } else { g.fillStyle = e === me ? 'rgba(24,22,34,.3)' : 'rgba(24,22,34,.16)'; g.beginPath(); g.ellipse(round(p[0]), round(p[1]), 19 * e.size * (1 - min(.5, e.y / 60)), 9 * e.size * (1 - min(.5, e.y / 60)), 0, 0, 7); g.fill(); } if (e.id === aim) { g.strokeStyle = '#000'; g.lineWidth = 2; g.setLineDash([7, 5]); g.lineDashOffset = -ms / 60; g.beginPath(); g.ellipse(p[0], p[1], 32, 17, 0, 0, 7); g.stroke(); g.setLineDash([]); } };
-    for (const q of Q.filter(q => q[1] <= 0).sort((a, b) => a[1] - b[1])) one(q); g.drawImage(floor0(), 0, 0);
+    for (const q of Q.filter(q => q[1] <= 0).sort((a, b) => a[1] - b[1])) one(q); g.drawImage(floor0(), 0, 0); { const c = Paint.pic(w, hh, L.cx, L.cy + R * L.s * CP, R * L.s, SP, CP, X, me.u, F); if (c) g.drawImage(c, 0, 0, c.width * Paint.PX, c.height * Paint.PX); }
     const s = L.s, k = R * s; g.fillStyle = '#b4b4c0'; for (const p of dots) { const up = dot(p, me.u), f = dot(p, F), v = up * SP + f * CP; if (v < .05) continue; const a = L.cx + dot(p, X) * k, b = L.cy + f * k * SP + k * (1 - up) * CP; if (a > -2 && b > -2 && a < w && b < hh) g.fillRect(round(a), round(b), 2, v > .5 ? 2 : 1); }
     for (const q of Q) if (q[1] > 0) foot(q); for (const q of Q) if (q[1] > 0) one(q);
     if (glitch > 0 && !still) { const b = ms / 90 | 0; for (let j = 0; j < 7; j++) { const y = hash(b + j * 7) * hh | 0, n = 4 + hash(b * 3 + j) * 26 | 0; g.drawImage(cv, 0, y, w, n, (hash(b + j * 3) - .5) * 60 | 0, y, w, n); } } tags(ms);
@@ -190,7 +225,7 @@ const Ent = (() => {
       e.x1 = e.x; e.z1 = e.z; if (e.close) { const c = e.close; c.t -= dt; const a = e.x - c.o.x, b = e.z - c.o.z, d = hypot(a, b) || 1, k = min(1, dt * 8); e.x += (c.o.x + a / d * c.d - e.x) * k; e.z += (c.o.z + b / d * c.d - e.z) * k; if (c.t < 0) e.close = null; }
       if (e.act) { e.actT -= dt; if (e.actT <= 0) e.act = ''; } e.iconT = max(0, (e.iconT || 0) - dt); e.tear = max(0, (e.tear || 0) - dt); e.crown = max(0, (e.crown || 0) - dt);
     }
-    W.step(dt); const mx = me.x - me.x1, mz = me.z - me.z1; for (const e of W.ents) { if (e !== me) shift(e, e.x - e.x1, e.z - e.z1); e.dirn = ((round(e.a / (PI / 4)) % 8) + 8) % 8; e.yaw = e.dirn * PI / 4; } for (const e of W.ents) pet(e, dt, ms); mine(mx, mz);
+    spraying(ms, dt); Paint.step(ms, still); W.step(dt); const mx = me.x - me.x1, mz = me.z - me.z1; for (const e of W.ents) { if (e !== me) shift(e, e.x - e.x1, e.z - e.z1); e.dirn = ((round(e.a / (PI / 4)) % 8) + 8) % 8; e.yaw = e.dirn * PI / 4; } for (const e of W.ents) pet(e, dt, ms); mine(mx, mz);
     for (const t of things) if (ms > t.at + 400) for (const e of W.ents) { const a = near(e.u, t.u); if (a > 26) t.in.delete(e.id); else if (a < 15 && !t.in.has(e.id)) { t.in.add(e.id); touch(t, e); } } things = things.filter(t => ms < t.till);
     glitch = max(0, glitch - dt, me.has('scram') ? .1 : 0); api.glitch && api.glitch(glitch > 0);
     if (ms - toldAt > (me.go || !toldP || near(toldP, me.u) > 3 ? 330 : 20000) || me.go !== toldGo && ms - toldAt > 90) tell(); const c = me.cd.map(v => Math.ceil(v * 5)).join(); if (c !== shown) { shown = c; api.cool([[me.cd[0], me.cd[0] / CD[0]]]); }
@@ -199,23 +234,24 @@ const Ent = (() => {
   function frame(ms) { if (!on) return; requestAnimationFrame(frame); if (document.hidden) { last = ms; return; } const dt = min(.05, (ms - last) / 1000); if (dt < .011) return; last = ms; if (!fit()) return; step(dt, ms); draw(ms); }
 
   /* ---------- fingers and keys ---------- */
-  function tap(e) { const b = hi.getBoundingClientRect(), X1 = (e.clientX - b.left) / px, Y1 = (e.clientY - b.top) / px; let o = null, low = 62; for (const q of W.ents) { if (q === me || !q.shown || q.v < -.05 || q.has('hide')) continue; const p = L.P([q.x, q.y + 34, q.z]), d = hypot((X1 - p[0]) * 1.2, (Y1 - p[1]) * .75); if (d < low) { low = d; o = q; } } aim = o && aim !== o.id ? o.id : ''; api.aim(aim ? o.acc : null); }
+  function touched(X1, Y1) { let o = null, low = 46; for (const q of W.ents) { if (q === me || !q.shown || q.v < -.05 || q.has('hide')) continue; const p = L.P([q.x, q.y + 34, q.z]), d = hypot((X1 - p[0]) * 1.2, (Y1 - p[1]) * .75); if (d < low) { low = d; o = q; } } return o; }
+  function choose(o) { if (o.gone) return; aim = aim !== o.id ? o.id : ''; api.aim(aim ? o.acc : null); }
   function stick(el) {
     const nub = el.firstElementChild; let id = null; const mv = e => { const b = el.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, m = hypot(x, y) || 1, q = min(1, b.width * .33 / m); nub.style.transform = `translate(${x * q}px,${y * q}px)`; const k = m < 9 ? 0 : min(1, m / (b.width * .3)); sx = x / m * k; sz = y / m * k; }, up = e => { if (e.pointerId !== id) return; id = null; sx = sz = 0; nub.style.transform = ''; };
     el.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; try { el.setPointerCapture(id); } catch (x) {} mv(e); }); el.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, up);
   }
   const KEY = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['y', -1], ArrowDown: ['y', 1] }; const press = e => { if (!on || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; if (e.type === 'keydown' && /^[123]$/.test(e.key)) { power(); return; } const k = KEY[e.key]; if (!k) return; e.preventDefault(); if (e.type === 'keydown') keys[k[0]] = k[1]; else if (keys[k[0]] === k[1]) keys[k[0]] = 0; };
   addEventListener('keydown', press); addEventListener('keyup', press); addEventListener('blur', () => { keys = {}; sx = sz = 0; });
-  document.addEventListener('visibilitychange', () => { if (!on) return; if (document.hidden) send({ t: 'bye' }); else hello(); }); addEventListener('pagehide', () => { if (on) send({ t: 'bye' }); });
-  const hello = () => { if (me) send({ t: 'hi', p: r3(me.u) }); };
+  document.addEventListener('visibilitychange', () => { if (!on) return; if (document.hidden) { pen = null; flush(true); send({ t: 'bye' }); } else hello(); }); addEventListener('pagehide', () => { if (on) send({ t: 'bye' }); });
+  const hello = () => { if (me) { send({ t: 'hi', p: r3(me.u) }); if (performance.now() - asked2 > 6000) { asked2 = performance.now(); reload(); } } }; let asked2 = 0;
 
   /* a: { people, total, own, heard, name, say, aim, cool, glitch, made, net, aura, clean, stick } */
   function enter(canvas, id, a) {
-    leave(); cv = canvas; g = cv.getContext('2d'); hi = canvas.nextElementSibling; h = hi.getContext('2d'); api = a; api.me = id; list = new Map(); aim = ''; R = 0; things = []; casts = []; keys = {}; sx = sz = 0; seenAt = {}; shown = ''; toldP = null; glitch = 0; L = new Ball(g); W = new Ground(); me = null; crowd(); me = list.get(id); if (!me) return; me.me = 1; me.x = me.z = 0; X = side(me.u, [.9, .1, .4]); F = cross(X, me.u); me.tear = .8; emote(me, 'wave');
+    leave(); cv = canvas; g = cv.getContext('2d'); hi = canvas.nextElementSibling; h = hi.getContext('2d'); api = a; api.me = id; list = new Map(); aim = ''; R = 0; things = []; casts = []; keys = {}; sx = sz = 0; seenAt = {}; shown = ''; toldP = null; glitch = 0; L = new Ball(g); W = new Ground(); me = null; crowd(); me = list.get(id); if (!me) return; me.me = 1; me.x = me.z = 0; X = side(me.u, [.9, .1, .4]); F = cross(X, me.u); me.tear = .8; emote(me, 'wave'); pen = null; batch = []; store = []; recent = []; loading = 0; loads++; today = Paint.day(); Paint.clear(); asked2 = performance.now();
     W.note = (e, k, who, s) => { if (e === me) { if (who && who !== me) api.say(`${who.acc.name} got you. ${s}.`, 2200); else if (KIND.includes(k)) api.say(s + '.', 1800); } else if (who === me && k !== 'hurt' && k !== 'hop') api.say(`${e.acc.name}: ${s}.`, 1800); }; W.glitch = s => { glitch = max(glitch, s); };
-    for (const e of W.ents) { if (e !== me) put(e); Fig.load(e.acc.look, (e.holo ? 'h' : 'hi') + (nOf(e) === 0 ? 'w' : '')); } on = true; last = performance.now(); hi.addEventListener('click', tap); if (a.stick) stick(a.stick); if (api.net) api.net.open(heard, hello); requestAnimationFrame(frame);
+    for (const e of W.ents) { if (e !== me) put(e); Fig.load(e.acc.look, (e.holo ? 'h' : 'hi') + (nOf(e) === 0 ? 'w' : '')); } on = true; last = performance.now(); pens(hi); reload(); if (a.stick) stick(a.stick); if (api.net) api.net.open(heard, hello); requestAnimationFrame(frame);
   }
-  function leave() { if (!on) return; send({ t: 'bye' }); on = false; if (me) clearTimeout(me.sf); clearTimeout(later); later = 0; if (api.net) api.net.close(); }
+  function leave() { if (!on) return; if (me) flush(true); pen = null; send({ t: 'bye' }); on = false; if (me) clearTimeout(me.sf); clearTimeout(later); later = 0; if (api.net) api.net.close(); }
   // the sphere on Explore: nobody on it, just a light that moves over it very slowly
   function peek(c) {
     const n = 132, r = 52, q = c.getContext('2d'), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; c.width = c.height = n; let was = 0;
@@ -227,5 +263,5 @@ const Ent = (() => {
     }; paint(performance.now());
   }
   const names = id => { const a = Magic.ok(id) ? FX.AB[kin(id)] : []; return a.slice(0, 1).map(q => [q[0], q[1]]); }; // what the power of a TIIT is called
-  return { enter, leave, power, act, names, talk: t => { if (me) speak(me, t); }, crowd: () => { if (on) crowd(); }, peek, get on() { return on; }, get me() { return me ? me.id : ''; }, debug: { heard, get list() { return list; }, get W() { return W; }, get mine() { return me; }, get L() { return L; }, get R() { return R; }, step, draw, create } };
+  return { enter, leave, power, act, names, talk: t => { if (me) speak(me, t); }, crowd: () => { if (on) crowd(); }, peek, get on() { return on; }, get me() { return me ? me.id : ''; }, debug: { heard, under, pens: () => pen, get list() { return list; }, get W() { return W; }, get mine() { return me; }, get L() { return L; }, get R() { return R; }, step, draw, create } };
 })();

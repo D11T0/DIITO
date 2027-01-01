@@ -609,3 +609,14 @@ div.bigthing{display:grid;place-items:center;overflow:hidden}.bigthing canvas,.b
 @media(max-height:620px){#vhome:is([data-tab=dress],[data-tab=make]) .dress{height:190px}}
 /* who goes into IIDON: the DIITO fills its box */
 .pickone button{overflow:hidden;min-width:0}.pickone canvas[data-hero]{width:145%;height:auto;aspect-ratio:1;max-width:none;justify-self:center;margin:-17% 0 -3%}
+
+/* IIDON: everything mirrored left and right. The stick and the power are the same size, with talking between them */
+.orb{--dock:118px;--edge:max(18px,calc(50% - 250px))}
+.orb .say{left:0;right:0;justify-items:center;text-align:center}.orb #entsay{left:16px;right:16px;text-align:center}
+.orb .mixes{right:auto;left:14px;top:var(--t);min-height:44px;padding:0;text-align:left}
+.orb .back{right:10px;top:var(--t)}
+.orb .stick{left:var(--edge);bottom:var(--b);width:var(--dock);height:var(--dock)}.orb .stick i{width:50px;height:50px;margin:-25px}
+.orb .pows{right:var(--edge);bottom:var(--b);width:var(--dock);height:var(--dock);transform:none}
+.orb .talks{left:50%;bottom:var(--b);height:var(--dock);transform:translateX(-50%);flex-direction:column;justify-content:center;gap:10px}.orb .talks button{width:88px;padding:0;min-height:46px}
+.orb .emos{left:14px;right:14px;margin:0 auto;bottom:calc(var(--b) + var(--dock) + 14px)}
+@media(max-width:359px){.orb{--dock:100px;--edge:12px}.orb .talks button{width:78px}}
