@@ -508,7 +508,7 @@ function denList() {
   let L = dwellers(); if (denTab === 'friends') L = L.filter(m => !m.own && onto(m.a.id)); if (denTab === 'top') { const n = new Map(L.map(m => [m, roomCount(m.a.id)])); L.sort((x, y) => n.get(y) - n.get(x) || y.born - x.born); }
   if (denOrder && $('.lobby', V.explore)) { const at = m => { const i = denOrder.indexOf(m.a.name); return i < 0 ? -1 : i; }; L.sort((x, y) => at(x) - at(y)); } denOrder = L.map(m => m.a.name); return L;
 }
-const denHall = () => { const L = denList(); return `<div class="hallhead"><h1><canvas data-iidon="THE DIITOS" data-fat width="600" height="100" role="img" aria-label="The DIITOS"></canvas></h1><p>Everyone's digital twin</p><div class="tabs">${[['top', 'Top'], ['new', 'New'], ['friends', 'Friends']].map(([k, n]) => `<button data-den1="${k}" aria-pressed="${denTab === k}">${n}</button>`).join('')}</div></div>${L.length ? `<div class="lobby">${L.map(({ a, own }) => `<div><button class="glimpse" data-den="${esc(a.id)}" ${own ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${own ? 'Your room' : `Visit ${esc(a.name)}'s room`}"></button><div class="plate"><button class="wide" style="--n:${[...a.name].length}" data-who="${esc(a.id)}" aria-label="${esc(a.name)}'s profile">${esc(a.name)}</button>${roomSmile(a)}</div></div>`).join('')}</div>` : '<div class="empty lobby1"><p>Follow someone and their room shows up here.</p></div>'}`; };
+const denHall = () => { const L = denList(); return `<div class="hallhead"><h1><canvas class="iidon" data-iidon="DIITOS" data-page width="300" height="92" role="img" aria-label="DIITOS"></canvas></h1><p>Everyone's digital twin</p><div class="tabs">${[['top', 'Top'], ['new', 'New'], ['friends', 'Friends']].map(([k, n]) => `<button data-den1="${k}" aria-pressed="${denTab === k}">${n}</button>`).join('')}</div></div>${L.length ? `<div class="lobby">${L.map(({ a, own }) => `<div><button class="glimpse" data-den="${esc(a.id)}" ${own ? 'data-act="home"' : `data-visit="${esc(a.id)}"`} aria-label="${own ? 'Your room' : `Visit ${esc(a.name)}'s room`}"></button><div class="plate"><button class="wide" style="--n:${[...a.name].length}" data-who="${esc(a.id)}" aria-label="${esc(a.name)}'s profile">${esc(a.name)}</button>${roomSmile(a)}</div></div>`).join('')}</div>` : '<div class="empty lobby1"><p>Follow someone and their room shows up here.</p></div>'}`; };
 const denPics = new Map(), denLife = new Map(); let denTurn = 0;
 // the pictures are kept when the page is written again, so nothing blinks
 function denHang() { $$('[data-den]', V.explore).forEach(b => { let c = denPics.get(b.dataset.den); if (!c) { c = document.createElement('span'); c.append(document.createElement('canvas'), Object.assign(document.createElement('em'), { hidden: true })); c.setAttribute('aria-hidden', 'true'); denPics.set(b.dataset.den, c); } b.append(c); }); }
@@ -520,7 +520,7 @@ function denStep(d, a, ms) {
   if (ms > d.talk) { if (d.say) { d.say = ''; d.talk = ms + rnd(2500, 8000); } else { d.say = quip(a); d.talk = ms + 2600; } }
   if (d.zap) return; if (d.to !== null) { const l = d.to - d.x, st = 1.7 * dt; d.dir = l > 0 ? 2 : 6; d.anim = 'walk'; if (Math.abs(l) <= st) { d.x = d.to; d.to = null; d.dir = 0; d.anim = ''; d.next = ms + rnd(300, 2200); } else d.x += Math.sign(l) * st; return; }
   if (d.anim && ms > d.until) { d.anim = ''; d.dir = 0; } if (d.anim || ms < d.next) return; const r = Math.random();
-  if (r < .55) d.to = Math.max(-2.5, Math.min(2.5, d.x + (Math.random() < .5 ? -1 : 1) * rnd(.9, 3.2))); else if (r < .75) { d.zap = zapOf(d, a, ms); d.dir = d.zap.side > 0 ? 2 : 6; d.say = `${Stuff.of(a)}!`; d.talk = ms + 1900; } else { const L = likesOf(a), k = ['wave', 'jump', 'hop', 'hop', 'squat', 'faint', 'danceA', 'love', 'claws', ...L.map(q => LIKES[q][0])]; d.anim = k[Math.floor(Math.random() * k.length)]; d.until = ms + (d.anim === 'faint' ? 2300 : d.anim === 'squat' ? 2000 : d.anim === 'jump' ? 1600 : rnd(1500, 3600)); d.t0 = ms; } d.next = ms + rnd(500, 1800);
+  if (r < .55) d.to = Math.max(-1.6, Math.min(1.6, d.x + (Math.random() < .5 ? -1 : 1) * rnd(.9, 3.2))); else if (r < .75) { d.zap = zapOf(d, a, ms); d.dir = d.zap.side > 0 ? 2 : 6; d.say = `${Stuff.of(a)}!`; d.talk = ms + 1900; } else { const L = likesOf(a), k = ['wave', 'jump', 'hop', 'hop', 'squat', 'faint', 'danceA', 'love', 'claws', ...L.map(q => LIKES[q][0])]; d.anim = k[Math.floor(Math.random() * k.length)]; d.until = ms + (d.anim === 'faint' ? 2300 : d.anim === 'squat' ? 2000 : d.anim === 'jump' ? 1600 : rnd(1500, 3600)); d.t0 = ms; } d.next = ms + rnd(500, 1800);
 }
 /* A DIITO's own magic, let loose in a room. It flies the way it does in IIDON, across to the far wall, and breaks up there */
 const ZAP = 1700, zapOf = (d, a, ms) => ({ at: ms, side: d.x > 0 ? -1 : 1, n: Magic.of(a).n, seed: Math.random() * 99 });
@@ -545,8 +545,8 @@ function denDraw(c, id) {
   const ms = performance.now(); c._dark = black(); c._at = ms; const a = person(id), em = c.parentNode.querySelector('em'); if (!a) return; let d = denLife.get(id); if (!d) denLife.set(id, d = { x: still ? 0 : rnd(-1.2, 1.2), z: Room.LANE, dir: 0, anim: '', until: 0, to: null, next: ms + rnd(200, 2500), talk: ms + rnd(500, 6000), say: '', zap: null, seed: rnd(0, 9), t0: 0 }); if (!still) denStep(d, a, ms);
   const t = still ? 1 : ms / 1000 + d.seed, lid = t % 4.3 < .13 ? 'shut' : 'on', anim = d.zap ? 'shoot' : d.anim || mood(a.pet), T = still ? 1 : d.anim && d.anim !== 'walk' && d.t0 ? (ms - d.t0) / 1000 : t, [roll, sink] = anim === 'faint' ? tumble(T) : [0, 0];
   if (!Room.ok) { Fig.show(c, a.look, anim, t, d.dir, black(), lid); } else {
-    Room.turn(0, Room.TILT); const far = Room.frame([[0, 0]], -1, 0, Room.TILT)[4], vw = 4.5, vh = vw * 147 / 134, to = Math.max(-1.1, Math.min(1.1, d.x * .7)), x = d.eye = still ? to : (d.eye ?? to) + (to - (d.eye ?? to)) * .12, y = vh / 2 - .95, U1 = c._u = 69, w = Math.round(vw * U1), h = Math.round(vh * U1); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    Room.draw(c, { rooms: [{ hex: Magic.of(a).hex, room: a.room, art: artOf(a), at: [0, 0] }], doors: [], eye: [x, y], far, folk: [{ look: alone(a.look), anim, t: T, dir: d.dir, cell: 0, x: d.x, y: sink, z: d.z, roll, lid }, ...palIn(d, a, ms, d.anim === 'walk' ? '' : d.anim)], t, still: true, dark: black() }); zapDraw(c, d, ms);
+    Room.turn(0, Room.TILT); const far = Room.frame([[0, 0]], -1, 0, Room.TILT)[4], U1 = c._u = Room.UNIT, w = 2 * Math.round((Room.DX + .12) * U1 / 2), h = 2 * Math.round(w * 147 / 134 / 2), x = 0, y = h / U1 / 2 - .68; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    Room.small(c, { room: { hex: Magic.of(a).hex, room: a.room, art: artOf(a) }, eye: [x, y], far, folk: [{ look: alone(a.look), anim, t: T, dir: d.dir, cell: 0, x: d.x, y: sink, z: d.z, roll, lid }, ...palIn(d, a, ms, d.anim === 'walk' ? '' : d.anim)], t, dark: black() }); zapDraw(c, d, ms);
     if (d.say) { const [X, Y] = Room.screen(c, { cell: 0, x: d.x, y: 0, z: d.z }); em.style.left = Math.max(34, Math.min(66, X / w * 100)) + '%'; em.style.bottom = (h - Y + 2.35 * U1) / h * 100 + '%'; }
   }
   if (em._w !== d.say) { em._w = d.say; em.hidden = !d.say; em.textContent = d.say; }
@@ -563,8 +563,8 @@ function palIn(d, a, ms, act) {
 setInterval(() => {
   if (document.hidden || view !== 'explore' || sort !== 'iidon' || only || sheet.open) return; const H = innerHeight, L = $$('[data-den] canvas:first-child', V.explore).filter(c => { const r = c.closest('button').getBoundingClientRect(); return r.bottom > -80 && r.top < H + 80; }); if (!L.length) return;
   const t0 = performance.now(), go1 = c => denDraw(c, c.closest('button').dataset.den), fresh = L.find(q => !q._at || q._dark !== black()); if (fresh) return go1(fresh); if (still) { const c = L.find(q => t0 - q._at > 5000); if (c) go1(c); return; }
-  for (let i = 0; i < L.length && performance.now() - t0 < 12; i++) go1(L[denTurn++ % L.length]);
-}, 70);
+  for (let i = 0; i < L.length && performance.now() - t0 < 14; i++) go1(L[denTurn++ % L.length]);
+}, 50);
 
 /* ---------- profile ---------- */
 function drawYou() {
@@ -676,7 +676,7 @@ const bow1 = document.createElement('canvas'); bow1.width = 400; bow1.height = 1
 function drawTitle(cv, t) {
   const face = "400 120px 'Jersey 10'", says = cv.dataset.iidon; if (cv._says !== says) { if (!document.fonts.check(face)) { document.fonts.load(face); cv._wait = (cv._wait || 0) + 1; if (cv._wait < 40) return false; } cv._says = says; const c = cv._c = document.createElement('canvas'), m = c.getContext('2d'); m.font = face; c.width = cv.width = Math.ceil(m.measureText(says).width) + 44 + ('fat' in cv.dataset ? says.length * 10 : 0); c.height = cv.height = 92; }
   const c = cv._c, W = c.width, H = c.height, m = c.getContext('2d'), x = cv.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.font = face; m.lineJoin = 'miter'; if ('fat' in cv.dataset) { m.lineWidth = 6; let at = 22; for (const l of says) { m.fillText(l, at, 82); m.strokeText(l, at, 82); at += m.measureText(l).width + 10; } } else { m.lineWidth = 4; m.fillText(says, 22, 82); m.strokeText(says, 22, 82); }
-  drawFoil(bow1, t, says === 'IIDON' || black() !== ('fat' in cv.dataset)); m.globalCompositeOperation = 'source-in'; m.imageSmoothingEnabled = false; m.drawImage(bow1, 0, 0, 400 * 6, 16 * 6); // deep on the white sphere and on white buttons, bright on black ones
+  drawFoil(bow1, t, says === 'IIDON' || black() !== ('fat' in cv.dataset || 'page' in cv.dataset)); m.globalCompositeOperation = 'source-in'; m.imageSmoothingEnabled = false; m.drawImage(bow1, 0, 0, 400 * 6, 16 * 6); // deep on the white sphere and on white buttons, bright on black ones
   x.clearRect(0, 0, W, H); const g = t % 2900, bad = !still && (g < 330 || g > 1650 && g < 1820), beat = Math.floor(t / 80); if (!bad) return x.drawImage(c, 0, 0);
   for (let i = 0; i < 6; i++) { const y = Math.round(H * i / 6), h = Math.round(H * (i + 1) / 6) - y, k = Math.abs(Math.sin(beat * 12.9 + i * 78.2) * 43758.5) % 1; x.drawImage(c, 0, y, W, h, k < .5 ? 0 : Math.round((k - .75) * 84), y, W, h); }
 }
@@ -991,7 +991,7 @@ function moveThing(k, to) { if (!to) return; if (/^thing/.test(k)) { const i = +
 function pickThing(k) { if (/^thing/.test(k)) { thing = +k.slice(5); part = 'things'; } else part = k === 'window' ? 'wall' : k; aside(); pane(); }
 function addThing(t) { const n = acc().room.things.length; if (n >= Room.MANY) { toast(`A room holds ${Room.MANY} things. Take one out first.`); return false; } const R = acc().room, flat = q => Room.RUG(q.k) || q.how === 'rug' || q.how === 'wall', others = [...R.things.filter(q => !flat(q)), ...['bed', 'fridge'].map(k => ({ k, ...Room.AT[k], ...(Number.isFinite(R[k].x) ? { x: R[k].x, z: R[k].z ?? Room.AT[k].z } : {}) }))]; if (Room.WALLED(t.k)) t = { ...t, how: 'wall' }; let best = null, low = 1e9;
   const high = [...R.things.filter(q => q.how === 'wall'), ...['window', 'poster'].map(k => ({ k: 'made', how: 'wall', x: R[k].x ?? Room.AT[k].x, y: 2.7 + (R[k].y ?? Room.AT[k].y) }))];
-  for (let i = 0; i < 90 && low > 0; i++) { const q = Room.fit({ x: rnd(-2.9, 2.9), z: rnd(-2.3, 1), y: rnd(1.4, 4.6), r: 0, ...t }), [w, h] = Room.half(q), over = q.how === 'wall' ? high.reduce((s, o) => s + Math.max(0, w + .75 - Math.abs(q.x - o.x)) * Math.max(0, 1.3 - Math.abs(q.y - o.y)), 0) : flat(q) ? 0 : others.reduce((s, o) => { const [a, b] = Room.half(o); return s + Math.max(0, w + a - Math.abs(q.x - o.x)) * Math.max(0, h + b - Math.abs(q.z - o.z)); }, 0); if (over < low) { low = over; best = q; } } // the emptiest spot of a few
+  for (let i = 0; i < 90 && low > 0; i++) { const q = Room.fit({ x: rnd(-2.3, 2.3), z: rnd(-2, .8), y: rnd(1.4, 3.8), r: 0, ...t }), [w, h] = Room.half(q), over = q.how === 'wall' ? high.reduce((s, o) => s + Math.max(0, w + .75 - Math.abs(q.x - o.x)) * Math.max(0, 1.3 - Math.abs(q.y - o.y)), 0) : flat(q) ? 0 : others.reduce((s, o) => { const [a, b] = Room.half(o); return s + Math.max(0, w + a - Math.abs(q.x - o.x)) * Math.max(0, h + b - Math.abs(q.z - o.z)); }, 0); if (over < low) { low = over; best = q; } } // the emptiest spot of a few
   setThings(L => [...L, best]); thing = n; part = 'things'; aside(); return true; }
 function thingsPane(a) {
   const L = a.room.things, t = L[thing], T = Room.THINGS, own = ['thing', 'art', 'item'].flatMap(k => mineOf(k)), name = t && (t.id && obj(own.find(q => q.id === t.id)).name || (t.k === 'made' ? t.art ? 'Art' : 'Design' : T[t.k][0]));
@@ -1103,13 +1103,13 @@ V.home.addEventListener('pointermove', e => {
   if (!g.d) { // a thing in your own room moves with the finger. Anywhere else, the finger turns the whole house
     if (!g.go && far < 8) return; const own = tabNow() === 'room' && g.p && homes()[g.p.cell] && homes()[g.p.cell].id === S.active && /^(bed|fridge|window|poster|thing\d+)$/.test(g.p.k) ? g.p.k : ''; g.go = 1;
     if (own) { const room = acc().room, i = /^thing/.test(own) ? +own.slice(5) : -1, t = i < 0 ? { k: own, ...Room.AT[own], ...room[own] } : room.things[i]; if (!t) return; const wall = own === 'window' || own === 'poster' || t.how === 'wall', q = Room.grab(cv, e, g.p.cell, wall); if (!q) return; g.off ??= [q.x - t.x, wall ? q.y - (t.y || 0) : q.z - t.z];
-      if (own === 'window' || own === 'poster') g.to = { x: Math.max(-2.5, Math.min(2.5, q.x - g.off[0])), y: Math.max(Room.HANG[0], Math.min(Room.HANG[1], q.y - g.off[1])) }; else { const f = Room.fit({ ...t, k: t.k, x: q.x - g.off[0], ...(wall ? { y: q.y - g.off[1] } : { z: q.z - g.off[1] }) }); g.to = wall ? { x: f.x, y: f.y } : { x: f.x, z: f.z }; }
+      if (own === 'window' || own === 'poster') g.to = { x: Math.max(-1.8, Math.min(1.8, q.x - g.off[0])), y: Math.max(Room.HANG[0], Math.min(Room.HANG[1], q.y - g.off[1])) }; else { const f = Room.fit({ ...t, k: t.k, x: q.x - g.off[0], ...(wall ? { y: q.y - g.off[1] } : { z: q.z - g.off[1] }) }); g.to = wall ? { x: f.x, y: f.y } : { x: f.x, z: f.z }; }
       g.own = own; Room.hold({ cell: g.p.cell, k: own, ...g.to }); return; }
     VIEW.yaw = Math.max(-1.25, Math.min(1.25, g.view[0] - dx * .0075)); VIEW.pitch = Math.max(.04, Math.min(1.2, g.view[1] + dy * .006)); return;
   }
   if (g.d) { // carried around by the head, even into somebody else's room
     if (g.hug || g.d.busy) return; if (!g.up && far < 9) return; const d = g.d; if (!g.up) { g.up = 1; halt(d); d.woke = 1; d.held = 1; d.roll = 0; speak('Hey'); }
-    const p = Room.at(cv, e); if (p) { d.cell = p.cell; d.x = Math.max(-2.8, Math.min(2.8, p.x)); d.y = Math.max(.1, Math.min(Room.H - 1.8, p.y - 1.1)); d.z = Z; d.dir = 0; }
+    const p = Room.at(cv, e); if (p) { d.cell = p.cell; d.x = Math.max(-2.1, Math.min(2.1, p.x)); d.y = Math.max(.1, Math.min(Room.H - 1.8, p.y - 1.1)); d.z = Z; d.dir = 0; }
   }
 });
 for (const n of ['pointerup', 'pointercancel']) V.home.addEventListener(n, e => {
@@ -1176,7 +1176,7 @@ addEventListener('message', e => { const D = $('#tiitd'), f = D && $('iframe', D
 const KEPT = () => boss ? [] : [0, 2];
 function trade() { if (!cloud || !cloud.user || boss || sheet.open || trade.done) return; const a = S.accounts.find(q => [0, 2].includes(q.num)); if (!a) return; trade.done = 1; open('Pick a new magic', `<p>${esc(Stuff.of(a))} belongs to MOZOW now. Everything ${esc(full(a))} has made stays yours, and only the numeral, color and magic change.</p><div class="stack" style="margin-top:14px"><button class="btn" data-trade="${esc(a.id)}">Choose</button><button class="btn line" data-close>Later</button></div>`); }
 function magicSheet(id) { const a = person(id), m = a && Magic.of(a); if (!m) return; open(esc(Stuff.NAMES[m.n]), `<div class="spell">${Stuff.dot(m.n)}<b class="wide">${m.num}</b></div><dl class="lore">${[['Color', m.color], ['Animal', m.animal], ['Stone', m.stone], ['Flower', m.flower]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p>In IIDON: splashes ${esc(Stuff.NAMES[m.n].toLowerCase())}.</p><button class="btn" data-go="ent" style="margin-top:14px">Go to IIDON</button>`); }
-const spellLine = m => m ? `${Stuff.dot(m.n)}<div><b class="wide">${m.num}</b><strong>${esc(Stuff.NAMES[m.n])}</strong><small>${esc(m.color)}</small><small>${Ent.names(m.n).map(q => esc(q[0])).join(', ')}</small></div>` : '<p>Three powers in IIDON, a numeral for your name and a color for your posts.</p>';
+const spellLine = m => m ? `${Stuff.dot(m.n)}<div><b class="wide">${m.num}</b><strong>${esc(Stuff.NAMES[m.n])}</strong><small>${esc(m.color)}</small><small>${Ent.names(m.n).map(q => esc(q[0])).join(', ')}</small></div>` : '<p>One power in IIDON, a numeral for your name and a color for your posts.</p>';
 /* hero form, used for a new identity and for editing one */
 let photo = null; // the picture being chosen: { img, x, y }, where x and y say how far it was dragged from the middle
 function drawPhoto() {
@@ -1644,7 +1644,7 @@ function drawEnt() {
     aim: p => { clearTimeout(back); if (!p) return rest(); delete tip.dataset.hint; tip.innerHTML = `<button class="who" data-who="${esc(p.id)}">${esc(full(p))}</button> ${esc(Stuff.of(p))}${entPeople().includes(p) ? '' : ', hologram'}`; },
     cool: L => L.forEach(([s, u], i) => { const b = pows[i]; b.style.setProperty('--cd', u * 100 + '%'); b.toggleAttribute('data-cd', s > 0); $('b', b).textContent = s > 0 ? Math.ceil(s) : ''; }), glitch: on => box.toggleAttribute('data-glitch', !!on && !still) });
   // a power goes off the moment a finger lands
-  pows.forEach((b, i) => { b.addEventListener('pointerdown', e => { e.preventDefault(); Ent.power(i); }); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', e => { if (!e.detail) Ent.power(i); }); });
+  pows.forEach((b, i) => { b.addEventListener('pointerdown', e => { e.preventDefault(); Ent.power(); }); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', e => { if (!e.detail) Ent.power(); }); });
   $('.balls', box).addEventListener('pointerdown', () => { drawEnt.emo(false); });
   entTell();
 }

@@ -2,7 +2,7 @@
 (() => {
 const { Pen, AB, over, under, bones, hs, burst } = FX, S = Math.sin, K = Math.cos, R = Math.random, mix = FX.mix
 const SHOT = .58, HOLD = { 0: [1.2, 1, 1.15], 2: [1.25, 1, 1.5], 4: [1, .95, 1.5], 6: [1.35, 1, 1.5], 7: [1.4, 1, 1.85], 11: [1.25, 1, 1.5], 13: [1.3, 1.1, 1.6], 14: [1.1, 1.1, 1.8], 15: [1.1, 1.5, 1.9], 16: [1.05, 1.25, 1.4], 17: [1, 1.3, 1.2], 18: [1.4, 1, 1.75], 19: [1.3, 1.1, 1.85], 20: [1, 1.25, 1.3], 21: [1.2, 1.15, 1.4] }
-const WT = [.14, .36, .48, .6, .85, 1.15], CD = [1.6, 4, 14] // seconds between uses
+const WT = [.14, .36, .48, .6, .85, 1.15], CD = [1.6, 4, 7] // seconds between uses
 const LOCK = ['web', 'held', 'root', 'gold', 'ice', 'nap', 'clay', 'bub', 'ball', 'float', 'gum'], SLOW = { ink: .5, slow: .5, slime: .38, sink: .3, zap: .2, tiny: .8, big: .85, ride: 1.9, hide: 1.35, panic: 1.5 }
 const KIND = ['heal', 'hide', 'ride', 'shield', 'big'], say = { slow: 'Slowed down', heal: 'Feeling good', web: 'Webbed', ink: 'Inked', blind: 'Blinded', slime: 'Slimed', clay: 'Stuck in clay', gum: 'Gummed', root: 'Rooted', held: 'Grabbed', ice: 'Frozen', panic: 'Too hot', zap: 'Zapped', nap: 'Asleep', dizzy: 'Dizzy', scram: 'Scrambled', dance: 'Dancing', puppet: 'Mind controlled', copy: 'Copying', gold: 'Solid gold', float: 'Floating', tiny: 'Tiny', big: 'Huge', xray: 'See-through', sink: 'Sinking', slip: 'Slipping', bub: 'In a bubble', ball: 'Rolled up', hop: 'Jumping', hurt: 'Hit', hide: 'Hidden', ride: 'Cloud riding', shield: 'Shielded' }
 class Ent {
@@ -91,5 +91,17 @@ let PT; const patterns = () => PT || (PT = rawOf('art/patterns.png').then(p => (
 const BOW = (() => { const K_ = [[255, 45, 85], [255, 140, 0], [255, 214, 0], [25, 216, 107], [0, 190, 255], [90, 61, 255], [255, 45, 208]]; return Array.from({ length: 42 }, (_, i) => { const k = Math.floor(i / 6), f = i % 6 / 6; return K_[k].map((c, n) => Math.round((c + (K_[(k + 1) % 7][n] - c) * f) * .88)) }) })()
 function rainbow(cv, text, px = 64, lw = 3) { const g = cv.getContext('2d'), c = document.createElement('canvas'), m = c.getContext('2d'), f = document.createElement('canvas'), q = f.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let ready = 0; const draw = t => { if (!ready) return; const W = c.width, H = c.height; f.width = Math.ceil(W / 5); f.height = Math.ceil(H / 5); const im = q.createImageData(f.width, f.height); for (let j = 0; j < f.height; j++)for (let i = 0; i < f.width; i++) { const b = BOW[((Math.floor(i * .55 + j * .5 - (still ? 0 : t / 160)) % 42) + 42) % 42], o = (j * f.width + i) * 4; im.data[o] = b[0]; im.data[o + 1] = b[1]; im.data[o + 2] = b[2]; im.data[o + 3] = 255 } q.putImageData(im, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false; g.drawImage(f, 0, 0, f.width * 5, f.height * 5); g.globalCompositeOperation = 'destination-in'; g.drawImage(c, 0, 0) }
   const face = `400 ${px}px "Jersey 10"`; document.fonts.load(face).then(() => { m.font = face; const sp = px * .07; cv.width = c.width = Math.ceil(m.measureText(text).width + text.length * sp) + 8; cv.height = c.height = Math.ceil(px * .76); m.font = face; m.lineWidth = lw; m.lineJoin = 'miter'; let at = 4; for (const l of text) { m.fillText(l, at, px * .68); m.strokeText(l, at, px * .68); at += m.measureText(l).width + sp } ready = 1; draw(0); if (!still) setInterval(() => document.hidden || cv.offsetParent && draw(performance.now()), 80) }) }
-window.WORLD = { World, Ent, CD, SHOT, paint, patterns, ramp, rawOf, load, rainbow, say, KIND }
+// the same letters as the IIDON title in DIITO: the size, the spacing, the big squares of rainbow and the little glitch
+function title(cv, text) {
+  const face = '400 120px "Jersey 10"', c = document.createElement('canvas'), m = c.getContext('2d'), f = document.createElement('canvas'), q = f.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches; f.width = 400; f.height = 16; const im = q.createImageData(400, 16)
+  const draw = t => {
+    const W = c.width, H = c.height, x = cv.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.font = face; m.lineWidth = 4; m.lineJoin = 'miter'; m.fillText(text, 22, 82); m.strokeText(text, 22, 82)
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 400; i++) { const b = BOW[((Math.floor(i * .8 + j * .5 - (still ? 0 : t / 160)) % 42) + 42) % 42], o = (j * 400 + i) * 4; for (let n = 0; n < 3; n++) im.data[o + n] = b[n] * .955; im.data[o + 3] = 255 } q.putImageData(im, 0, 0)
+    m.globalCompositeOperation = 'source-in'; m.imageSmoothingEnabled = false; m.drawImage(f, 0, 0, 2400, 96); x.clearRect(0, 0, W, H)
+    const g = t % 2900, bad = !still && (g < 330 || g > 1650 && g < 1820), beat = Math.floor(t / 80); if (!bad) return x.drawImage(c, 0, 0)
+    for (let i = 0; i < 6; i++) { const y = Math.round(H * i / 6), h = Math.round(H * (i + 1) / 6) - y, k = Math.abs(Math.sin(beat * 12.9 + i * 78.2) * 43758.5) % 1; x.drawImage(c, 0, y, W, h, k < .5 ? 0 : Math.round((k - .75) * 84), y, W, h) }
+  }
+  document.fonts.load(face).then(() => { m.font = face; cv.width = c.width = Math.ceil(m.measureText(text).width) + 44; cv.height = c.height = 92; draw(600); if (!still) setInterval(() => document.hidden || cv.offsetParent && draw(performance.now()), 80) })
+}
+window.WORLD = { World, Ent, CD, SHOT, paint, patterns, ramp, rawOf, load, rainbow, title, say, KIND }
 })()

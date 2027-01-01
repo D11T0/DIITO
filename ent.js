@@ -1,5 +1,5 @@
 /* IIDON: a white ball with nothing on it, where everybody meets. The more people are in it, the bigger it is. Each person has one identity in here at a time.
-   You walk with the stick, use the three powers of your TIIT, talk out loud and use emotes. How powers look and what they do is in fx.js, and what two of them make together in power.js.
+   You walk with the stick, use the power of your TIIT, talk out loud and use emotes. How powers look and what they do is in fx.js, and what two of them make together in power.js.
    Whoever is away has a glitchy hologram on the ball. It never says anything. When they come in, they take it over. Nothing here is saved.
    Places on the ball are arrows of length 1 from its middle. The powers live on a flat plane around you (a DIITO is 67 tall), and the pen bends that plane onto the ball. */
 const Ent = (() => {
@@ -108,10 +108,10 @@ const Ent = (() => {
   }
 
   /* ---------- powers ---------- */
-  function power(i) {
+  function power(i = 2) { // everybody has one power: the big one of their TIIT
     if (!me || me.cast || me.cd[i] > 0) return false; if (me.stuck) { api.say('You are stuck.'); return false; } me.act = ''; me.st.dance = 0; let o = list.get(aim); if (!o || near(o.u, me.u) > 170 || o.has('hide')) { o = null; let low = 1e9; for (const e of list.values()) { if (e === me || e.has('hide')) continue; const x = e.x - me.x, z = e.z - me.z, d = hypot(x, z), a = abs(Math.atan2(sin(Math.atan2(x, z) - me.a), cos(Math.atan2(x, z) - me.a))); if (d > 150 || a > (me.go ? .75 : 1.6)) continue; const q = d * (1 + a) + (e.holo ? 40 : 0); if (q < low) { low = q; o = e; } } }
     me.foe = null; if (o) { me.foe = o; face(me, o); } else me.aim = me.a; if (!W.use(me, i)) return false; const d = unit(add(by(X, sin(me.aim)), F, cos(me.aim))), p = o ? o.u : unit(add(by(me.u, cos(.2)), d, sin(.2))); send({ t: 'cast', to: o ? o.id : '', p: r3(p), r: round(rnd() * 100) / 100, i }); meet(me, o);
-    if (o && o.holo && rnd() < .5 && Power.mix(nOf(me), nOf(o)) && !o.cast) { o.foe = me; face(o, me); W.use(o, 0, true); meet(o, me); } return true; // a hologram answers when its magic goes with yours
+    if (o && o.holo && rnd() < .5 && Power.mix(nOf(me), nOf(o)) && !o.cast) { o.foe = me; face(o, me); W.use(o, 2, true); meet(o, me); } return true; // a hologram answers when its magic goes with yours
   }
   // two powers that meet make something new. Only the phones of the two who did it decide
   function meet(e, o) {
@@ -191,7 +191,7 @@ const Ent = (() => {
     W.step(dt); const mx = me.x - me.x1, mz = me.z - me.z1; for (const e of W.ents) { if (e !== me) shift(e, e.x - e.x1, e.z - e.z1); e.dirn = ((round(e.a / (PI / 4)) % 8) + 8) % 8; e.yaw = e.dirn * PI / 4; } for (const e of W.ents) pet(e, dt, ms); mine(mx, mz);
     for (const t of things) if (ms > t.at + 400) for (const e of W.ents) { const a = near(e.u, t.u); if (a > 26) t.in.delete(e.id); else if (a < 15 && !t.in.has(e.id)) { t.in.add(e.id); touch(t, e); } } things = things.filter(t => ms < t.till);
     glitch = max(0, glitch - dt, me.has('scram') ? .1 : 0); api.glitch && api.glitch(glitch > 0);
-    if (ms - toldAt > (me.go || !toldP || near(toldP, me.u) > 3 ? 330 : 20000) || me.go !== toldGo && ms - toldAt > 90) tell(); const c = me.cd.map(v => Math.ceil(v * 5)).join(); if (c !== shown) { shown = c; api.cool(me.cd.map((v, i) => [v, v / CD[i]])); }
+    if (ms - toldAt > (me.go || !toldP || near(toldP, me.u) > 3 ? 330 : 20000) || me.go !== toldGo && ms - toldAt > 90) tell(); const c = me.cd.map(v => Math.ceil(v * 5)).join(); if (c !== shown) { shown = c; api.cool([[me.cd[2], me.cd[2] / CD[2]]]); }
   }
   function fit() { const b = cv.getBoundingClientRect(); if (!b.width) return false; dpr = min(3, devicePixelRatio || 1); const k = max(1, round(dpr * .67)), even = abs(k / dpr - .667) < .12; px = even ? k / dpr : dpr < 1.3 ? 1 : .667; const a = Math.ceil(b.width / px), c = Math.ceil(b.height / px); if (a !== w || c !== hh || cv.width !== a) { w = cv.width = a; hh = cv.height = c; cv.style.imageRendering = even || dpr < 1.3 ? 'pixelated' : 'auto'; hi.width = round(b.width * dpr); hi.height = round(b.height * dpr); } cv.style.width = w * px + 'px'; cv.style.height = hh * px + 'px'; return true; }
   function frame(ms) { if (!on) return; requestAnimationFrame(frame); if (document.hidden) { last = ms; return; } const dt = min(.05, (ms - last) / 1000); if (dt < .011) return; last = ms; if (!fit()) return; step(dt, ms); draw(ms); }
@@ -202,7 +202,7 @@ const Ent = (() => {
     const nub = el.firstElementChild; let id = null; const mv = e => { const b = el.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, m = hypot(x, y) || 1, q = min(1, b.width * .33 / m); nub.style.transform = `translate(${x * q}px,${y * q}px)`; const k = m < 9 ? 0 : min(1, m / (b.width * .3)); sx = x / m * k; sz = y / m * k; }, up = e => { if (e.pointerId !== id) return; id = null; sx = sz = 0; nub.style.transform = ''; };
     el.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; try { el.setPointerCapture(id); } catch (x) {} mv(e); }); el.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, up);
   }
-  const KEY = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['y', -1], ArrowDown: ['y', 1] }; const press = e => { if (!on || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; if (e.type === 'keydown' && /^[123]$/.test(e.key)) { power(+e.key - 1); return; } const k = KEY[e.key]; if (!k) return; e.preventDefault(); if (e.type === 'keydown') keys[k[0]] = k[1]; else if (keys[k[0]] === k[1]) keys[k[0]] = 0; };
+  const KEY = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['y', -1], ArrowDown: ['y', 1] }; const press = e => { if (!on || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; if (e.type === 'keydown' && /^[123]$/.test(e.key)) { power(); return; } const k = KEY[e.key]; if (!k) return; e.preventDefault(); if (e.type === 'keydown') keys[k[0]] = k[1]; else if (keys[k[0]] === k[1]) keys[k[0]] = 0; };
   addEventListener('keydown', press); addEventListener('keyup', press); addEventListener('blur', () => { keys = {}; sx = sz = 0; });
   document.addEventListener('visibilitychange', () => { if (!on) return; if (document.hidden) send({ t: 'bye' }); else hello(); }); addEventListener('pagehide', () => { if (on) send({ t: 'bye' }); });
   const hello = () => { if (me) send({ t: 'hi', p: r3(me.u) }); };
@@ -224,6 +224,6 @@ const Ent = (() => {
       q.putImageData(im, 0, 0);
     }; paint(performance.now());
   }
-  const names = id => { const a = Magic.ok(id) ? FX.AB[kin(id)] : []; return a.map(q => [q[0], q[1]]); }; // what the three powers of a TIIT are called
+  const names = id => { const a = Magic.ok(id) ? FX.AB[kin(id)] : []; return a.slice(2).map(q => [q[0], q[1]]); }; // what the power of a TIIT is called
   return { enter, leave, power, act, names, talk: t => { if (me) speak(me, t); }, crowd: () => { if (on) crowd(); }, peek, get on() { return on; }, get me() { return me ? me.id : ''; }, debug: { heard, get list() { return list; }, get W() { return W; }, get mine() { return me; }, get L() { return L; }, get R() { return R; }, step, draw, create } };
 })();

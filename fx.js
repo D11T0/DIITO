@@ -229,7 +229,7 @@ window.FX = { Pen, AB, PAL, over, under, bones, Fx, burst, puff, hs, lv, rn, sm,
 (() => {
 const { Pen, AB, over, under, bones, hs, burst } = FX, S = Math.sin, K = Math.cos, R = Math.random, mix = FX.mix
 const SHOT = .58, HOLD = { 0: [1.2, 1, 1.15], 2: [1.25, 1, 1.5], 4: [1, .95, 1.5], 6: [1.35, 1, 1.5], 7: [1.4, 1, 1.85], 11: [1.25, 1, 1.5], 13: [1.3, 1.1, 1.6], 14: [1.1, 1.1, 1.8], 15: [1.1, 1.5, 1.9], 16: [1.05, 1.25, 1.4], 17: [1, 1.3, 1.2], 18: [1.4, 1, 1.75], 19: [1.3, 1.1, 1.85], 20: [1, 1.25, 1.3], 21: [1.2, 1.15, 1.4] }
-const WT = [.14, .36, .48, .6, .85, 1.15], CD = [1.6, 4, 14] // seconds between uses
+const WT = [.14, .36, .48, .6, .85, 1.15], CD = [1.6, 4, 7] // seconds between uses
 const LOCK = ['web', 'held', 'root', 'gold', 'ice', 'nap', 'clay', 'bub', 'ball', 'float', 'gum'], SLOW = { ink: .5, slow: .5, slime: .38, sink: .3, zap: .2, tiny: .8, big: .85, ride: 1.9, hide: 1.35, panic: 1.5 }
 const KIND = ['heal', 'hide', 'ride', 'shield', 'big'], say = { slow: 'Slowed down', heal: 'Feeling good', web: 'Webbed', ink: 'Inked', blind: 'Blinded', slime: 'Slimed', clay: 'Stuck in clay', gum: 'Gummed', root: 'Rooted', held: 'Grabbed', ice: 'Frozen', panic: 'Too hot', zap: 'Zapped', nap: 'Asleep', dizzy: 'Dizzy', scram: 'Scrambled', dance: 'Dancing', puppet: 'Mind controlled', copy: 'Copying', gold: 'Solid gold', float: 'Floating', tiny: 'Tiny', big: 'Huge', xray: 'See-through', sink: 'Sinking', slip: 'Slipping', bub: 'In a bubble', ball: 'Rolled up', hop: 'Jumping', hurt: 'Hit', hide: 'Hidden', ride: 'Cloud riding', shield: 'Shielded' }
 class Ent {

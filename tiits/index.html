@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>TIIT picker</title>
-<meta name="claude:search" content="The TIIT picker for DIITO. The first screen says TRUTH IIN TAROT in rainbow, CHOOSE YOUR POWER under it, and shows the TIIT chart. Tapping a TIIT opens a pixel stage where IIVE or ATOM uses that TIIT's two basic abilities and one special ability on the other. Optional animal parts turn on and off. White page, black outlines, pixel lettering.">
+<meta name="claude:search" content="The TIIT picker for DIITO. The first screen says TRUTH IIN TAROT in rainbow, CHOOSE YOUR POWER under it, and shows the TIIT chart. Tapping a TIIT opens a pixel stage where IIVE or ATOM uses that TIIT's one power on the other. Optional animal parts turn on and off. White page, black outlines, pixel lettering.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @font-face{font-family:"Jersey 10";src:url(fonts/jersey10-latin.woff2) format("woff2")}
@@ -41,7 +41,7 @@ h1,h2,p{margin:0;font-weight:400}[hidden]{display:none!important}
 h2{font:400 46px/.82 "Jersey 10",sans-serif;letter-spacing:-.01em}
 #sub{flex:1;text-align:right;font-size:19px;line-height:1.05;text-wrap:balance}#sub span{display:flex;justify-content:flex-end;align-items:center;gap:7px;padding-top:3px}#sub i{width:16px;height:16px;border-radius:50%;border:2.5px solid #000;background:var(--c)}
 #abil{display:grid;gap:7px;padding:12px 16px 0}
-#abil button{display:grid;grid-template-columns:minmax(0,9.2em) 1fr;align-items:center;gap:10px;min-height:54px;padding:6px 12px;border:var(--l) solid #000;text-align:left;background:#fff;border-radius:14px}
+#abil button{display:grid;gap:4px;align-items:center;min-height:54px;padding:6px 12px;border:var(--l) solid #000;text-align:left;background:#fff;border-radius:14px}
 #abil b{font:400 25px/.9 "Jersey 10",sans-serif}#abil small{font-size:17px;line-height:1.02;text-transform:none;letter-spacing:.01em}#abil em{display:block;font:400 15px/1 "Jersey 15",monospace;font-style:normal;padding-bottom:3px}
 #abil button[aria-pressed=true]{background:#000;color:#fff}
 .row{display:flex;gap:6px;padding:8px 16px 0}.row .pill{flex:1 1 auto;padding:4px 8px;font-size:18px}
@@ -60,7 +60,7 @@ h2{font:400 46px/.82 "Jersey 10",sans-serif;letter-spacing:-.01em}
     <header><button class="pill" data-back="1">All TIITs</button><span id="only">Exclusive</span><button class="pill" data-next="1">Next</button></header>
     <div id="stage"><canvas width="216" height="184" role="img" aria-label="The power in action"></canvas><div id="who" role="group" aria-label="Body"><button class="pill" data-b="0">IIVE</button><button class="pill" data-b="1">ATOM</button></div><p id="tell"></p></div>
     <div id="name"><h2 id="power"></h2><p id="sub"></p></div>
-    <div id="abil" role="group" aria-label="Abilities"></div>
+    <div id="abil" role="group" aria-label="Power"></div>
     <div class="row" id="parts" role="group" aria-label="Animal parts"></div>
     <div id="foot"><button id="pick" data-pick="1"></button></div>
   </div>
@@ -68,11 +68,11 @@ h2{font:400 46px/.82 "Jersey 10",sans-serif;letter-spacing:-.01em}
 <script src="tiits.js"></script><script src="chart.js"></script><script src="fx.js"></script><script src="world.js"></script>
 <script>
 {
-  const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], { World, Ent, paint, patterns, rawOf, rainbow, KIND } = WORLD
+  const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], { World, Ent, paint, patterns, rawOf, title, KIND } = WORLD
   const S = { v: 'pick', c: 0, n: 0, b: 0, i: 0, on: {}, pick: '' }; try { const k = JSON.parse(localStorage.getItem('tiit4') || 'null'); if (k && TIITS[k.n] && CHART[k.c]) Object.assign(S, k, { v: 'pick' }) } catch { /* starts at O */ }
   const parts = () => TIITS[S.n].parts.map(p => p[0]).filter(p => (S.on[S.n] || []).includes(p)), txt = (tag, c, t) => Object.assign(document.createElement(tag), { className: c, textContent: t })
   const H = new URLSearchParams(location.hash.slice(1)), APP = H.get('app') && parent !== window, NUMS = k => (H.get(k) || '').split(',').filter(Boolean).map(Number), TAKEN = NUMS('taken'), KEPT = NUMS('kept'); if (APP) { const n = H.get('n'); S.b = +H.get('b') ? 1 : 0; S.c = S.n = n && TIITS[n] ? +n : S.c; $('#leave').hidden = false }
-  rainbow($('#truth'), 'TRUTH IIN TAROT', 88, 2)
+  title($('#truth'), 'TRUTH IIN TAROT')
   // ---- a body made of layers: the DIITO, and every animal part on its own
   const got = {}; const fetchSkin = (n, k) => got[n + '.' + k] ||= (async () => {
     const nm = 'p' + n + 'ia'[k], J = await (await fetch(`spr/${nm}.json`)).json(), pat = await patterns(), L = {}; await Promise.all(Object.keys(J.lay).map(async q => { L[q] = { ...await rawOf(J.png[q]), at: J.lay[q] } }))
@@ -108,18 +108,18 @@ h2{font:400 46px/.82 "Jersey 10",sans-serif;letter-spacing:-.01em}
     const c = TIITS[S.c], l = c ? [c.num, c.title, c.color] : LATER[S.c], [x, y, r] = CHART[S.c], sel = $('#sel'); sel.setAttribute('cx', x); sel.setAttribute('cy', y); sel.setAttribute('r', r + 1); $$('.dot').forEach(d => d.setAttribute('r', d.dataset.d === String(S.c) ? 21 : 13)); $$('#chart button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === String(S.c)))
     $('.who').replaceChildren(`${l[0]}: ${l[1]}`, txt('span', '', l[2])); $('[data-open]').hidden = !c; $('#later').hidden = !!c; if (c) $('[data-open]').textContent = `See ${c.power}`
     $('#stage').style.setProperty('--s', t.stage); $('#power').textContent = t.power; $('#only').hidden = !t.only; const cs = txt('span', '', ''); cs.append(document.createElement('i'), t.color); $('#sub').style.setProperty('--c', t.hex); $('#sub').replaceChildren(`${t.num}: ${t.title}`, cs)
-    $('#abil').replaceChildren(...FX.AB[S.n].map(([nm, d], i) => { const b = txt('button', '', ''), q = txt('b', '', ''); b.dataset.i = i; b.setAttribute('aria-pressed', S.i === i); if (i === 2) q.append(txt('em', '', 'Special')); q.append(nm); b.append(q, txt('small', '', d)); return b }))
+    $('#abil').replaceChildren(...FX.AB[S.n].slice(2).map(([nm, d]) => { const b = txt('button', '', ''), q = txt('b', '', nm); b.dataset.i = 2; b.append(q, txt('small', '', d)); return b }))
     $('#parts').replaceChildren(...[...t.parts, ['run', on.includes('wings') ? 'Fly' : 'Run']].map(([k, w]) => { const b = txt('button', 'pill', w); b.dataset.p = k; b.setAttribute('aria-pressed', k === 'run' ? S.i === 3 : on.includes(k)); return b }))
     $$('#who button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.b === S.b)); const v = parseInt(t.hex.slice(1), 16), lum = (.3 * (v >> 16) + .59 * (v >> 8 & 255) + .11 * (v & 255)) / 255, as = `${['IIVE', 'ATOM'][S.b]} with ${t.power}`, p = $('#pick'); p.style.setProperty('--p', t.hex); p.style.setProperty('--k', lum > .42 ? '#000' : '#fff'); p.disabled = APP && (KEPT.includes(S.n) || TAKEN.includes(S.n)); p.textContent = p.disabled ? KEPT.includes(S.n) ? 'Exclusive' : 'You have this one' : S.pick === as ? `You are ${as}` : `Be ${as}`
     if (!pick) dress(); try { localStorage.setItem('tiit4', JSON.stringify(S)) } catch { /* not kept */ }
   }
-  const open = n => { S.v = 'see'; S.n = S.c = n; S.i = 0; if (!S.on[n]) S.on[n] = TIITS[n].parts.map(p => p[0]); scrollTo(0, 0); fire() }
+  const open = n => { S.v = 'see'; S.n = S.c = n; S.i = 2; if (!S.on[n]) S.on[n] = TIITS[n].parts.map(p => p[0]); scrollTo(0, 0); fire() }
   $('#chart').innerHTML = chart()
   document.addEventListener('click', e => {
     const d = e.target.closest('button')?.dataset; if (!d) return
     if (d.n) { if (+d.n === +S.c && TIITS[d.n]) open(+d.n); else S.c = +d.n } else if (d.open) open(+S.c); else if (d.back) S.v = 'pick'; else if (d.next) open((S.n + 1) % TIITS.length)
     else if (d.b) { S.b = +d.b; fire() } else if (d.i) { S.i = +d.i; fire() } else if (d.leave) return parent.postMessage({ tiit: null }, location.origin); else if (d.pick && APP) return parent.postMessage({ tiit: S.n, b: S.b }, location.origin); else if (d.pick) S.pick = `${['IIVE', 'ATOM'][S.b]} with ${TIITS[S.n].power}`
-    else if (d.p === 'run') { S.i = S.i === 3 ? 0 : 3; fire() } else if (d.p) { const q = S.on[S.n] ||= []; q.includes(d.p) ? q.splice(q.indexOf(d.p), 1) : q.push(d.p) } draw()
+    else if (d.p === 'run') { S.i = S.i === 3 ? 2 : 3; fire() } else if (d.p) { const q = S.on[S.n] ||= []; q.includes(d.p) ? q.splice(q.indexOf(d.p), 1) : q.push(d.p) } draw()
   })
   window.show = s => { Object.assign(S, s); draw() }; draw(); requestAnimationFrame(frame)
 }
