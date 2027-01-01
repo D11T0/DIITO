@@ -1170,7 +1170,7 @@ const MOST = 4; // identities to a person
 // the TIITs, full screen: every power can be looked at, and the one that is picked comes back with a body
 function pickTiit() {
   const id = ($('[data-form-profile]', sheet) || { dataset: {} }).dataset.formProfile, now = $('#pnum').value, body = $('#pbody').value, old = S.accounts.find(q => q.id === id), taken = S.accounts.filter(q => q.id !== id && Magic.ok(q.num)).map(q => q.num); let D = $('#tiitd'); if (!D) { D = document.createElement('dialog'); D.id = 'tiitd'; D.setAttribute('aria-label', 'TIITs'); document.body.append(D); D.addEventListener('close', () => { D.innerHTML = ''; }); }
-  D.innerHTML = `<iframe title="Choose your power" src="tiits/index.html#app=1&n=${now}&b=${body || (old ? Fig.of(old.look).b : 0)}&taken=${taken}&kept=${KEPT()}"></iframe>`; D.showModal();
+  D.innerHTML = `<iframe title="Choose your power" src="tiits/#app=1&n=${now}&b=${body || (old ? Fig.of(old.look).b : 0)}&taken=${taken}&kept=${KEPT()}"></iframe>`; D.showModal();
 }
 addEventListener('message', e => { const D = $('#tiitd'), f = D && $('iframe', D), m = e.data; if (!f || e.origin !== location.origin || e.source !== f.contentWindow || !m || m.tiit === undefined) return; if (m.tiit !== null && Magic.ok(m.tiit) && !KEPT().includes(m.tiit) && $('#pnum')) { $('#pnum').value = m.tiit; $('#pbody').value = m.b ? 1 : 0; $('#spell').innerHTML = spellLine(Magic.get(m.tiit)); err(''); } D.close(); });
 const KEPT = () => boss ? [] : [0, 2];
