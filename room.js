@@ -222,14 +222,22 @@ const Room = (() => {
   /* A small live picture of one room. The room itself is drawn once and kept, and only whoever is in it is drawn again, on whole squares from a view that stands still, so nothing shimmers.
      o: { room: { hex, room, art }, eye, far, folk, t, dark } as in draw. Everybody in it walks in front of the furniture. cv._u is always PX here */
   const thumb = document.createElement('canvas');
+  // Every drawing of a friend is a canvas of its own that is never written over. Rooms that shared one canvas showed each other's friends on iPhones
+  const petPics = new Map();
+  function friendPic(p) {
+    const l = p.look, q = p.solo, T = Math.floor((q.trick ? q.w : q.t % 1.2) * 10) / 10, k = [l.pal, l.palC, q.trick, q.walk, q.right, q.look, T, Sprite.glitch(l.pal)].join(); let c = petPics.get(k); if (c) { petPics.delete(k); petPics.set(k, c); return c; }
+    const f = Sprite.solo({ pal: l.pal, palC: l.palC }, false, { ...q, t: T, w: T }); if (!f) return null; c = document.createElement('canvas'); c.width = c.height = 144; const x = c.getContext('2d');
+    for (let j = 0; j < 144; j++) for (let i = 0; i < 144;) { const v = f[j * 144 + i]; let n = i + 1; while (n < 144 && f[j * 144 + n] === v) n++; if (v) { x.fillStyle = `rgb(${v & 255},${v >> 8 & 255},${v >> 16 & 255})`; x.fillRect(i, j, n - i, 1); } i = n; }
+    petPics.set(k, c); if (petPics.size > 400) { const o = petPics.keys().next().value; petPics.get(o).width = 0; petPics.delete(o); } return c;
+  }
   function small(cv, o) {
     const w = cv.width, h = cv.height, C = o.room, key = JSON.stringify([C.hex, C.room, C.art, !!photo(C.art), o.dark, w, h]);
     if (cv._key !== key) { const b = cv._bg ||= document.createElement('canvas'); thumb.width = w; thumb.height = h; thumb._u = PX; draw(thumb, { rooms: [{ ...C, at: [0, 0] }], doors: [], eye: o.eye, far: o.far, folk: [], t: 0, still: true, dark: o.dark }); b.width = Math.ceil(w / 2); b.height = Math.ceil(h / 2); const x = b.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(thumb, 0, 0, b.width, b.height); cv._key = key; }
     plan = [[0, 0]]; eye = o.eye; FAR = o.far; shown = [{ position: { x: 0, y: 0, z: 0 } }]; last = ''; look(cv);
     const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, w, h); c.drawImage(cv._bg, 0, 0, cv._bg.width * 2, cv._bg.height * 2);
-    o.folk.forEach((p, i) => { const foot = 405, a = (cv._cast ||= [])[i] ||= (() => { const k = document.createElement('canvas'); k.width = k.height = BIG; return { c: k, x: k.getContext('2d') }; })(); if (!(p.pal ? friend(a, p) : Fig.into(a.x, p.look, p.anim, p.t, p.dir || 0, foot, p.lid))) return;
+    [...o.folk].sort((a, b) => a.z - b.z).forEach(p => { const foot = 405; let pic; if (p.pal) { pic = friendPic(p); if (!pic) return; } else { if (!cv._me) { cv._me = document.createElement('canvas'); cv._me.width = cv._me.height = BIG; } pic = cv._me; if (!Fig.into(pic.getContext('2d'), p.look, p.anim, p.t, p.dir || 0, foot, p.lid)) return; }
       const [X, Y] = screen(cv, { cell: 0, x: p.x, y: p.y, z: p.z }), [, F] = screen(cv, { cell: 0, x: p.x, y: p.on || 0, z: p.z }), q = p.pal ? 3 : 2, r = p.pal ? 27 : 46; if (p.y < 1.6) { c.fillStyle = 'rgba(0,0,0,.24)'; for (const [k, l] of [[1, -4], [1, 2], [.86, -6], [.86, 4], [1, -2], [1, 0]]) c.fillRect(Math.round((X - r * k) / 2) * 2, Math.round(F / 2) * 2 + l, Math.round(r * k) * 2, 2); }
-      c.save(); c.translate(Math.round(X / q) * q, Math.round(Y / q) * q); if (p.roll) { c.translate(0, BIG / 2 - foot); c.rotate(-p.roll); c.translate(0, foot - BIG / 2); } c.drawImage(a.c, -BIG / 2, -foot); c.restore(); });
+      c.save(); c.translate(Math.round(X / q) * q, Math.round(Y / q) * q); if (p.roll) { c.translate(0, BIG / 2 - foot); c.rotate(-p.roll); c.translate(0, foot - BIG / 2); } c.drawImage(pic, -BIG / 2, -foot, BIG, BIG); c.restore(); });
   }
   const pal = document.createElement('canvas'); pal.width = pal.height = 144; const px2 = pal.getContext('2d');
   function friend(a, p) { const f = Sprite.solo(p.look, false, p.solo); if (!f) return false; px2.putImageData(new ImageData(new Uint8ClampedArray(f.buffer, f.byteOffset, f.byteLength), 144, 144), 0, 0); a.x._c = a.x._l = null; a.x._new = 1; a.x.imageSmoothingEnabled = false; a.x.clearRect(0, 0, BIG, BIG); a.x.drawImage(pal, 0, 0, BIG, BIG); return true; }
