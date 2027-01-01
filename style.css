@@ -581,7 +581,7 @@ div.bigthing{display:grid;place-items:center;overflow:hidden}.bigthing canvas,.b
 .handy .tworow{grid-template-columns:54px minmax(0,1fr)}.furn h3{margin-top:10px}
 
 /* IIDON fills the screen: the stick on the left, the three powers on the right */
-#app:has(#vent:not([hidden]) .orb)>:is(#bar,#nav){display:none}
+[data-ball]>#app>:is(#bar,#nav){display:none}
 .orb{position:relative;flex:1;min-height:0;overflow:hidden;background:#fff;color:#000;--b:max(14px,env(safe-area-inset-bottom));--t:max(10px,env(safe-area-inset-top));user-select:none;-webkit-user-select:none}.orb .balls{position:absolute;inset:0}.orb .balls canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#world{image-rendering:pixelated}.orb>*{position:absolute;z-index:2}.orb>.balls{z-index:0}
 .orb .say{left:16px;top:var(--t);right:60px;margin:0;display:grid;gap:3px;text-align:left;pointer-events:none;background:none;color:#000}.orb .say b{font-size:38px;line-height:.9}.orb .say span{font-size:18px}.orb .back{right:10px;top:var(--t);color:#000}.orb .mixes{right:14px;top:calc(var(--t) + 48px);color:#000}
 .orb #entsay{left:16px;top:calc(var(--t) + 78px);right:120px;margin:0;text-align:left;font-size:19px;line-height:1.15;color:#000}.orb #entsay .who{display:inline;font:inherit;text-decoration:underline;text-underline-offset:4px}
@@ -620,3 +620,6 @@ div.bigthing{display:grid;place-items:center;overflow:hidden}.bigthing canvas,.b
 .orb .talks{left:50%;bottom:var(--b);height:var(--dock);transform:translateX(-50%);flex-direction:column;justify-content:center;gap:10px}.orb .talks button{width:88px;padding:0;min-height:46px}
 .orb .emos{left:14px;right:14px;margin:0 auto;bottom:calc(var(--b) + var(--dock) + 14px)}
 @media(max-width:359px){.orb{--dock:100px;--edge:12px}.orb .talks button{width:78px}}
+/* the buttons at the bottom get a layer of their own, so a phone never forgets to draw them while the page behind them moves */
+#nav{position:relative;z-index:5;transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}.orb .balls{z-index:0;isolation:isolate}.orb .stick,.orb .pows,.orb .emos{z-index:2;transform:translateZ(0)}.orb .talks{z-index:2;transform:translate3d(-50%,0,0)}.orb .spells{transform:translateZ(0)}
+.racks.many button>span{font-size:15px;letter-spacing:0}

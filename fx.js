@@ -286,7 +286,7 @@ class World {
     if (e.has('panic')) { const w = e.t * 3 + e.seed * 7; x = S(w) * .9; z = K(w * 1.3) * .9 } }
     let v = 74 * (e.fast || 1); for (const k in SLOW) if (e.has(k)) v *= SLOW[k]; if (e.stuck || e.has('dance') || e.pup || c && c.t < c.hold) v = 0; if (c && c.hold < 99) v *= .35; if (e.remote) v = e.rv || 0
     e.wx = x * v; e.wz = z * v; const on = Math.hypot(e.wx, e.wz); if (on > 6 && !c) { const T = Math.atan2(x, z), D = Math.atan2(S(T - e.a), K(T - e.a)); e.a += D * Math.min(1, dt * 14) } if (!c) e.aim = e.a
-    const fr = e.has('slip') ? 1.3 : e.has('float') ? 1.8 : 5; e.x += (e.wx + e.vx) * dt; e.z += (e.wz + e.vz) * dt; e.vx *= Math.exp(-fr * dt); e.vz *= Math.exp(-fr * dt); e.go = on > 6
+    const fr = e.has('slip') ? 1.3 : e.has('float') ? 1.8 : 5; e.x += (e.wx + e.vx) * dt; e.z += (e.wz + e.vz) * dt; e.vx *= Math.exp(-fr * dt); e.vz *= Math.exp(-fr * dt); e.go = on > (e.go ? 4 : 8); e.runs = e.go ? (e.remote ? .22 : .07) : Math.max(0, (e.runs || 0) - dt) /* a very short stop does not break the run */; e.pace = mix(e.pace || on, on, Math.min(1, dt * 8)); e.ph = (e.ph || 0) + dt * Math.min(1.2, Math.max(.75, e.pace / 74)) // steps add up, so a change of speed never skips a picture
     let y = 0; if (e.has('float')) y = 15 + 3 * S(e.t * 3); else if (e.has('bub')) y = 9; else if (e.has('ride')) y = 7 + S(e.t * 5); else if (e.has('sink')) y = -9; if (e.has('hop')) y = Math.max(y, Math.abs(S(e.t * 9)) * 15); if (e.has('dance')) y = Math.abs(S(e.t * 8)) * 6; if (e.pup) y = Math.abs(S(e.t * 6)) * 5; e.y = mix(e.y, y, Math.min(1, dt * 14))
     e.size = mix(e.size, e.has('tiny') ? .5 : e.has('big') ? 1.65 : 1, Math.min(1, dt * 9)); this.frame(e)
   }
@@ -295,8 +295,8 @@ class World {
     const s = e.skin, c = e.cast; if (!s) return; let m = 'idle', t = e.t, A = s.anims
     if (c) { const a = A[c.sheet], q = Math.min(1.39, c.q ?? c.t); c.fi = a[1] === 6 ? Math.max(0, WT.findLastIndex(w => w <= q)) : Math.min(a[1] - 1, q / a[2] * a[1] | 0); e.m = c.sheet; e.f = a[0] + c.fi; return }
     if (e.has('gold') || e.has('ice') || e.has('web') || e.has('clay')) { e.m = 'idle'; e.f = A.idle[0]; return }
-    if (['dizzy', 'scram', 'float', 'panic', 'dance', 'zap', 'bub', 'slip', 'held', 'sink', 'tow'].some(k => e.has(k)) || e.pup || Math.hypot(e.vx, e.vz) > 90) m = 'hit'; else if (e.go) { m = e.alt && A.alt && !e.has('ride') ? 'alt' : e.has('ride') ? 'idle' : 'run'; t = e.t * Math.min(1.2, Math.max(.75, Math.hypot(e.wx, e.wz) / 74)) } else if (e.alt && e.hover && A.alt) m = 'alt'
-    const a = A[m]; e.m = m; e.f = a[0] + (t / a[2] * a[1] | 0) % a[1]
+    if (['dizzy', 'scram', 'float', 'panic', 'dance', 'zap', 'bub', 'slip', 'held', 'sink', 'tow'].some(k => e.has(k)) || e.pup || Math.hypot(e.vx, e.vz) > 90) m = 'hit'; else if (e.runs > 0) { m = e.alt && A.alt && !e.has('ride') ? 'alt' : e.has('ride') ? 'idle' : 'run'; if (m === 'run') t = e.ph || 0 } else if (e.alt && e.hover && A.alt) m = 'alt'
+    if (e.m1 !== m) { e.m1 = m; e.t1 = t } t = Math.max(0, t - e.t1); const a = A[m]; e.m = m; e.f = a[0] + (t / a[2] * a[1] | 0) % a[1]
   }
   step(dt) { this.t += dt; this.sh = Math.max(0, this.sh - dt * 9); for (const e of this.ents) this.tick(e, dt); for (const f of this.fx) { f.t += dt; f.step && f.step(dt) } this.fx = this.fx.filter(f => f.t < f.life) }
   // everything from back to front

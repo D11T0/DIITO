@@ -45,7 +45,7 @@ const Ent = (() => {
     }
     frame(e) {
       super.frame(e); const c = e.cast; if (c) { const i = Fig.WHEN.findIndex(w => (c.q ?? c.t) < w + .07); c.fi = i < 0 ? 4 : i; e.m = c.sheet in ANIMS ? c.sheet : 'a'; e.f = c.fi; return; }
-      if (e.act && e.m === 'idle' && MOVE[e.act]) { const m = MOVE[e.act], a = ANIMS[m]; e.m = m; e.f = floor((e.t / a[2] % 1) * a[1]); }
+      if (e.act !== e.act1) { e.act1 = e.act; e.t2 = e.t; } if (e.act && e.m === 'idle' && MOVE[e.act]) { const m = MOVE[e.act], a = ANIMS[m]; e.m = m; e.f = floor((max(0, e.t - e.t2) / a[2] % 1) * a[1]); }
       if (e.spray > 0 && !e.go && e.m === 'idle') { e.m = 'a'; e.f = 3; } // the palm stays out while something comes out of it
       if (still && e.m === 'idle') e.f = 0;
     }
@@ -225,7 +225,7 @@ const Ent = (() => {
       e.x1 = e.x; e.z1 = e.z; if (e.close) { const c = e.close; c.t -= dt; const a = e.x - c.o.x, b = e.z - c.o.z, d = hypot(a, b) || 1, k = min(1, dt * 8); e.x += (c.o.x + a / d * c.d - e.x) * k; e.z += (c.o.z + b / d * c.d - e.z) * k; if (c.t < 0) e.close = null; }
       if (e.act) { e.actT -= dt; if (e.actT <= 0) e.act = ''; } e.iconT = max(0, (e.iconT || 0) - dt); e.tear = max(0, (e.tear || 0) - dt); e.crown = max(0, (e.crown || 0) - dt);
     }
-    spraying(ms, dt); Paint.step(ms, still); W.step(dt); const mx = me.x - me.x1, mz = me.z - me.z1; for (const e of W.ents) { if (e !== me) shift(e, e.x - e.x1, e.z - e.z1); e.dirn = ((round(e.a / (PI / 4)) % 8) + 8) % 8; e.yaw = e.dirn * PI / 4; } for (const e of W.ents) pet(e, dt, ms); mine(mx, mz);
+    spraying(ms, dt); Paint.step(ms, still); W.step(dt); const mx = me.x - me.x1, mz = me.z - me.z1; for (const e of W.ents) { if (e !== me) shift(e, e.x - e.x1, e.z - e.z1); { const q = e.a / (PI / 4) - (e.dirn || 0), off = q - 8 * round(q / 8); if (e.dirn === undefined || abs(off) > .62) e.dirn = ((round(e.a / (PI / 4)) % 8) + 8) % 8; } e.yaw = e.dirn * PI / 4; } for (const e of W.ents) pet(e, dt, ms); mine(mx, mz);
     for (const t of things) if (ms > t.at + 400) for (const e of W.ents) { const a = near(e.u, t.u); if (a > 26) t.in.delete(e.id); else if (a < 15 && !t.in.has(e.id)) { t.in.add(e.id); touch(t, e); } } things = things.filter(t => ms < t.till);
     glitch = max(0, glitch - dt, me.has('scram') ? .1 : 0); api.glitch && api.glitch(glitch > 0);
     if (ms - toldAt > (me.go || !toldP || near(toldP, me.u) > 3 ? 330 : 20000) || me.go !== toldGo && ms - toldAt > 90) tell(); const c = me.cd.map(v => Math.ceil(v * 5)).join(); if (c !== shown) { shown = c; api.cool([[me.cd[0], me.cd[0] / CD[0]]]); }

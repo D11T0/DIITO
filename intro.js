@@ -55,6 +55,8 @@ const DIITOS = (() => {
 // on an iPhone's home screen, the system says the page is one status bar shorter than the screen, which leaves a strip at the bottom. This takes the whole screen
 const whole = () => { const s = document.documentElement.style, gap = screen.height - innerHeight; if (!navigator.standalone) return; if (innerWidth < innerHeight && gap >= 0 && gap <= 70) { s.setProperty('--full', screen.height + 'px'); s.setProperty('--gap', gap + 'px'); } else if (innerWidth > innerHeight) { s.removeProperty('--full'); s.removeProperty('--gap'); } };
 whole(); addEventListener('resize', whole);
+// a phone pushes the page up to make space for its keyboard, and sometimes leaves it there with the bottom cut off. This puts it back
+{ const back = () => setTimeout(() => { const e = document.activeElement; if (e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)) return; if (scrollY || document.documentElement.scrollTop || document.body.scrollTop) { scrollTo(0, 0); document.documentElement.scrollTop = document.body.scrollTop = 0; } const a = document.querySelector('#app'); if (a && a.scrollTop) a.scrollTop = 0; }, 60); for (const t of ['focusout', 'pageshow', 'resize', 'orientationchange']) addEventListener(t, back); document.addEventListener('visibilitychange', back); document.addEventListener('close', back, true); }
 const Intro = (() => {
   const box = document.querySelector('#intro'); if (!box) return {};
   const cv = box.querySelector('canvas'), x = cv.getContext('2d'), say = box.querySelectorAll('b'), line = box.querySelector('p'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, root = document.documentElement;
