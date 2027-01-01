@@ -20,7 +20,7 @@ const Ent = (() => {
     see(x, z) { const q = this.at(x - this.x, z - this.z); return q[1] * SP + q[2] * CP; } // above 0 is this side of the ball
   }
   /* ---------- what somebody looks like ---------- */
-  const ANIMS = { idle: [0, 6, 2.6], run: [0, 8, .66667], hit: [0, 4, .8], a: [0, 5, 1.4], s: [0, 5, 1.4], wave: [0, 4, .8], yay: [0, 4, .8], eat: [0, 4, .8] }, glow = new WeakMap();
+  const ANIMS = Object.fromEntries(['idle', 'run', 'hit', 'a', 's', 'wave', 'yay', 'eat'].map(k => [k, [0, Fig.ANIM[k].f, Fig.LONG[k]]])), glow = new WeakMap();
   const light = e => { const n = nOf(e); return n === 0 ? '#3a3a44' : n === 2 ? '#9aa3b5' : Magic.fill(Magic.get(n)); };
   function holo(c, col) { // a hologram: in the color of its magic, with lines missing
     let m = glow.get(c); if (m && m.col === col) return m; m = document.createElement('canvas'); m.width = c.width; m.height = c.height; m.x = c.x; m.y = c.y; m.col = col; const q = m.getContext('2d'); q.globalAlpha = .82; q.drawImage(c, 0, 0); q.globalAlpha = .36; q.globalCompositeOperation = 'source-atop'; q.fillStyle = col; q.fillRect(0, 0, m.width, m.height); q.globalCompositeOperation = 'destination-out'; q.globalAlpha = .6; for (let y = floor(-c.y) % 6; y < m.height; y += 6) q.fillRect(0, y, m.width, 2); glow.set(c, m); return m;
@@ -132,8 +132,8 @@ const Ent = (() => {
   }
   function drawPet(p, ms) {
     const e = p.of, q = Pals.pic(p, ms), l = e.acc.look, f = 10, T = still ? 0 : floor((q.act || q.trick ? q.w : q.t % 1.2) * f) / f, gl = Sprite.glitch(l.pal), k = [l.pal, l.palC, q.trick, q.walk, q.right, q.look, T, gl, e.holo && light(e)].join(); let c = petPic.get(k);
-    if (!c) { const n = 144, one = Sprite.solo({ pal: l.pal, palC: l.palC }, false, { ...q, t: T, w: T }); if (!one) return; const a = document.createElement('canvas'); a.width = a.height = n; a.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(one.buffer), n, n), 0, 0); c = document.createElement('canvas'); c.width = c.height = n * 2; c.x = c.y = 0; const o = c.getContext('2d'); o.imageSmoothingEnabled = false; o.drawImage(a, 0, 0, n * 2, n * 2); if (e.holo) c = holo(c, light(e)); petPic.set(k, c); if (petPic.size > 160) petPic.delete(petPic.keys().next().value); } else { petPic.delete(k); petPic.set(k, c); }
-    const P = L.P([p.x, 0, p.z]), S = 216, y = round(P[1] - S + 7); g.fillStyle = 'rgba(24,22,34,.14)'; g.beginPath(); g.ellipse(round(P[0]), round(P[1]), 12, 5, 0, 0, 7); g.fill(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, round(P[0] - S / 2), y, S, S); g.imageSmoothingEnabled = false;
+    if (!c) { const n = 144, one = Sprite.solo({ pal: l.pal, palC: l.palC }, false, { ...q, t: T, w: T }); if (!one) return; const a = document.createElement('canvas'); a.width = a.height = n; a.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(one.buffer), n, n), 0, 0); c = document.createElement('canvas'); c.width = c.height = n * 3; c.x = c.y = 0; const o = c.getContext('2d'); Fig.friendly(o, a, l.pal); if (e.holo) c = holo(c, light(e)); petPic.set(k, c); if (petPic.size > 160) petPic.delete(petPic.keys().next().value); } else { petPic.delete(k); petPic.set(k, c); }
+    const P = L.P([p.x, 0, p.z]), S = 216, y = round(P[1] - S + 7); g.fillStyle = 'rgba(24,22,34,.14)'; g.beginPath(); const m = Sprite.small(l.pal) ? .67 : 1; g.ellipse(round(P[0]), round(P[1]), 12 * m, 5 * m, 0, 0, 7); g.fill(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, round(P[0] - S / 2), y, S, S); g.imageSmoothingEnabled = false;
   }
 
   /* ---------- the picture ---------- */

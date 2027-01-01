@@ -441,18 +441,26 @@ const Sprite = (() => {
   }
   /* a wide metal band seen a little from above: the near side outside, the far side inside, and a bright edge all the way around. The light on it
      drifts a little from side to side, and now and then a glint runs along the front */
-  function ring(o, color, low, t, late, dark) {
+  function ring(o, color, low, t, late, dark, W = F, cx = Math.round(crown[0] * FINE + 1), z = 1) {
     const c = nums(color), chrome = color === '#c4c4cc', sum = c[0] + c[1] + c[2], line = !dark && sum > 700 ? LINE : dark && sum < 60 ? WHITE : 0, mine = []; const T = (chrome ? [[62, 65, 78], [122, 127, 142], [176, 181, 194], [212, 217, 228], [246, 248, 252]] : [mix(c, [0, 0, 0], .5), mix(c, [0, 0, 0], .24), c, mix(c, [255, 255, 255], .42), mix(c, [255, 255, 255], .84)]).map(q => pack(q.map(Math.round)));
-    const A = 25.5, B = 6.4, a2 = 23.2, b2 = 4.9, H = 6, cx = Math.round(crown[0] * FINE + 1), drift = calm ? 0 : S((t + late) * 1.25) * .13, glint = calm ? 9 : (((t + late) * .5) % 3) * 2.4 - 1.2;
+    const A = 25.5 * z, B = 6.4 * z, a2 = A - 2.3 * (z + 1) / 2, b2 = B - 1.5 * (z + 1) / 2, H = Math.round(6 * z), V = o.length / W, drift = calm ? 0 : S((t + late) * 1.25) * .13, glint = calm ? 9 : (((t + late) * .5) % 3) * 2.4 - 1.2;
     const band = (u, L) => T[L.find(q => u < q[0])[1]], NEAR = chrome ? [[-.93, 1], [-.8, 3], [-.7, 1], [-.6, 0], [-.5, 2], [-.32, 4], [-.14, 3], [.14, 2], [.36, 1], [.52, 0], [.62, 2], [.8, 4], [.9, 2], [9, 1]] : [[-.92, 1], [-.66, 2], [-.56, 3], [-.4, 4], [-.3, 3], [.3, 2], [.6, 1], [.76, 0], [.86, 2], [.93, 3], [9, 1]], FAR = [[-.7, 1], [-.1, 0], [.4, 1], [.52, 2], [.68, 3], [.78, 2], [9, 1]], EDGE = chrome ? [[-.75, 1], [-.1, 2], [.12, 3], [.6, 2], [.8, 4], [9, 1]] : [[-.75, 2], [.55, 3], [.78, 4], [9, 2]];
     for (let y = -7; y <= 13; y++) for (let x = -26; x <= 26; x++) {
-      const X = cx + x, Y = low + y, u = x / A; if (X < 0 || Y < 0 || X >= F || Y >= F || abs(u) > 1) continue; const f = B * Math.sqrt(1 - u * u), g = abs(x) < a2 ? b2 * Math.sqrt(1 - (x / a2) ** 2) : -1; let q = 0;
+      const X = cx + x, Y = low + y, u = x / A; if (X < 0 || Y < 0 || X >= W || Y >= V || abs(u) > 1) continue; const f = B * Math.sqrt(1 - u * u), g = abs(x) < a2 ? b2 * Math.sqrt(1 - (x / a2) ** 2) : -1; let q = 0;
       if (abs(y) <= f && abs(y) > g) q = band((y < 0 ? u : -u) + drift, EDGE); // the edge
       else if (y > f && y <= f + H) q = y > f + H - 1.2 ? T[chrome ? 0 : 1] : abs(u - glint - (y - f) * .012) < .045 ? T[4] : band(u - drift, NEAR); // the near side, darker where it turns under
       else if (abs(y) <= g && y < -g + H - 1) q = band(u + drift, FAR); // the far side, seen through the middle
-      if (q) { o[Y * F + X] = q; mine.push(Y * F + X); }
+      if (q) { o[Y * W + X] = q; mine.push(Y * W + X); }
     }
-    if (line) { const had = new Set(mine); for (const i of mine) for (const d of [1, -1, F, -F]) if (!had.has(i + d)) o[i + d] = line; } // white on white and black on black need an edge
+    if (line) { const had = new Set(mine); for (const i of mine) for (const d of [1, -1, W, -W]) if (!had.has(i + d)) o[i + d] = line; } // white on white and black on black need an edge
+  }
+  /* the same rings for the people of fig.js, as a small picture of their own: one, or two with two colors. Six seconds of light go around in sixty pictures.
+     cx and y: the middle of the lowest ring in the picture */
+  const rings = new Map();
+  function rim(a, b, dark) {
+    const two = /^#[0-9a-f]{6}$/.test(b || ''), f = calm ? 0 : Math.floor(performance.now() / 100) % 60, k = a + (two ? b : '') + !!dark + f; let c = rings.get(k); if (c) return c; const W = 48, V = two ? 34 : 22, o = new Uint32Array(W * V), t = f / 10 * Math.PI / 3 / 1.25; // one full swing of the light in those six seconds
+    ring(o, a, 7, t, 0, dark, W, 24, .85); if (two) ring(o, b, 19, t, 1.3, dark, W, 24, .85); c = document.createElement('canvas'); c.width = W; c.height = V; const g = c.getContext('2d'); g.putImageData(new ImageData(new Uint8ClampedArray(o.buffer), W, V), 0, 0);
+    c.cx = 24; c.y = two ? 19 : 7; c.f = f; c.k = k; rings.set(k, c); if (rings.size > 480) rings.delete(rings.keys().next().value); return c;
   }
   // a DIITO with its friend. The picture is finer when there is a friend
   function full(look, anim, t, dir = 0, dark, still, rag, burst) {
@@ -478,7 +486,7 @@ const Sprite = (() => {
   }
   // the friend alone, for the DIITOs of fig.js. r.back tells whether it is behind its DIITO just now
   const petData = (look, a, t, still, r) => { const o = pet(look, a, t, document.documentElement.hasAttribute('data-night'), still, undefined); r.back = rear; return o; };
-  return { PARTS, GROUPS, LOCKS, PLAIN, OWN, FOODS: Object.keys(FOOD), petData, data, mini, solo, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
+  return { PARTS, GROUPS, LOCKS, PLAIN, OWN, FOODS: Object.keys(FOOD), petData, rim, small: n => !!MINI[n], data, mini, solo, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
 })();
 
 /* What a friend gets up to when it has a room or all of IIDON to itself. It stays near its DIITO, runs around it, bumps into it and falls over, jumps along when the DIITO jumps,
