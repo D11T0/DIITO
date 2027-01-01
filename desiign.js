@@ -1,4 +1,4 @@
-/* DIITO MARKETPLACE: what people make to wear or to put in a room, for themselves or to sell. A drawing is letters, one for each square: a dot is empty, and every letter is a color.
+/* DESIIGNER: what people make to wear or to put in a room, for themselves or to sell. A drawing is letters, one for each square: a dot is empty, and every letter is a color.
    A thing to wear and a piece of furniture are written as one line: which one | color | second color | pattern | 1 when the drawing goes all over | the 12 by 12 drawing.
    Whoever wears or places one keeps a copy of it next to its id, so everybody sees it right away. The server checks that the copy is true and was paid for. */
 const Design = (() => {

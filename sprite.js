@@ -270,19 +270,21 @@ const Sprite = (() => {
     Dragon: ['', '..........y..y...', '...........cccc..', '..b......ccckcccc', '.bbb.....cccccccc', 'bbbbb....ccc..ro.', 'bb.bbb..cccc..yoo', 'b...bbbcccee.....', '....ccccccee.....', 'c..cccccccee.....', 'cc.cccccceec.....', '.cccccccceec.....', '..cc.ccc.ccc.....', '.....ee..ee......'] };
   const HUED = ['#ff1f3d', '#ff8a00', '#ffd60a', '#19d86b', '#3a8dff', '#b52bff'].map(hex), WING = hex('#e6f6ff'), ORANGE = hex('#f08a2c'), ANTLER = hex('#8a6242'), COAL = hex('#17171d');
   const put0 = put, oval0 = oval, box0 = box;
+  /* The FRIIENDS are flat, like DIITO O and DIITO II: one color, a few spots and a line around them, no light and no shade */
   function friend(name, t, T, go) {
+    T = [T[0], T[1], T[2], T[2], T[4]]; const round = () => T[2], oval = (x, y, a, b, c, ...q) => oval0(x, y, a, b, Array.isArray(c) ? c[2] : c, ...q);
     ox = 1; const hop = go ? abs(S(t * 9)) * 1.5 : 0, w = S(t * 5), eye = (x, y) => box(x, t % 4.3 < .13 ? y + 1 : y, 1, t % 4.3 < .13 ? 1 : 2, INK), eye0 = eye, pale = lum(un(T[2])) < 105, Z = ZOO[name];
     if (Z) {
       const [how, ...Q] = Z, W = Math.max(...Q.map(r => r.length)), R = Q.map(r => [...r.padEnd(W, '.')].reverse().join('')), n = R.length, x0 = max(0, 7 - (W >> 1)), /* turned around, so its face is not behind the DIITO */ shut = t % 4.3 < .13, beat = S(t * 26) > 0, up = how === 'fly' ? 8 + S(t * 2.1) * 2.4 : how === 'swim' ? 3 + S(t * 1.7) * 1.8 : how === 'hop' ? (go ? abs(S(t * 8)) * 5 : max(0, S(t * 1.5) - .7) * 13) : hop, y0 = 45 - n - up, mid = R.findIndex(r => /[ck]/.test(r) && r.includes('k'));
       const C1 = { a: T[0], b: T[1], e: T[4], w: WHITE, K: INK, p: PINK, r: RED, y: GOLD, o: ORANGE, n: ANTLER, v: WING, q: COAL }, full = (i, j) => R[j] && R[j][i] && !'. '.includes(R[j][i]);
       R.forEach((r, j) => [...r].forEach((c, i) => {
         if (c === '.' || c === ' ') return; let y = y0 + j, x = x0 + i; if (!how && !go && j < n * .6) y += S(t * 2.4) > .35 ? 1 : 0; if (how === 'swim') { if (n - j < 6) x += S(t * 4 + j * .9) * .8; } if (how === 'fly' && name === 'Moth' && !beat && abs(i - 7) > 1) x = x0 + 7 + (i - 7) * .7; if (c === 'v' && !beat) y = y0 + mid + (j - mid) * .75;
-        put(x, y, c === 'k' ? (shut ? T[1] : pale ? WHITE : INK) : c === 'c' ? (!full(i, j - 1) && !full(i - 1, j) ? T[4] : !full(i + 1, j) || !full(i, j + 1) ? T[1] : T[2]) : c >= '1' && c <= '6' ? HUED[c - 1] : C1[c]);
+        put(x, y, c === 'k' ? (shut ? T[1] : pale ? WHITE : INK) : c === 'c' ? T[2] : c >= '1' && c <= '6' ? HUED[c - 1] : C1[c]);
       })); return;
     }
     if (name === 'Frog') { const h = go ? abs(S(t * 7)) * 5 : max(0, S(t * 1.3) - .9) * 40, y = 41 - h; for (const k of [3, 15]) oval(k, y + 3, 3, 1.6, T); oval(9, y, 6.6, 4.4, (u, v) => round(T, u, v)); for (const k of [5, 13]) { oval(k, y - 5, 2.2, 2.2, T); eye(k, y - 6); } box(6, y, 7, 1, T[0]); }
     if (name === 'Fish') { const y = 32 + S(t * 1.8) * 2, k = S(t * 8), put = (a, b, c) => put0(16 - a, b, c), oval = (a, ...q) => oval0(16 - a, ...q), box = (a, b, w, h, c) => box0(16 - a, b, w, h, c), eye = (a, b) => eye0(16 - a, b); for (let j = -3; j <= 3; j++) for (let i = 0; i < 5; i++) if (abs(j) <= i * .8) put(3 - i + 1 + k * .5, y + j, T[1]); oval(9, y, 6, 4.2, (u, v) => round(T, u, v)); for (const i of [6, 9]) box(i, y - 2, 1, 5, T[1]); eye(12, y - 1); }
-    if (name === 'Bee') { const x = 36 + S(t * 1.3) * 2.6, y = 12 + S(t * 2.7) * 4, f = abs(S(t * 22)); for (const s of [-1, 1]) oval(x + s * 1.6, y - 4 - f, 1.8, 2.6, hex('#e6f6ff')); oval(x, y, 4.6, 3.2, (u, v, i) => Math.floor(i - x + 40) % 3 ? round(T, u, v) : INK); box(x + 2, y - 1, 1, 2, INK); put(x - 5, y, INK); }
+    if (name === 'Bee') { const x = 36 + S(t * 1.3) * 2.6, y = 12 + S(t * 2.7) * 4, f = abs(S(t * 22)); for (const s of [-1, 1]) oval(x + s * 1.6, y - 4 - f, 1.8, 2.6, hex('#e6f6ff')); oval(x, y, 4.6, 3.2, (u, v, i) => Math.floor(i - x + 40) % 3 ? T[2] : INK); box(x + 2, y - 1, 1, 2, INK); put(x - 5, y, INK); }
     if (name === 'Butterfly') { const x = 36 + S(t * 1.1) * 2, y = 10 + S(t * 1.9) * 5, f = .25 + .75 * abs(S(t * 9)); for (const s of [-1, 1]) { oval(x + s * 3.2 * f, y - 2, 3.4 * f, 3, T); oval(x + s * 2.6 * f, y + 2.4, 2.6 * f, 2.2, [T[0], T[0], T[1], T[2], T[2]]); } box(x, y - 3, 1, 7, INK); }
   }
 
@@ -487,7 +489,7 @@ const Sprite = (() => {
   }
   // the friend alone, for the DIITOs of fig.js. r.back tells whether it is behind its DIITO just now
   const petData = (look, a, t, still, r) => { const o = pet(look, a, t, document.documentElement.hasAttribute('data-night'), still, undefined); r.back = rear; return o; };
-  return { PARTS, GROUPS, LOCKS, PLAIN, OWN, FOODS: Object.keys(FOOD), petData, rim, small: n => !!MINI[n], orbit: (name, a, still) => { const t = performance.now() / 1000 + (name === 'DIITO O' ? 0 : 3.1); return calm || still === true || /sleep|bed/.test(a) ? { cx: 19, right: 1, look: '', t } : round1(t, !!MINI[name]); }, data, mini, solo, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
+  return { PARTS, GROUPS, LOCKS, PLAIN, OWN, FOODS: Object.keys(FOOD), petData, rim, small: () => true, orbit: (name, a, still) => { const t = performance.now() / 1000 + (name === 'DIITO O' ? 0 : 3.1); return calm || still === true || /sleep|bed/.test(a) ? { cx: 19, right: 1, look: '', t } : round1(t, 1); }, data, mini, solo, full, glitch, FINE, show, draw, thumb, buddy, snack, portrait, N, look(v) { gaze = v; } };
 })();
 
 /* What a friend gets up to when it has a room or all of IIDON to itself. It stays near its DIITO, runs around it, bumps into it and falls over, jumps along when the DIITO jumps,

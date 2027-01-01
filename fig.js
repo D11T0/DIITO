@@ -90,7 +90,7 @@ const Fig = (() => {
   // hair that would poke through the top of a hat is left out
   function under(A) { const H = A.find(l => l.k === 'hat' && COVER.test(l.n)), r = A.find(l => l.k === 'hair'); if (!H || !r) return; const low = new Int16Array(H.w).fill(-999); for (let x = 0; x < H.w; x++) for (let y = H.h - 1; y >= 0; y--) if (H.d.id[H.at + y * H.w + x]) { low[x] = y + H.y; break; } r.low = (x, y) => { const i = max(0, min(H.w - 1, x + r.x - H.x)); return y + r.y < low[i] - 1; }; }
   function paint(A, skin) { // several pictures on top of each other, whichever is nearest wins. Lines go where the depth jumps
-    let x0 = 999, y0 = 999, x1 = -999, y1 = -999; for (const l of A) if (l.w) { x0 = min(x0, l.x); y0 = min(y0, l.y); x1 = max(x1, l.x + l.w); y1 = max(y1, l.y + l.h); } x0--; y0--; x1++; y1++; const w = x1 - x0, h = y1 - y0, N = w * h; if (w < 3) return null; if (I.length < N) { I = new Int16Array(N); Z = new Int16Array(N); M = new Uint8Array(N); Q = new Uint8Array(N); PX = new Uint8Array(N); }
+    let x0 = 999, y0 = 999, x1 = -999, y1 = -999; for (const l of A) if (l.w) { x0 = min(x0, l.x); y0 = min(y0, l.y); x1 = max(x1, l.x + l.w); y1 = max(y1, l.y + l.h); } x0 -= 2; y0 -= 2; x1 += 2; y1 += 2; const w = x1 - x0, h = y1 - y0, N = w * h; if (w < 3) return null; if (I.length < N) { I = new Int16Array(N); Z = new Int16Array(N); M = new Uint8Array(N); Q = new Uint8Array(N); PX = new Uint8Array(N); }
     I.fill(-1, 0, N); Z.fill(-999, 0, N); PX.fill(0, 0, N); const pr = A.find(l => l.k === 'print'), top = A.findIndex(l => l.k === 'top');
     A.forEach((l, li) => { if (l === pr || l.k === 'dots') return; const { d, w: W1, h: H1, at } = l, b = l.bias, cut = l.low; for (let y = 0; y < H1; y++) { let i = (y + l.y - y0) * w + l.x - x0, o = at + y * W1; for (let x = 0; x < W1; x++, i++, o++) { const id = d.id[o]; if (!id || d.z[o] + b < Z[i] || cut && cut(x, y)) continue; Z[i] = d.z[o] + b; I[i] = id - 1; M[i] = d.m[o]; Q[i] = li; } } });
     if (pr && top >= 0) for (let y = 0; y < pr.h; y++) for (let x = 0; x < pr.w; x++) { const o = pr.at + y * pr.w + x; if (!pr.d.id[o]) continue; const i = (y + pr.y - y0) * w + x + pr.x - x0; if (Q[i] === top && I[i] >= 0) PX[i] = pr.d.m[o] + 1; }
@@ -103,7 +103,9 @@ const Fig = (() => {
       const l = A[Q[i]], m = M[i] & 15, t = M[i] >> 4 & 3, f = FA[M[i] >> 6], P = l.pal; let c = P[m]; if (l.tex && m >= l.tm && m <= l.tm + 1 && l.tex(x + x0 + 200, (i / w | 0) + y0 + 400)) c = l.c2; if (l.wool && P[m] === l.main) { const q = LET[l.wool.charCodeAt((((i / w | 0) + y0 + 400 >> 1) % 12) * 12 + (x + x0 + 200 >> 1) % 12)]; if (q) c = q; } if (PX[i]) { const q = LET[ink.charCodeAt(PX[i] - 1)]; if (q) c = q; } const dye = m === 12 && P.eye;
       for (let n = 0; n < 3; n++) { let v = min(255, c[n] * SH[t] * (1 + (CO[n] - 1) * t)); if (f) v = v * (1 - f) + P[12][n] * f; D[o + n] = v * (1 - e) + [24, 22, 34][n] * e; } D[o + 3] = 255;
     }
-    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(im, 0, 0); c.x = x0; c.y = y0; return c;
+    // the line around somebody is two squares wide, as wide as the one around DIITO O and DIITO II
+    const edge = []; for (let i = 0; i < N; i++) if (I[i] < 0 && D[i * 4 + 3]) edge.push(i); const first = edge.length; for (let k = 0; k < first; k++) { const i = edge[k], x = i % w; for (const j of [x < w - 1 ? i + 1 : -1, x ? i - 1 : -1, i + w, i - w]) if (j >= 0 && j < N && I[j] < 0 && !D[j * 4 + 3]) { D[j * 4] = 28; D[j * 4 + 1] = 26; D[j * 4 + 2] = 38; D[j * 4 + 3] = 255; edge.push(j); } }
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(im, 0, 0); c.edge = edge; c.x = x0; c.y = y0; return c;
   }
   const LET = {}; { const L1 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef'; for (const c of L1) LET[c.charCodeAt(0)] = null; } // filled in below, once the 32 colors are there
   const BOX = new Map(), LASTOK = new Map(); let BOXMAX = 760;
@@ -114,7 +116,7 @@ const Fig = (() => {
   function frame(l, a, f, dir, ms) { return shot(of(l), l && l.halo, l && l.halo2, a, f, dir, ms); }
   function shot(F, halo, halo2, a, f, dir, mood) {
     const A = ANIM[a], k0 = key(F, halo, halo2), face = mood || MOOD[a] || F.face; let d = (dir % 8 + 8) % 8, flip = d > 4; if (flip) d = 8 - d; if (A.d === 2 && d > 1) d = 1; const k = k0 + a + f + d + face; let c = BOX.get(k); if (c) { BOX.delete(k); BOX.set(k, c); return { c: ringed(c, halo, halo2), flip, bare: c }; }
-    const L1 = files(F, face, halo), G = L1.map(q => get(q[1] + '-' + A.s, COUNT[A.s])); if (G.some(q => !q.ok)) { const w = LASTOK.get(k0); return w ? { c: ringed(w.c, halo, halo2), flip: w.flip, old: 1 } : null; }
+    const L1 = files(F, face, halo), G = L1.map(q => get(q[1] + '-' + A.s, COUNT[A.s])); if (G.some(q => !q.ok)) { const w = LASTOK.get(k0); return w ? { c: ringed(w.c, halo, halo2), flip: w.flip, bare: w.c, old: 1 } : null; }
     const n = A.at + d * A.f + f, skin = rgb(F.skin), R = L1.map(([s, , nm], i) => { const b = G[i].d, q = b.F[n], it = F[s], o = { k: s, n: nm, d: b, ...q, bias: (BIAS[s] || 0) + (a === 'sad' && /hair|hat|mask/.test(s) && !/Afro|Curls|Puff/.test(F.hair.n) ? 2 : 0) }; /* a head that hangs would push its forehead through the bangs */ if (s === 'print') return o; if (s === 'halo') return o; if (s === 'dots') { o.c = rgb(F.dotC); return o; } o.pal = colors(s, s === 'body' || s === 'face' ? skin : rgb(it.c), skin, nm, it && it.c2 ? rgb(it.c2) : null); if (s === 'face' && F.eye) o.pal[12] = rgb(F.eye); if (it && it.p && PATTERNS[it.p]) { o.tex = PATTERNS[it.p]; o.tm = s === 'top' ? 3 : 5; o.c2 = it.c2 ? rgb(it.c2) : sh(rgb(it.c), .42); } if (it && it.ink) { if (it.w) { o.wool = it.ink; o.main = o.pal.main; } else o.ink = it.ink; } return o; }); under(R);
     const H = R.find(q => q.k === 'halo'), up = R.filter(q => (q.k === 'hair' || q.k === 'hat') && q.w); c = paint(R.filter(q => q !== H), skin); if (!c) return null; if (H && H.w) { c.hx = round(H.x + H.w / 2); c.hy = min(round(H.y + H.h / 2), ...up.map(q => q.y - 6)); } BOX.set(k, c); LASTOK.delete(k0); LASTOK.set(k0, { c, flip }); if (LASTOK.size > 90) LASTOK.delete(LASTOK.keys().next().value); if (BOX.size > BOXMAX) BOX.delete(BOX.keys().next().value); return { c: ringed(c, halo, halo2), flip, bare: c };
   }
@@ -125,6 +127,8 @@ const Fig = (() => {
     const x = c.hx - r.cx, y = c.hy - r.y + bob(r), x0 = min(c.x, x), y0 = min(c.y, y); o = document.createElement('canvas'); o.width = max(c.x + c.width, x + r.width) - x0; o.height = max(c.y + c.height, y + r.height) - y0; o.x = x0; o.y = y0; const g = o.getContext('2d'); g.drawImage(c, c.x - x0, c.y - y0); g.drawImage(r, x - x0, y - y0);
     RINGED.set(k, o); if (RINGED.size > 240) RINGED.delete(RINGED.keys().next().value); return o;
   }
+  // the same line in white, for a black page
+  const pale = c => { if (c.pale || !c.edge) return c.pale; const o = c.pale = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.x = c.x; o.y = c.y; const g = o.getContext('2d'); g.fillStyle = '#fff'; for (const i of c.edge) g.fillRect(i % c.width, i / c.width | 0, 1, 1); return o; };
   const stamp = (g, q, x, y, z = 1) => { const { c, flip } = q; if (!flip) g.drawImage(c, x + c.x * z, y + c.y * z, c.width * z, c.height * z); else { g.save(); g.translate(x, 0); g.scale(-1, 1); g.drawImage(c, c.x * z, y + c.y * z, c.width * z, c.height * z); g.restore(); } };
   // ---- what the app asks for by its old names. Gives [move, seconds, direction, how high it is, mood]
   const FOODS = /^(apple|banana|cookie|pizza|donut|melon|snack)$/;
@@ -146,15 +150,17 @@ const Fig = (() => {
   // somebody with their friend, on a canvas of 432 squares. False while there is nothing of them to show yet. g._new: 0 when the picture is still the same one
   function into(g, l, a, t, dir, foot = FOOT, lid, force, bare) {
     const q = now(l, a, t, dir, lid), pal = l && l.pal && l.pal !== 'None', eats = q && q.m === 'eat'; if (!q) { g._new = 0; return g._l === l; } if (!force && !pal && !eats && g._c === q.c && g._f === q.flip && g._u === q.up && g._t === foot) { g._new = 0; return true; } Object.assign(g, { _pet: null, _l: l, _c: pal || eats ? null : q.c, _f: q.flip, _u: q.up, _t: foot, _new: 1 });
-    g.imageSmoothingEnabled = false; g.clearRect(0, 0, BIG, BIG); const pt = pal ? pet(l, a) : null; if (pt && pt.back) friendly(g, pt.c, l.pal, foot, pt.x); stamp(g, bare && q.bare ? { ...q, c: q.bare } : q, BIG / 2, foot - q.up * 2, 2); g._q = q; food(g, q, a, t, BIG / 2, foot, 2); if (pt && !pt.back) friendly(g, pt.c, l.pal, foot, pt.x); return true;
+    g.imageSmoothingEnabled = false; g.clearRect(0, 0, BIG, BIG); const pt = pal ? pet(l, a, 0, bare) : null; if (pt && pt.back) friendly(g, pt.c, l.pal, foot, pt.x); stamp(g, bare && q.bare ? { ...q, c: q.bare } : q, BIG / 2, foot - q.up * 2, 2); g._q = q; if (bare && q.bare && pale(q.bare)) stamp(g, { c: q.bare.pale, flip: q.flip }, BIG / 2, foot - q.up * 2, 2); food(g, q, a, t, BIG / 2, foot, 2); if (pt && !pt.back) friendly(g, pt.c, l.pal, foot, pt.x); return true;
   }
-  function show(cv, l, a = 'idle', t = 1, dir = 0, dark, lid) { if (!cv) return; if (cv.width !== BIG || cv.height !== BIG) cv.width = cv.height = BIG; const g = cv.getContext('2d'); if (!into(g, l, a, t, dir, FOOT, lid, 1, dark)) return g.clearRect(0, 0, BIG, BIG); if (!dark) return; // on black, a white line goes around it
-    const rimC = cv._edge ||= Object.assign(document.createElement('canvas'), { width: BIG, height: BIG }), r = rimC.getContext('2d'); r.globalCompositeOperation = 'copy'; r.drawImage(cv, 0, 0); r.globalCompositeOperation = 'source-in'; r.fillStyle = '#fff'; r.fillRect(0, 0, BIG, BIG); g.globalCompositeOperation = 'destination-over'; for (const [x, y] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) g.drawImage(rimC, x, y); g.globalCompositeOperation = 'source-over'; const q = g._q, b = q && q.bare; if (b && b.hx !== undefined && l.halo) { const h = Sprite.rim(l.halo, l.halo2, 1), s = q.flip ? -1 : 1; g.drawImage(h, BIG / 2 + (s < 0 ? -b.hx - h.width + h.cx : b.hx - h.cx) * 2, FOOT - q.up * 2 + (b.hy - h.y + bob(h)) * 2, h.width * 2, h.height * 2); } } // the rings shine by themselves and get no line
+  function show(cv, l, a = 'idle', t = 1, dir = 0, dark, lid) { if (!cv) return; if (cv.width !== BIG || cv.height !== BIG) cv.width = cv.height = BIG; const g = cv.getContext('2d'); if (!into(g, l, a, t, dir, FOOT, lid, 1, dark)) return g.clearRect(0, 0, BIG, BIG); if (!dark) return; // on black the line is white
+    const q = g._q, b = q && q.bare; if (b && b.hx !== undefined && l.halo) { const h = Sprite.rim(l.halo, l.halo2, 1), s = q.flip ? -1 : 1; g.drawImage(h, BIG / 2 + (s < 0 ? -b.hx - h.width + h.cx : b.hx - h.cx) * 2, FOOT - q.up * 2 + (b.hy - h.y + bob(h)) * 2, h.width * 2, h.height * 2); } } // the rings shine by themselves and get no line
   const pic = {}; function snack(k, n) { const u = k + n; if (!pic[u]) { pic[u] = new Image(); pic[u].src = Sprite.snack(k, n); } return pic[u]; }
   setTimeout(() => { for (const k of Sprite.FOODS) for (let n = 0; n < 4; n++) snack(k, n); }, 1500); // ready before the first bite
   function food(g, q, a, t, x, y, z) { if (q.m !== 'eat' || q.old) return; const [bx, by] = BITE[q.d && q.d !== 8 ? 1 : 0][q.f], s = q.flip || q.d === 7 ? -1 : 1, X = x + s * bx * z, Y = y - by * z; if (a === 'drink') { g.fillStyle = '#181622'; g.fillRect(round(X - 5 * z), round(Y - 7 * z), 10 * z, 13 * z); g.fillStyle = '#e6f6ff'; g.fillRect(round(X - 4 * z), round(Y - 6 * z), 8 * z, 11 * z); g.fillStyle = '#4db5f0'; const h = max(2, 9 - floor(t) * 2); g.fillRect(round(X - 4 * z), round(Y + (5 - h) * z), 8 * z, h * z); return; } const im = snack(FOODS.test(a) && a !== 'snack' ? a : 'apple', min(3, floor(max(0, t) / 1.15))); if (im.complete && im.naturalWidth) { const w = im.naturalWidth * 2.5 * z, h = im.naturalHeight * 2.5 * z; g.drawImage(im, round(X - w / 2), round(Y - h / 2), w, h); } }
-  // a friend goes onto a canvas of 432 from its 144 squares. MOZOW's own two are a third smaller than the rest, with squares as big as a DIITO's own
-  const friendly = (g, c, name, foot = FOOT, x = 0) => { const y = foot - FOOT; g.imageSmoothingEnabled = false; Sprite.small(name) ? g.drawImage(c, BIG / 6 + x, y + 139, BIG * 2 / 3, BIG * 2 / 3) : g.drawImage(c, x, y, BIG, BIG); };
+  // a FRIIEND goes onto a canvas of 432 from its 144 squares, every one of them as big as a square of a DIITO
+  const friendly = (g, c, name, foot = FOOT, x = 0) => { const y = foot - FOOT; g.imageSmoothingEnabled = false; g.drawImage(c, BIG / 6 + x, y + 139, BIG * 2 / 3, BIG * 2 / 3); };
+  // how high somebody reaches over their feet, halo and hat included
+  const tall = l => { const q = now(l, 'idle', .1, 0); return q ? Math.ceil(-q.c.y * 2 / 12) * 12 : 330; };
   /* Every drawing of a friend is a canvas of its own that is never written over, made of filled squares. With one shared canvas an iPhone showed the friend of somebody else.
      q: what it is doing, as Sprite.solo takes it. It stands in the middle of its 144 squares */
   const petPics = new Map();
@@ -165,7 +171,7 @@ const Fig = (() => {
     petPics.set(k, c); if (petPics.size > 400) petPics.delete(petPics.keys().next().value); return c;
   }
   // the friend in a portrait walks around its DIITO
-  function pet(l, a, still) { const q = Sprite.orbit(l.pal, a, still), c = petPic(l, q, document.documentElement.hasAttribute('data-night')); return c && { c, back: q.back, x: (q.cx - 72) * (Sprite.small(l.pal) ? 2 : 3) }; }
+  function pet(l, a, still, dark) { const q = Sprite.orbit(l.pal, a, still), c = petPic(l, q, !!dark); return c && { c, back: q.back, x: (q.cx - 72) * 2 }; }
   // ---- still pictures. They come when the pieces are there: whoever asked gets a canvas now and the picture a moment later
   const waits = new Set(); function still(cv, draw) { const go = () => { if (draw(cv)) { waits.delete(go); return true; } return false; }; if (!go()) waits.add(go); return cv; }
   let seen = -1; setInterval(() => { if (!waits.size || seen === moved) return; seen = moved; for (const f of [...waits]) f(); }, 120);
@@ -180,5 +186,5 @@ const Fig = (() => {
   const load = (l, sets = 'h') => { const F = of(l); for (const s of sets) for (const q of files(F, F.face, l && l.halo)) get(q[1] + '-' + s, COUNT[s]); };
   const ready = (l, sets = 'h') => { const F = of(l); let ok = true; for (const s of sets) for (const q of files(F, F.face, l && l.halo)) ok = !!get(q[1] + '-' + s, COUNT[s]).ok && ok; return ok; };
   const ink = f => { const L1 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef'; for (const c of L1) LET[c.charCodeAt(0)] = rgb(f(c)); };
-  return { WEAR, SLOTS, LOCKS, PATTERNS, CUT, ANIM, LONG, WHEN, START, name, tidy, piece, of, from: of, frame, shot, now, act, stamp, food, petPic, friendly, into, show, portrait, still, thumb, thumbs, load, ready, ink, rgb, lum, sh, BIG, get moved() { return moved; } };
+  return { WEAR, SLOTS, LOCKS, PATTERNS, CUT, ANIM, LONG, WHEN, START, name, tidy, piece, of, from: of, frame, shot, now, act, stamp, food, petPic, friendly, tall, into, show, portrait, still, thumb, thumbs, load, ready, ink, rgb, lum, sh, BIG, get moved() { return moved; } };
 })();
