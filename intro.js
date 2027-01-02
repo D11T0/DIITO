@@ -1,7 +1,6 @@
-/* The opening. DIITO O and DIITO II float around the screen until somebody taps, because phones allow sound only after a tap. The tap starts about four and a half seconds in
-   black and white: the two glide to the middle and the screen splits, black behind II and white behind O. They race around each other twice, wide and then close, and the split whirls
-   with them into a spiral, with one thin line of rainbow where black meets white. They bump, the title unfolds between them, the split slides away, and the title hops to its real
-   place at the top of the app. Both mascots are always whole and always on the screen. A second tap goes straight to the end. */
+/* The opening: about three seconds, and it starts by itself. On black, DIITO II flies in from the left and DIITO O from the right, each with a ribbon of rainbow behind it, until the two
+   ribbons are one ring. The ring draws in and bursts over the whole screen. The app's own white or black is inside it, the title comes out in every color, and then hops to its real place at the
+   top of the app. Both mascots are always whole. Drawn in the phone's real pixels. There is no sound, because phones allow sound only after a tap. A tap goes straight to the end. */
 // MOZOW's two mascots, also used by the title in head.js. '#' is black, 'w' is white, '.' is nothing. The O and the II on them are always whole: they never close or change shape. gaze only moves them one square to the left or the right
 const DIITOS = (() => {
   const ears = n => Array(n), II = [
@@ -59,111 +58,74 @@ whole(); addEventListener('resize', whole);
 { const back = () => setTimeout(() => { const e = document.activeElement; if (e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)) return; if (scrollY || document.documentElement.scrollTop || document.body.scrollTop) { scrollTo(0, 0); document.documentElement.scrollTop = document.body.scrollTop = 0; } const a = document.querySelector('#app'); if (a && a.scrollTop) a.scrollTop = 0; }, 60); for (const t of ['focusout', 'pageshow', 'resize', 'orientationchange']) addEventListener(t, back); document.addEventListener('visibilitychange', back); document.addEventListener('close', back, true); }
 const Intro = (() => {
   const box = document.querySelector('#intro'); if (!box) return {};
-  const cv = box.querySelector('canvas'), x = cv.getContext('2d'), say = box.querySelectorAll('b'), line = box.querySelector('p'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, root = document.documentElement;
-  // when things happen: the screen splits, they circle each other, they bump, the split slides away, the title takes off
-  const SPIN = 400, BUMP = 2400, WIPE = 2870, OUT = 3920, END = OUT + 560, K = 4, { sin, cos, min, max, abs, round, PI, hypot } = Math;
+  const cv = box.querySelector('canvas'), x = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, root = document.documentElement;
+  // when things happen, in milliseconds: the circle is closed, it bursts, the title takes off, the app is there
+  const RING = 1150, BURST = 1300, OUT = 2600, END = OUT + 560, { sin, cos, min, max, abs, round, PI, hypot } = Math, TURN = 2 * PI;
   const mix = (a, b, u) => a + (b - a) * u, cl = u => max(0, min(1, u)), at = (a, b) => cl((t - a) / (b - a)), glide = u => 1 - (1 - u) ** 4, soft = u => u * u * (3 - 2 * u);
   const over = u => u >= 1 ? 1 : 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2; // shoots past the end, then comes back
   const boing = (from, ms, size) => t < from || t > from + ms ? 0 : size * cos((t - from) / ms * PI * 5) * (1 - (t - from) / ms) ** 2; // a wobble that dies out
-  const BOW = (() => { const K = [[255, 45, 85], [255, 140, 0], [255, 214, 0], [25, 216, 107], [0, 190, 255], [90, 61, 255], [255, 45, 208]]; return Array.from({ length: 42 }, (_, i) => { const k = i / 6 | 0, f = i % 6 / 6; return K[k].map((c, n) => Math.round(c + (K[(k + 1) % 7][n] - c) * f)); }); })();
-  // the stage counts in the title's own small squares, with 0,0 in the middle of the screen, so the last frame is exactly the title of the app
+  // the rainbow, from the outside in: so many thin lines that it looks like one smooth ribbon
+  const HUES = [[255, 30, 80], [255, 120, 0], [255, 214, 0], [30, 222, 105], [0, 190, 255], [85, 70, 255], [225, 50, 255]], LINES = 30, hue = u => { const v = cl(u) * 6, k = min(5, v | 0), f = v - k; return `rgb(${HUES[k].map((c, n) => round(c + (HUES[k + 1][n] - c) * f))})`; }, BOW = Array.from({ length: LINES }, (_, i) => hue(i / (LINES - 1)));
+  // the stage counts in the title's own small squares, with 0,0 in the middle of the screen, so the last picture is exactly the title of the app. K: how many of the phone's real pixels one unit is
   const REST = { at: v => 88 + (v - 75) * 1.55, geo: [[28, 11, 34.1, 13, 31.7, 15.75, 26.7, 3.5], [64.7, 11, 3.8, 13], [71.05, 11, 3.8, 13], [77.55, 11, 33, 13, 5.1, 3.9], [112.9, 11, 9, 13, 116.6, 15.75, 1.6, 3.5]], mid: 88 }, MID = 17.5;
-  let U = 2, W = 0, H = 0, L = 0, R = 0, T = 0, B = 0, t = 0, last = 0, done = false; // U: one stage unit on screen. L, R, T and B: the edges of the picture
+  let U = 2, K = 4, W = 0, H = 0, X0 = 0, Y0 = 0, R = 0, B = 0, t = 0, last = 0, done = false; // R and B: how far it is from the middle to the sides and to the bottom of the picture
   function size() {
-    W = innerWidth; H = box.clientHeight - 140; const r = document.querySelector('#head')?.getBoundingClientRect(); U = (r && r.width > 100 ? r.width : min(W, 560)) / 232;
-    R = Math.ceil(W / U / 2) + 1; L = -R; T = -Math.ceil(H / U / 2) - 1; B = -T + Math.ceil(140 / U); cv.width = (R - L) * K; cv.height = (B - T) * K;
-    cv.style.cssText = `width:${(R - L) * U}px;height:${(B - T) * U}px;left:${W / 2 + L * U}px;top:${H / 2 + T * U}px`; line.style.top = H / 2 + 17 * U + 'px'; line.style.fontSize = 13 * U + 'px';
+    W = innerWidth; const all = box.clientHeight, sharp = min(3, max(1, devicePixelRatio || 1)), r = document.querySelector('#head')?.getBoundingClientRect(); H = all - 140; U = (r && r.width > 100 ? r.width : min(W, 560)) / 232; K = U * sharp;
+    cv.width = round(W * sharp); cv.height = round(all * sharp); cv.style.cssText = `width:${W}px;height:${all}px;left:0;top:0`; X0 = round(W / 2 * sharp); Y0 = round(H / 2 * sharp); R = W / U / 2; B = (all - H / 2) / U;
   }
-  const q = v => round(v * K) / K, slab = (l, u, w, h) => { l = q(l); u = q(u); x.fillRect(l, u, q(l + w) - l, q(u + h) - u); };
-  // a mascot by the middle of its feet. z: how big one of its pixels is, w and h: how far it is stretched
-  const doll = (kind, edge, cx, foot, z, w = 1, h = 1, look = '', pose = '') => { const c = DIITOS.mascot(kind, edge, look, pose), a = c.width * z * w, b = c.height * z * h; x.drawImage(c, q(cx - a / 2), q(foot - b), q(a), q(b)); };
-  // one letter of the title, in its own proportions, tall times as high. fat: how much bigger it is on every side
-  function letter(x, i, g, X, foot, wide, tall, c, fat = 0) {
-    const h = g[3] * tall, w = g[2] * 1.55 * wide, thick = v => v * 1.55 * wide, grow = min(tall, 1 + (tall - 1) * .25), [v, k] = i === 3 ? [g[5], g[4]] : i % 4 ? [0, 0] : [g[4] - g[0], g[5] - g[1]]; x.fillStyle = c; DIITOS.glyph(x, i, X - w / 2, foot - h, w, h, thick(v), k * grow, fat, q);
+  const q = v => round(round(v * 4) / 4 * K) / K; // the title and the two stay on the app's own squares
+  const doll = (kind, edge, cx, foot, z, w = 1, h = 1, look = '', pose = '') => { const c = DIITOS.mascot(kind, edge, look, pose), a = q(c.width * z * w), b = q(c.height * z * h); x.drawImage(c, q(cx - a / 2), q(foot) - b, a, b); };
+  function letter(x, i, g, X, foot, tall, c) { // one letter of the title, in its own proportions, tall times as high
+    const h = g[3] * tall, w = g[2] * 1.55, grow = min(tall, 1 + (tall - 1) * .25), [v, k] = i === 3 ? [g[5], g[4]] : i % 4 ? [0, 0] : [g[4] - g[0], g[5] - g[1]]; x.fillStyle = c; DIITOS.glyph(x, i, X - w / 2, foot - h, w, h, v * 1.55, k * grow, 0, q);
   }
-  /* Where the two are while they circle: twice around the middle, II over the top first and O underneath. They step back, race out as wide and as high as the screen lets them, a little bigger
-     when they pass in front, and fall together at the end. i: 0 is II, 1 is O. fit: smaller on a low screen, so that nobody gets cut off */
-  const HALF = 17, SIZE = 2, fit = () => min(1, (H / U / 2 - 4) / 78), swing = ms => sin(cl((ms - SPIN) / (BUMP - SPIN)) * PI), turn = ms => { const u = cl((ms - SPIN) / (BUMP - SPIN)); return 4 * PI * soft(u) - .45 * sin(cl(u / .16) * PI); };
-  function path(i, ms) {
-    const F = fit(), u = cl((ms - SPIN) / (BUMP - SPIN)), w = swing(ms), a = PI * (1 - i) + turn(ms), near = cl((u - .8) / .2) ** 2, high = max(37 * F, min(104, H / U / 2 - 50)), z = SIZE * F * (1 + .2 * w * sin(a)), s = .13 * w * (abs(cos(a)) * 2 - 1);
-    const X = mix(mix(50, 82, w), 20, near) * cos(a) * F, Y = mix(min(high, 60), high, w) * (1 - near * .6) * sin(a); return { x: X, y: Y + HALF * z * (1 + s), mid: Y, z, w: 1 - s, h: 1 + s };
+  /* The flight. II comes in from the left and O from the right, one and a bit rounds each, and the way they fly closes into a circle. Each one pulls half a round of rainbow behind it, so at
+     the end the two halves are one whole ring. a: how far along, in radians */
+  const fit = () => min(1, (R - 20) / 78, (H / U / 2 - 40) / 78), ROUND = 66, THICK = 17, far = a => 1 + 2.3 * max(0, 1 - a / PI) ** 1.7, fly = u => TURN * (1 - (1 - u) ** 1.9);
+  function ribbon(i, head, rad, wide, tail) { // filled from the outside in, each color over the one before, so that no gap can show between two of them
+    const from = head - PI, N = 72, P = []; for (let n = 0; n <= N; n++) { const a = from + PI * n / N + (n === N && tail < .02 ? .01 : 0), r = rad * far(a), b = PI * (1 - i) + a, w = wide * (1 - tail * (1 - n / N) ** 1.5); P.push([cos(b), sin(b), r, w]); }
+    for (let k = 0; k < LINES; k++) { x.fillStyle = BOW[k]; x.beginPath(); const u = .5 - k / LINES; P.forEach(([c, s, r, w], n) => { const d = r + w * u; n ? x.lineTo(c * d, s * d) : x.moveTo(c * d, s * d); }); for (let n = N; n >= 0; n--) { const [c, s, r, w] = P[n], d = r - w / 2; x.lineTo(c * d, s * d); } x.fill(); }
   }
-  /* The split, in big squares. Black is on II's side. It passes through both of them, so each one stays on its own side. twist: how far the outside lags behind and the middle runs ahead, off: how far the line is pushed towards II. The line itself is the only color */
-  const page = document.createElement('canvas'), px = page.getContext('2d'), CELL = 2; let sheet;
-  function split(p, twist, off, ms, line) {
-    const w = Math.ceil((R - L) / CELL), h = Math.ceil((B - T) / CELL); if (page.width !== w || page.height !== h || !sheet) { page.width = w; page.height = h; sheet = new Uint32Array(w * h); }
-    const n = Math.ceil(hypot(R, B)) + 2, a = Math.atan2(p.mid, p.x), r0 = hypot(p.mid, p.x), C = [], Z = []; for (let r = 0; r <= n; r++) { const v = a - twist * min(r - r0, 170) / 110, k = 1 / hypot(1, r * twist / 110); C[r] = cos(v) * k; Z[r] = sin(v) * k; }
-    for (let j = 0, o = 0; j < h; j++) { const y = T + (j + .5) * CELL; for (let i = 0; i < w; i++, o++) {
-      const X = L + (i + .5) * CELL, r = Math.sqrt(X * X + y * y), k = r | 0, d = X * C[k] + y * Z[k] - off;
-      sheet[o] = d > line ? 0xff000000 : d < -line ? 0xffffffff : INK[(r / 5 + ms / 45 | 0) % 42]; } }
-    px.putImageData(new ImageData(new Uint8ClampedArray(sheet.buffer), w, h), 0, 0); x.drawImage(page, L, T, w * CELL, h * CELL);
-  }
-  const INK = BOW.map(([r, g, b]) => (255 << 24 | b << 16 | g << 8 | r) >>> 0), slate = document.createElement('canvas'), sx = slate.getContext('2d'); // slate: the title, before it is turned inside out over the split
-
-  function note(c, out, w, f, len, { to = f, type = 'sine', vol = .3, wob = 0, pan = 0, rise = .012 } = {}) {
-    const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); o.type = type; o.frequency.setValueAtTime(f, w); o.frequency.exponentialRampToValueAtTime(to, w + len * .8);
-    if (wob) { const v = c.createOscillator(), d = c.createGain(); v.frequency.value = 11; d.gain.value = f * wob; v.connect(d).connect(o.frequency); v.start(w); v.stop(w + len); }
-    g.gain.setValueAtTime(.0001, w); g.gain.exponentialRampToValueAtTime(vol, w + rise); g.gain.exponentialRampToValueAtTime(.0001, w + len); if (p.pan) p.pan.value = pan; o.connect(g).connect(p).connect(out); o.start(w); o.stop(w + len + .02);
-  }
-  const plink = (f, pan) => (c, o, w) => { note(c, o, w, f, .45, { vol: .22, pan, rise: .004 }); note(c, o, w, f * 4, .09, { vol: .07, pan, rise: .003 }); };
-  function pop(c, o, w) {
-    const n = c.createBuffer(1, c.sampleRate * .09 | 0, c.sampleRate), d = n.getChannelData(0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 5;
-    s.buffer = n; f.type = 'bandpass'; f.frequency.setValueAtTime(2600, w); f.frequency.exponentialRampToValueAtTime(700, w + .07); f.Q.value = .8; g.gain.value = 1.5; s.connect(f).connect(g).connect(o); s.start(w);
-    note(c, o, w, 1150, .085, { to: 170, vol: .85, rise: .002 }); note(c, o, w + .055, 520, .05, { to: 1300, vol: .16, rise: .004 }); // the snap, and the little wet click after it
-    [1047, 1319, 1568, 2093].forEach((h, i) => note(c, o, w + .1 + i * .055, h, .5, { vol: .07, rise: .004, pan: i % 2 ? .5 : -.5 }));
-  }
-  const swish = (f, to, len, pan) => (c, o, w) => { note(c, o, w, f, len, { to, vol: .13, pan, rise: len * .45 }); note(c, o, w, f * 1.5, len, { to: to * 1.5, vol: .05, pan: -pan, rise: len * .5 }); };
-  const cues = [[20, swish(180, 420, .4, 0)], [SPIN, swish(220, 660, .75, -.6)], [SPIN + 620, swish(330, 990, .75, .6)], ...[523, 659, 784, 988, 1175].map((f, i) => [SPIN + 180 + i * 330, plink(f, sin(i * 1.4) * .7)]),
-    [BUMP, pop], ...[784, 659, 659, 784, 988].map((f, i) => [BUMP + 90 + Math.abs(i - 2) * 50 + i, plink(f, i / 2 - 1)]), [WIPE, swish(700, 260, .4, -.4)], ...[784, 659, 1047].map((f, i) => [WIPE + 260 + i * 110, plink(f, (i - 1) / 2)]), [OUT + 90, swish(330, 1250, .3, 0)], [END - 60, plink(1319, 0)]];
-  const room = c => { const g = c.createGain(), f = c.createBiquadFilter(), k = c.createDynamicsCompressor(); g.gain.value = .5; f.type = 'lowpass'; f.frequency.value = 7000; g.connect(f).connect(k).connect(c.destination); return g; };
-  let au, mouth, cue = 0; if (!calm) try { au = new (window.AudioContext || window.webkitAudioContext)(); mouth = room(au); } catch { au = null; }
-  const heard = () => au && au.state === 'running';
+  function hoop(r, wide) { if (r - wide / 2 > hypot(R, B) + 2) return; const n = wide < 6 ? 12 : LINES; for (let k = 0; k < n; k++) { const o = r + wide * (.5 - k / n), i = r - wide / 2; if (o <= 0) continue; x.fillStyle = BOW[k * LINES / n | 0]; x.beginPath(); x.arc(0, 0, o, 0, TURN); if (i > 0) x.arc(0, 0, i, 0, TURN, true); x.fill(); } }
+  const slate = document.createElement('canvas'), sx = slate.getContext('2d'); // the title filled with rainbow, which runs off it to the right
 
   function draw() {
-    const live = typeof Head !== 'undefined' && Head.pose ? Head.pose() : {}, { geo, at: X, mid: C } = live.ready ? live : REST, dark = live.ready ? live.dark : matchMedia('(prefers-color-scheme:dark)').matches, ground = dark ? '#000' : '#fff', ink = dark ? '#fff' : '#000', { II, O } = DIITOS;
-    x.setTransform(K, 0, 0, K, -L * K, -T * K); x.imageSmoothingEnabled = false; x.clearRect(L, T, R - L, B - T);
-    const go = calm ? at(BUMP + 1700, BUMP + 2100) : at(OUT + 210, OUT + 420), both = !calm && t < WIPE + 340; root.classList.toggle('opening', go === 0); root.style.background = ground; line.style.visibility = calm || t >= WIPE ? '' : 'hidden';
-    if (both) { // the side that is the color of the app takes over at the end, just as the other one came in
-      const out = hypot(R, B) + 4, k = 1 - glide(at(0, SPIN - 60)) + at(WIPE, WIPE + 340) ** 2, w = swing(t); split(path(0, t), 4.6 * w * w, (dark ? -1 : 1) * out * k, t, 1.1 + .7 * w);
-    } else { x.globalAlpha = 1 - go; x.fillStyle = ground; x.fillRect(L, T, R - L, B - T); x.globalAlpha = 1; }
-    if (t < BUMP && !calm) {
-      const legs = t < SPIN - 160 ? DIITOS.cel('idle', t)[0] : t < SPIN + 60 ? 'squat' : t < SPIN + 200 ? 'up' : t > BUMP - 150 ? 'up' : ['air', 'stepL', 'air', 'stepR'][(t / 90 | 0) % 4], see = i => { const c = path(i, t).x; return c < -14 ? '>' : c > 14 ? '<' : ''; }; // they keep looking at each other
-      for (let k = 5; k >= 0; k--) for (const [i, kind, edge] of [[0, II, '#000'], [1, O, '#fff']]) { const n = path(i, t), p = k ? path(i, t - k * 34) : n; if (k && hypot(p.x - n.x, p.y - n.y) < 5) continue; x.globalAlpha = k ? .42 - k * .07 : 1; doll(kind, k ? '' : edge, p.x, p.y, p.z, p.w, p.h, see(i), legs); }
-      x.globalAlpha = 1; return;
+    const live = typeof Head !== 'undefined' && Head.pose ? Head.pose() : {}, { geo, at: X, mid: C } = live.ready ? live : REST, dark = live.ready ? live.dark : matchMedia('(prefers-color-scheme:dark)').matches, ground = dark ? '#000' : '#fff', ink = dark ? '#fff' : '#000', { II, O } = DIITOS, F = fit(), rad = ROUND * F, wide = THICK * F, size1 = 1.55 * F;
+    const go = calm ? at(OUT, END) : at(OUT + 210, OUT + 420), burst = calm ? 1 : at(BURST, BURST + 720); root.classList.toggle('opening', go === 0); root.style.background = burst < 1 ? '#000' : ground;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, cv.width, cv.height); x.globalAlpha = 1 - go; x.fillStyle = burst < 1 ? '#000' : ground; x.fillRect(0, 0, cv.width, cv.height); x.globalAlpha = 1; x.setTransform(K, 0, 0, K, X0, Y0); x.imageSmoothingEnabled = false;
+    if (t < BURST && !calm) {
+      const a = fly(at(0, RING)), pull = at(RING, BURST), tight = 1 - .17 * soft(pull), tail = 1 - soft(at(RING * .5, RING * .96)), hop1 = abs(sin(t / 120)) * (1 - at(RING * .7, RING)) * 2;
+      if (t < RING) { ribbon(0, a, rad, wide, tail); ribbon(1, a, rad, wide, tail); } else hoop(rad * tight, wide * (1 + .25 * pull));
+      [[II, '', 0], [O, '#fff', 1]].forEach(([kind, edge, i]) => { const b = PI * (1 - i) + a, r = rad * far(a) * tight, px = cos(b) * r, py = sin(b) * r, left = px < 0, fast = t < RING - 190, pose = pull ? 'squat' : fast ? 'air' : 'fall'; doll(kind, edge, px, py + 15 * size1 - hop1, size1, 1, 1, fast ? (sin(b) < 0 ? '>' : '<') : left ? '>' : '<', pose); });
+      return;
     }
-    // the title unfolds from a thin line while the two slide to its ends, and later all of it takes off
-    const up = at(OUT, OUT + 470), r = document.querySelector('#head')?.getBoundingClientRect(), home = r && r.width > 100 ? (r.top - H / 2) / U + MID : T + 22, fly = calm || up <= 0 ? 0 : (u => u < .22 ? -.02 * sin(u / .22 * PI) : soft((u - .22) / .78))(up), mid = mix(0, home, fly);
-    const dip = up > 0 && up < .22 ? 1 - .3 * sin(up / .22 * PI) : up < 1 && up > 0 ? 1 + .3 * sin((up - .22) / .78 * PI) : 1, open = i => calm ? 1 : over(at(BUMP + 70 + Math.abs(i - 2) * 50, BUMP + 420 + Math.abs(i - 2) * 50)), S = calm ? 1 : glide(at(BUMP + 40, BUMP + 620));
-    const write = (q, c) => geo.forEach((g, i) => { const n = open(i) * dip; if (n > .02) letter(q, i, g, X(g[0] + g[2] / 2) - C, mid + g[1] + g[3] / 2 - MID + g[3] * n / 2, 1, n, c); });
-    if (both) { // white on black and black on white
-      const w = R - L, h = 48; if (slate.width !== w * K) { slate.width = w * K; slate.height = h * K; } sx.setTransform(1, 0, 0, 1, 0, 0); sx.clearRect(0, 0, w * K, h * K); sx.setTransform(K, 0, 0, K, -L * K, h / 2 * K); write(sx, '#fff'); x.globalCompositeOperation = 'difference'; x.drawImage(slate, L, -h / 2, w, h); x.globalCompositeOperation = 'source-over';
-    } else write(x, ink);
-    const hit = calm ? 0 : boing(BUMP, 520, .17) + boing(BUMP + 560, 300, .16), glad = !calm && t > BUMP + 620 && t < BUMP + 1500, act = glad ? DIITOS.cel('hop', t - BUMP - 620) : ['', 0], F = fit(), z = mix(SIZE * F, .75, S);
-    [[II, 19, both || !dark ? '#000' : ''], [O, 131, both || dark ? '#fff' : '']].forEach(([kind, end, edge], i) => doll(kind, edge, mix((i ? 20 : -20) * F, X(end) - C, S), mix(HALF * SIZE * F, mid + 27 - MID, S) + act[1] * z, z, 1 - hit, (1 + hit) * mix(1, dip, .5), !calm && (glad || S < .9) ? '^' : '', act[0]));
-    say.forEach((e, i) => { const w = calm ? 1 : over(at(WIPE + 260 + i * 110, WIPE + 490 + i * 110)); e.style.color = ink; e.style.opacity = (w > 0 ? 1 : 0) * (1 - (calm ? go : at(OUT, OUT + 120))); e.style.transform = `translateY(${(1 - w) * 90}%) scaleY(${mix(.3, 1, w)})`; });
+    if (burst < 1) { // the ring opens over the whole screen, and the app's own white or black is inside it
+      const u = burst < .12 ? burst * 1.2 : mix(.144, 1, ((burst - .12) / .88) ** 1.7), full = hypot(R, H / U / 2 + 10) + 90, r = mix(rad * .83, full, u), w = mix(wide * 1.25, 84, u); x.fillStyle = ground; x.beginPath(); x.arc(0, 0, r, 0, TURN); x.fill(); hoop(r, w);
+    }
+    if (!calm) for (const [late, w] of [[170, 7], [300, 3]]) { const u = at(BURST + late, BURST + late + 760); if (u > 0 && u < 1) hoop(mix(8, hypot(R, B) + 12, u * u * (1.6 - .6 * u)), w * F); } // two thin ones after it
+    const up = at(OUT, OUT + 470), r = document.querySelector('#head')?.getBoundingClientRect(), home = r && r.width > 100 ? (r.top - H / 2) / U + MID : 22 - H / U / 2, rise = calm || up <= 0 ? 0 : (u => u < .22 ? -.02 * sin(u / .22 * PI) : soft((u - .22) / .78))(up), mid = mix(0, home, rise);
+    const dip = up > 0 && up < .22 ? 1 - .3 * sin(up / .22 * PI) : up < 1 && up > 0 ? 1 + .3 * sin((up - .22) / .78 * PI) : 1, open = i => calm ? 1 : over(at(BURST + 110 + abs(i - 2) * 55, BURST + 480 + abs(i - 2) * 55)), S = calm ? 1 : glide(at(BURST, BURST + 620));
+    const write = (q, c) => geo.forEach((g, i) => { const n = open(i) * dip; if (n > .02) letter(q, i, g, X(g[0] + g[2] / 2) - C, mid + g[1] + g[3] / 2 - MID + g[3] * n / 2, n, c); });
+    write(x, ink); const shine = calm ? 1 : at(BURST + 560, BURST + 1160);
+    if (shine < 1) { // the letters come out of the burst in every color, and the color slides off
+      const h = 50, w = round(2 * R * K); if (slate.width !== w || slate.height !== round(h * K)) { slate.width = w; slate.height = round(h * K); } sx.setTransform(1, 0, 0, 1, 0, 0); sx.globalCompositeOperation = 'source-over'; sx.clearRect(0, 0, slate.width, slate.height); sx.setTransform(K, 0, 0, K, round(R * K), round(h / 2 * K)); write(sx, '#000');
+      sx.globalCompositeOperation = 'source-in'; const edge = mix(-110, 110, soft(shine)), G = sx.createLinearGradient(-75, 0, 75, 0); BOW.forEach((c, i) => G.addColorStop(((i / (LINES - 1)) + 0), c)); sx.fillStyle = G; sx.fillRect(-R, -h / 2, 2 * R, h);
+      sx.globalCompositeOperation = 'destination-out'; sx.beginPath(); sx.moveTo(-R - 30, -h / 2); sx.lineTo(edge + 8, -h / 2); sx.lineTo(edge - 8, h / 2); sx.lineTo(-R - 30, h / 2); sx.fill(); x.drawImage(slate, -round(R * K) / K, -round(h / 2 * K) / K, slate.width / K, slate.height / K);
+    }
+    const hit = calm ? 0 : boing(BURST + 300, 420, .1), glad = !calm && t > BURST + 640 && t < BURST + 1240, act = glad ? DIITOS.cel('hop', t - BURST - 640) : ['', 0], z = mix(size1, .75, S);
+    [[II, 19, dark ? '' : '#000'], [O, 131, dark ? '#fff' : '']].forEach(([kind, end, edge], i) => doll(kind, edge, mix((i ? rad : -rad) * .83, X(end) - C, S), mix(15 * size1, mid + 27 - MID, S) + act[1] * z, z, 1 - hit, (1 + hit) * mix(1, dip, .5), !calm && (glad || S < .9) ? '^' : '', !glad && S < .8 && !calm ? 'air' : act[0]));
     if (calm) cv.style.opacity = 1 - go;
   }
-  // before the tap: the two drift around and look where they are going, never past the edge. After it they glide to where the opening starts
-  const NEAR = 420, tap = box.querySelector('button'); let clock = 0, hit = -1, spot = null;
-  const drift = i => { const s = calm ? 0 : clock / 1000, F = fit(), h = H / U / 2, a = i ? 2.2 : .5, X = R - 34, top = 70 * F + 30 - h, low = h - 14, f = i ? [.53, .41] : [.44, .6]; return { x: X * sin(s * f[0] + a), y: (top + low) / 2 + max(0, low - top - 6) / 2 * sin(s * f[1] + a * 1.7) + 3 * sin(s * 2.3 + a), way: calm ? 0 : cos(s * f[0] + a), blink: !calm && (s + i * 1.3) % 3.4 < .13 }; };
-  function wait() {
-    const live = typeof Head !== 'undefined' && Head.pose ? Head.pose() : {}, night = live.ready ? live.dark : matchMedia('(prefers-color-scheme:dark)').matches, ground = night ? '#000' : '#fff', { II, O } = DIITOS, u = soft(hit < 0 ? 0 : cl((clock - hit) / NEAR));
-    x.setTransform(K, 0, 0, K, -L * K, -T * K); x.imageSmoothingEnabled = false; x.fillStyle = ground; x.fillRect(L, T, R - L, B - T); root.style.background = ground; tap.style.color = night ? '#fff' : '#000'; line.style.visibility = 'hidden';
-    const [o, two] = spot || [drift(0), drift(1)], face = d => d.blink ? 'z' : d.way > .35 ? '>' : d.way < -.35 ? '<' : '';
-    [[O, o, 1, night ? '#fff' : '', '<', 0], [II, two, 0, night ? '' : '#000', '>', 450]].forEach(([kind, d, i, edge, see, late]) => { const p = path(i, 0); doll(kind, edge, mix(d.x, p.x, u), mix(d.y, p.y, u), p.z, p.w, p.h, u ? see : face(d), calm ? '' : DIITOS.cel('swim', clock + late, 150)[0]); });
-  }
-  function start() { if (hit >= 0) return; spot = [drift(0), drift(1)]; hit = clock; box.classList.remove('wait'); tap.remove(); setTimeout(finish, 12000); /* whatever happens, the app gets shown */ if (au) au.resume().then(() => { if (hit >= 0 && t === 0) note(au, mouth, au.currentTime + .01, 300, .34, { to: 1500, vol: .22 }); }, () => {}); if (calm) t = BUMP + 800; }
-  function finish() { if (done) return; done = true; if (typeof Head !== 'undefined') Head.bye(); if (au) setTimeout(() => au.close().catch(() => {}), 1200); root.style.background = ''; root.classList.remove('opening', 'landing'); removeEventListener('resize', size); box.remove(); }
+  // while the app is still loading: a small ring that turns
+  const wait = ms => { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height); root.style.background = '#000'; if (ms < 350 || calm) return; x.setTransform(K, 0, 0, K, X0, Y0); const a = ms / 260; x.lineWidth = 1.6; for (let i = 0; i < 48; i++) { x.globalAlpha = min(1, (ms - 350) / 250) * (i / 48); x.strokeStyle = BOW[i * LINES / 48 | 0]; x.beginPath(); x.arc(0, 0, 8, a + i / 48 * TURN, a + (i + 1.4) / 48 * TURN); x.stroke(); } x.globalAlpha = 1; };
+  function finish() { if (done) return; done = true; if (typeof Head !== 'undefined') Head.bye(); root.style.background = ''; root.classList.remove('opening', 'landing'); removeEventListener('resize', size); box.remove(); }
+  let born = 0, calmly = 0, on = false; // it starts by itself, once everything is loaded and the phone keeps up, so that it never stutters
   function tick(ms) {
-    if (done) return; requestAnimationFrame(tick); const step = last ? min(ms - last, 50) : 0; last = ms; clock += step;
-    if (hit < 0 || !calm && t === 0 && (clock - hit < NEAR || au && !heard() && clock - hit < 900)) return wait(); // the sound gets a moment to wake up
-    t += step || 1;
-    for (; cue < cues.length && t >= cues[cue][0]; cue++) if (heard() && t - cues[cue][0] < 120) cues[cue][1](au, mouth, au.currentTime + .01);
-    if (t >= END) return finish(); draw();
+    if (done) return; requestAnimationFrame(tick); born ||= ms; const gap = last ? ms - last : 99, step = min(gap, 34); last = ms;
+    if (!on) { calmly = document.readyState === 'complete' && gap < 30 ? calmly + 1 : 0; if (calmly < 5 && ms - born < 2600) return wait(ms - born); on = true; if (calm) t = OUT - 900; }
+    t += step; if (t >= END) return finish(); draw();
   }
-  const skip = () => { if (t > 350 && t < OUT) { t = OUT; draw(); } };
-  const poke = () => { if (hit < 0) return start(); if (!au || heard()) skip(); else au.resume().catch(() => {}); };
-  cues.sort((a, b) => a[0] - b[0]); let came = 0; try { came = sessionStorage.getItem('opened'); sessionStorage.removeItem('opened'); } catch (e) {} if (came) { finish(); return { finish, skip: finish }; } // they just joined or signed in, so they have already seen it
-  root.classList.add('opening', 'landing'); box.classList.add('wait'); size(); wait(); addEventListener('resize', size); box.addEventListener('click', poke); requestAnimationFrame(tick);
-  return { cues, room, END, skip, finish, start, hold: ms => { done = true; tap.remove(); t = ms; size(); draw(); }, still: (c, h = -1) => { done = true; size(); clock = h < 0 ? c : h; spot = h < 0 ? null : [drift(0), drift(1)]; hit = h; clock = c; wait(); } };
+  const skip = () => { if (on && t > 350 && t < OUT) { t = OUT; draw(); } };
+  let came = 0; try { came = sessionStorage.getItem('opened'); sessionStorage.removeItem('opened'); } catch (e) {} if (came) { finish(); return { finish, skip: finish }; } // they just joined or signed in, so they have already seen it
+  root.classList.add('opening', 'landing'); box.style.background = 'none'; /* from here on the canvas is the ground, and the app shows through it at the end */ size(); wait(0); addEventListener('resize', size); box.addEventListener('click', skip); setTimeout(finish, 9000); /* whatever happens, the app gets shown */ requestAnimationFrame(tick);
+  return { END, skip, finish, hold: ms => { done = true; t = ms; size(); draw(); } };
 })();
