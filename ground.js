@@ -27,8 +27,8 @@ pastel water|6+2 6+26|#9b5cff #ff80d0 #8fe3ff #ffd60a|wave
 live water|6+14 6+5 20+14|#1a5cff #49a0ff #8fe3ff #ffff66|flash
 toxic water|6+27 4+27 11+27 12+27|#1d3b06 #5d9a12 #8ed11c #d8ff4a|wave
 melted gold|16+7 16+19 16+24|#a85400 #ffa000 #ffc420 #fff0a0|wave
-burnt gum|18+7 18+19 18+24|#4a1028 #8f2450 #b93a6c #e0709a|
-cotton candy|18+3|#d977b4 #ffb0dc #b5e2ff #ffffff|
+burnt gum|15+7 15+19 15+24|#4a1028 #8f2450 #b93a6c #e0709a|
+cotton candy|15+3|#d977b4 #ffb0dc #b5e2ff #ffffff|
 smog|1+3 1+27 1+6 1+20|#3c3e48 #6a6d79 #8a8d98 #a9acb6|wave
 glitter|26+5 26+16 26+14|#d143b9 #ff80fe #ffd60a #ffffff|flash
 embers|5+7 5+22 5+19 5+1|#7a1200 #ff5a00 #ffb000 #fff29a|flash
@@ -36,18 +36,18 @@ crystal|12+25 12+13 12+17 12+10|#4a28b8 #8f6bff #b79fff #f0e9ff|glint
 bubbles|12+6 12+11 11+6|#3f9e86 #86dcc2 #b4f2df #ffffff|glint
 potion fire|12+7 12+19 12+24|#5a1fbf #a33cff #ff4fd8 #ffd0ff|flash
 jellyfish|20+6 20+11|#5d37b5 #9b7bf0 #ff9ae0 #ffe0f7|wave
-static|9+14 9+21 15+14 21+14|#101014 #5c5c66 #c9c9d2 #ffffff|flash
-neon|9+5 9+18 9+26 15+21 15+9|#5a00d6 #b030ff #ff3dbb #7dfff0|flash
+static|9+14 9+21 18+14 21+14|#101014 #5c5c66 #c9c9d2 #ffffff|flash
+neon|9+5 9+15 9+26 18+21 18+9|#5a00d6 #b030ff #ff3dbb #7dfff0|flash
 snowy mud|17+13 17+10|#5b4630 #8c7356 #b9a58c #f4f2ee|`.split('\n').map(r => { const [name, of, c, move] = r.split('|'); return { name, of: of.split(' ').map(q => q.split('+').map(Number)), c: c.split(' '), move }; });
   const PAIR = new Uint8Array(28 * 28); MADE.forEach((m, i) => m.of.forEach(([a, b]) => { PAIR[a * 28 + b] = PAIR[b * 28 + a] = 29 + i; })); const makes = (a, b) => a > 0 && b > 0 && a < 29 && b < 29 ? PAIR[(a - 1) * 28 + b - 1] : 0;
-  const MOVES = { 2: 'wave', 3: 'wave', 5: 'flash', 6: 'wave', 7: 'flash', 9: 'flash', 11: 'wave', 12: 'wave', 14: 'flash', 19: 'wave', 20: 'wave', 24: 'flash', 15: 'wave', 16: 'glint', 25: 'glint', 26: 'glint' }, LOOK = { 0: '#777b90 #9a9eb2 #b4b8c9 #d8dbe6', 1: '#33333c #55555f #6b6b76 #85858f', 2: '#000000 #0c0c12 #16161f #343446', 3: '#aab4cc #e4e9f4 #f4f7fc #ffffff', 4: '#8f0f18 #e0202e #f04450 #ff9098', 6: '#1438d8 #2f6bff #4f8bff #a4ccff', 7: '#d92a00 #ff6a00 #ff9a1a #ffe04a', 8: '#0d5f22 #1f9a3c #35b84c #7fe06a', 17: '#9dbbe0 #e6f1fc #ffffff #ffffff', 19: '#4a0d00 #e83a00 #ff6a0a #ffd23a', 13: '#a8772c #e0b25a #efc676 #ffe2a4', 22: '#6e5233 #a98355 #c29b6a #e0bf90' };
+  const MOVES = { 3: 'wave', 5: 'flash', 6: 'wave', 7: 'flash', 9: 'flash', 11: 'wave', 12: 'wave', 14: 'flash', 19: 'wave', 20: 'wave', 24: 'flash', 18: 'wave', 16: 'glint', 25: 'glint', 26: 'glint' }, LOOK = { 0: '#101014 #1c1c24 #b4b8c9 #ffffff', 1: '#33333c #55555f #6b6b76 #85858f', 2: '#9ea5c2 #ffffff #ffffff #ccd2e4', 3: '#aab4cc #e4e9f4 #f4f7fc #ffffff', 4: '#8f0f18 #e0202e #f04450 #ff9098', 6: '#1438d8 #2f6bff #4f8bff #a4ccff', 7: '#d92a00 #ff6a00 #ff9a1a #ffe04a', 8: '#0d5f22 #1f9a3c #35b84c #7fe06a', 17: '#9dbbe0 #e6f1fc #ffffff #ffffff', 19: '#4a0d00 #e83a00 #ff6a0a #ffd23a', 13: '#a8772c #e0b25a #efc676 #ffe2a4', 22: '#6e5233 #a98355 #c29b6a #e0bf90' };
   const abgr = h => { const v = parseInt(h.slice(1), 16); return (255 << 24 | (v & 255) << 16 | v & 0xff00 | v >> 16) >>> 0; }, skins = [];
-  const skin = v => skins[v] ??= (() => { const m = v > 28 ? MADE[v - 29] : null, [a, b, , c] = m || LOOK[v - 1] ? [] : Stuff.shades(v - 1), L = (m ? m.c : LOOK[v - 1] ? LOOK[v - 1].split(' ') : [c, a, a, Stuff.shades(v - 1)[2]]).map(abgr); return { L, move: m ? m.move : MOVES[v - 1] || '', holes: v === 1 || v === 24 }; })();
+  const skin = v => skins[v] ??= (() => { const m = v > 28 ? MADE[v - 29] : null, [a, b, , c] = m || LOOK[v - 1] ? [] : Stuff.shades(v - 1), L = (m ? m.c : LOOK[v - 1] ? LOOK[v - 1].split(' ') : [c, a, a, Stuff.shades(v - 1)[2]]).map(abgr); return { L, move: m ? m.move : MOVES[v - 1] || '', holes: v === 1 || v === 3 || v === 24 }; })();
   let T = 0, moving = new Set(), any = 0, turn = 0, wait = [];
   function tint(i) { // one square: dark along the outside, and grains, waves or sparks inside
     const v = show[i]; if (!v) { col[i] = 0; return; } const { L, move, holes } = skin(v), h = hash[i], n = i * 4, r = i % F, a = r % N, b = floor(r / N);
     if (show[near[n]] !== v || show[near[n + 1]] !== v || show[near[n + 2]] !== v || show[near[n + 3]] !== v) { col[i] = L[0]; return; }
-    if (holes) { const d = (a + b) % 6, e = (a - b + N * 6) % 6; col[i] = v === 1 ? d === 0 || e === 0 ? L[1] : 0xffffffff : d < 2 ? L[1] : d < 4 ? L[2] : L[3]; return; }
+    if (holes) { const d = (a + b) % 6, e = (a - b + N * 6) % 6; col[i] = v === 1 || v === 3 ? d === 0 || e === 0 ? L[1] : L[3] : d < 2 ? L[1] : d < 4 ? L[2] : L[3]; return; }
     let k = h < 26 ? 0 : h < 120 ? 1 : h < 236 ? 2 : 3; if (move === 'wave') { const w = sin(C[i * 3] * 62 + T * 1.3 + sin(C[i * 3 + 2] * 40 + T)) + sin(C[i * 3 + 1] * 55 - T * .9); k = w > 1.45 ? 3 : w > .2 ? 2 : w > -1.5 ? 1 : 0; } else if (move === 'flash') k = (h + floor(T * 5) * (41 + h % 60) & 255) >> 6; else if (move === 'glint') k = (h + floor(T * 2) * 53 & 255) > 246 ? 3 : h < 90 ? 1 : h < 226 ? 2 : 3; col[i] = L[k];
   }
   function put(i, v) { const was = show[i]; if (was === v) return; any += !!v - !!was; show[i] = v; if (v && skin(v).move) moving.add(i); else moving.delete(i); tint(i); for (let d = 0; d < 4; d++) tint(near[i * 4 + d]); turn++; }

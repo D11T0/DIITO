@@ -74,8 +74,9 @@ h2{font:400 46px/.82 "Jersey 10",sans-serif;letter-spacing:-.01em}
   const H = new URLSearchParams(location.hash.slice(1)), APP = H.get('app') && parent !== window, NUMS = k => (H.get(k) || '').split(',').filter(Boolean).map(Number), TAKEN = NUMS('taken'), KEPT = NUMS('kept'); if (APP) { const n = H.get('n'); S.b = +H.get('b') ? 1 : 0; S.c = S.n = n && TIITS[n] ? +n : S.c; $('#leave').hidden = false }
   title($('#truth'), 'TRUTH IIN TAROT')
   // ---- a body made of layers: the DIITO, and every animal part on its own
+  const NEW = { 2: 'b', 15: 'b' } // pieces are kept forever under one name, so new art gets a new name
   const got = {}; const fetchSkin = (n, k) => got[n + '.' + k] ||= (async () => {
-    const nm = 'p' + n + 'ia'[k], J = await (await fetch(`spr/${nm}.json`)).json(), pat = await patterns(), L = {}; await Promise.all(Object.keys(J.lay).map(async q => { L[q] = { ...await rawOf(J.png[q]), at: J.lay[q] } }))
+    const nm = 'p' + n + (NEW[n] || '') + 'ia'[k], J = await (await fetch(`spr/${nm}.json`)).json(), pat = await patterns(), L = {}; await Promise.all(Object.keys(J.lay).map(async q => { L[q] = { ...await rawOf(J.png[q]), at: J.lay[q] } }))
     const ac = J.pal[10], tex = { 3: pat(n, J.pal[3], ac, 1), 4: pat(28, J.pal[4], ac, .55), 5: pat(22 + n % 6, J.pal[5], ac, .8), 6: pat(23, J.pal[6], ac, .6) }; return { J, L, tex }
   })()
   class Skin {

@@ -2,7 +2,7 @@
    Every canvas with data-stuff is painted, 16 by 16 pixels. Each kind says how bright one pixel is, from -3 (dark) to 3 (light). */
 const Stuff = (() => {
   const N = 16, { sin, cos, floor, abs, min, max, hypot, atan2, PI } = Math;
-  const NAMES = ['Webs', 'Smoke', 'Ink', 'Clouds', 'Blood', 'Sparks', 'Water', 'Fire', 'Plants', 'Radio waves', 'Clay', 'Slime', 'Potions', 'Sand', 'Electricity', 'Brains', 'Gold', 'Snow', 'Gum', 'Magma', 'Sting', 'X-rays', 'Wood', 'Thread', 'Heat', 'Cold', 'Makeup', 'Poison'];
+  const NAMES = ['Webs', 'Smoke', 'Silk', 'Clouds', 'Blood', 'Sparks', 'Water', 'Fire', 'Plants', 'Radio waves', 'Clay', 'Slime', 'Potions', 'Sand', 'Electricity', 'Gum', 'Gold', 'Snow', 'Brains', 'Magma', 'Sting', 'X-rays', 'Wood', 'Thread', 'Heat', 'Cold', 'Makeup', 'Poison'];
   const hash = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - floor(v); }, blob = (x, y, t, s = .5) => sin(x * s + t) + sin(y * s * 1.2 - t * .8) + sin((x + y) * s * .7 + t * 1.3);
   // thick liquid running down the glass, slow or fast, with drops at the ends and a shine along the left
   const drip = (speed, long, thick) => (x, y, t) => { const c = floor(x / thick), r = hash(c, 3), head = (t * speed * (.5 + r) + r * 40) % 34 - 6, d = head - y, mid = x % thick; if (d >= -1 && d < 2 && thick > 1 && mid < thick - 1) return mid === 0 ? 2 : 1; if (d >= 2 && d < long) return mid === 0 ? 1 : 0; return y < 3 + sin(x * .9 + t) ? 0 : hash(x, y) > .93 ? -2 : -1; };
@@ -12,7 +12,7 @@ const Stuff = (() => {
   const flakes = (x, y, t) => { for (let i = 0; i < 9; i++) { const cx = floor((hash(i, 1) * 16 + sin(t + i) * 1.5 + 16) % 16), cy = floor((t * (2 + hash(i, 2) * 3) + hash(i, 3) * 18) % 18) - 1; if (x === cx && y === cy) return 9; if (i < 4 && abs(x - cx) + abs(y - cy) === 1) return 9; } return y > 12 + sin(x * .6) ? 9 : y > 9 ? 1 : 0; };
   const KINDS = [
     (x, y, t) => { const a = atan2(y - 7.5, x - 7.5), r = hypot(x - 7.5, y - 7.5) + sin(t * 2) * .4, k = (a / PI * 4 + 8) % 1; if (min(k, 1 - k) * r < .38) return 9; if (abs(r + abs(sin(a * 4)) * 1.1 - 3.4) < .45 || abs(r + abs(sin(a * 4)) * 1.4 - 6.8) < .45) return 9; const s = (t * 3) % 16; return x === 8 && y < s && s < 9 ? 9 : 0; },
-    puffs(1.2), (x, y, t) => { const v = blob(x, y + t * 1.2, t * .5, .42); return v > .9 ? 8 : v > .6 ? -2 : 0; }, puffs(2.4), drip(5, 14, 3),
+    puffs(1.2), (x, y, t) => { const v = (y * .9 - x * .35 + sin(x * .5 + t) * 1.7 + sin(x * .23 - t * .6) * 1.3 + 32) % 4; return v < .9 ? -2 : v < 1.7 ? -1 : 0; }, puffs(2.4), drip(5, 14, 3),
     (x, y, t) => { for (let i = 0; i < 9; i++) { const q = t * (1 + hash(i, 2) * .7) + i / 9, p = q % 1, a = hash(i, floor(q)) * PI * 2, sx = 7.5 + cos(a) * p * 9, sy = 7.5 + sin(a) * p * 9 + p * p * 4; if (abs(x - sx) + abs(y - sy) < (p < .5 ? 1.3 : .8)) return p < .35 ? 9 : p < .7 ? 3 : 0; } return hypot(x - 7.5, y - 7.5) < 1.7 + sin(t * 23) * .7 ? 9 : -1; },
     (x, y, t) => { const s = 4 + sin(x * .55 + t * 2.4) * 1.6; if (y < s - 1) return 2; if (y < s + .3) return 3; const v = sin(x * .7 - t * 2 + y * .9); return v > .82 ? 2 : v > .2 ? 1 : y > 11 ? -1 : 0; }, flame,
     (x, y, t) => { for (let i = 0; i < 4; i++) { const cx = 2 + i * 4 + sin(t * 1.5 + y * .3 + i) * 1.1, h = 3 + hash(i, 7) * 5; if (y > h && abs(x - cx) < .8) return -2; const k = floor((y - h) / 3), side = k % 2 ? 1 : -1, d = (x - cx) * side; if (y > h && d > 0 && d < 3 && (y - h) % 3 < 2) return d < 2 ? 2 : 1; } return -3; },
@@ -20,9 +20,9 @@ const Stuff = (() => {
     (x, y, t) => { const v = sin(x * .5 + sin(t * .8) * 2) + sin(y * .7 + x * .2); return hash(x, y) > .9 ? -2 : v > .8 ? 2 : v > -.2 ? 1 : v > -1 ? 0 : -1; },
     drip(2.4, 12, 4), drip(1.4, 20, 5), (x, y, t) => { const h = 9 + sin(x * .5 + t * .6) * 2.2; if (y < h) return hash(floor(x - t * 9), y) > .9 ? 2 : -1; return hash(x, y) > .75 ? -1 : hash(y, x) > .7 ? 2 : y < h + 1 ? 2 : 1; },
     (x, y, t) => { const f = floor(t * 7); for (let i = 0; i < 2; i++) { let cx = 4 + hash(f, i) * 8; for (let k = 0; k <= y; k++) cx += (hash(f * 3 + k, i) - .5) * 2.6; if (hash(f, i + 9) > .25 && abs(x - cx) < .8) return 3; if (hash(f, i + 9) > .25 && abs(x - cx) < 1.7) return 2; } return hash(f, 5) > .8 ? 0 : -2; },
-    (x, y, t) => { const v = sin(x * .9 + sin(y * .8) * 2 + sin(t * 2) * .4) * cos(y * .7 + sin(x * .6) * 1.6); return x === 8 ? -3 : abs(v) < .2 ? -2 : v > .7 ? 2 : abs(v) > .4 ? 1 : 0; },
-    (x, y, t) => { const s = (x + y - t * 14) % 44, k = (s + 44) % 44; if (k < 2.4) return 3; if (k < 4.4) return 2; return (y % 5 === 0 || (x + (floor(y / 5) % 2) * 4) % 8 === 0) ? -2 : y % 5 === 1 ? 2 : 0; }, flakes,
     (x, y, t) => { const r = 3.6 + sin(t * 2.2) * 2.4, d = hypot(x - 7.5, y - 8); if (d < r) return d > r - 1 ? 1 : x < 7 && y < 7.4 && d > r - 2.6 ? 3 : 2; return blob(x, y, t * .4) > .6 ? 0 : -1; },
+    (x, y, t) => { const s = (x + y - t * 14) % 44, k = (s + 44) % 44; if (k < 2.4) return 3; if (k < 4.4) return 2; return (y % 5 === 0 || (x + (floor(y / 5) % 2) * 4) % 8 === 0) ? -2 : y % 5 === 1 ? 2 : 0; }, flakes,
+    (x, y, t) => { const v = sin(x * .9 + sin(y * .8) * 2 + sin(t * 2) * .4) * cos(y * .7 + sin(x * .6) * 1.6); return x === 8 ? -3 : abs(v) < .2 ? -2 : v > .7 ? 2 : abs(v) > .4 ? 1 : 0; },
     (x, y, t) => { const v = blob(x, y + t * .8, t * .5, .6); return abs(v) < .35 ? 3 : abs(v) < .7 ? 1 : v > 0 ? -2 : -3; }, bubbles(6, 5),
     (x, y, t) => { const s = (t * 7) % 20 - 2; if (abs(y - s) < 1) return 3; if ((x === 7 || x === 8) && y > 1) return 2; if (y % 3 === 1 && abs(x - 7.5) < 6 - abs(y - 7) * .35 && y < 13) return 2; return -3; },
     (x, y, t) => { const d = hypot(x - 10, (y - 7) * .55) + sin(y * .5 + t * .7) * .35; return (d * 1.1) % 2.2 < .8 ? -2 : hash(floor(d), y) > .85 ? -1 : 1; },
@@ -40,7 +40,7 @@ const Stuff = (() => {
   function run(ms) { requestAnimationFrame(run); if (document.hidden || ms - last < (calm ? 900 : 90)) return; last = ms; for (const cv of document.querySelectorAll('canvas[data-stuff]')) if (cv.offsetParent) paint(cv, calm ? 2 : ms / 1000 + +cv.dataset.stuff); }
   requestAnimationFrame(run);
   // four shades of a substance, for the squares that IIDON shoots
-  const shades = n => pal['s' + n] ??= (n === 0 ? ['#ffffff', '#ffffff', '#ffffff', '#dcdce4'] : n === 2 ? ['#101014', '#101014', '#101014', '#3a3a46'] : [0, 0, 2, -1].map(k => '#' + colors(n)[k].map(v => Math.round(v).toString(16).padStart(2, '0')).join('')));
+  const shades = n => pal['s' + n] ??= (n === 0 ? ['#101014', '#101014', '#101014', '#3a3a46'] : n === 2 ? ['#ffffff', '#ffffff', '#ffffff', '#dcdce4'] : [0, 0, 2, -1].map(k => '#' + colors(n)[k].map(v => Math.round(v).toString(16).padStart(2, '0')).join('')));
   return { NAMES, shades, paint, of: a => NAMES[Magic.of(a).n], dot: n => `<canvas class="stuff" data-stuff="${n}" aria-hidden="true"></canvas>` };
 })();
 

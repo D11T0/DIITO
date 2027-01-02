@@ -2,7 +2,7 @@
 const TIITS = [
   {"num": "O", "title": "The Void", "color": "Black", "power": "WEBS", "hex": "#000000", "stage": "#a4a2ae", "parts": [["legs", "Spider legs"], ["eyes", "Extra eyes"]], "only": true},
   {"num": "I", "title": "Death", "color": "Dark grey", "power": "SMOKE", "hex": "#404040", "stage": "#c2bac9", "parts": [["wings", "Vulture wings"], ["feathers", "Hair feathers"]], "only": false},
-  {"num": "II", "title": "The World", "color": "White", "power": "INK", "hex": "#ffffff", "stage": "#b4c4cf", "parts": [["legs", "Tentacles"]], "only": true},
+  {"num": "II", "title": "The World", "color": "White", "power": "SILK", "hex": "#ffffff", "stage": "#b4c4cf", "parts": [["wings", "Butterfly wings"], ["antennae", "Antennae"]], "only": true},
   {"num": "III", "title": "Birth", "color": "Light grey", "power": "CLOUDS", "hex": "#bfbfbf", "stage": "#abb5cd", "parts": [["wings", "Seagull wings"], ["feathers", "Hair feathers"]], "only": false},
   {"num": "IV", "title": "War • The Devil", "color": "Red", "power": "BLOOD", "hex": "#ff0000", "stage": "#eacdcc", "parts": [["ears", "Fox ears"], ["tail", "Fox tail"], ["claws", "Claws and fangs"]], "only": false},
   {"num": "V", "title": "Conquest • The Star", "color": "Yellow", "power": "SPARKS", "hex": "#ffff00", "stage": "#eae7cc", "parts": [["wings", "Bee wings"], ["antennae", "Antennae"], ["tail", "Bee tail"]], "only": false},
@@ -15,10 +15,10 @@ const TIITS = [
   {"num": "XII", "title": "Queen of Cups", "color": "Indigo", "power": "POTIONS", "hex": "#2a00ff", "stage": "#d0ccea", "parts": [["gills", "Gills"], ["tail", "Salamander tail"]], "only": false},
   {"num": "XIII", "title": "The Nomad", "color": "Amber", "power": "SAND", "hex": "#ffc400", "stage": "#eae3cc", "parts": [["shell", "Shell"]], "only": false},
   {"num": "XIV", "title": "The Pirate", "color": "Cyan", "power": "ELECTRICITY", "hex": "#00ffff", "stage": "#cce9ea", "parts": [["fins", "Fins"], ["tail", "Eel tail"]], "only": false},
-  {"num": "XV", "title": "Queen of Hearts", "color": "Magenta", "power": "BRAINS", "hex": "#ff00ff", "stage": "#eaccea", "parts": [["wings", "Butterfly wings"], ["antennae", "Antennae"]], "only": false},
+  {"num": "XV", "title": "Queen of Hearts", "color": "Magenta", "power": "GUM", "hex": "#ff00ff", "stage": "#eaccea", "parts": [["ears", "Pig ears"], ["snout", "Snout"], ["tail", "Curly tail"]], "only": false},
   {"num": "XVI", "title": "The Knight", "color": "Ochre", "power": "GOLD", "hex": "#ffa600", "stage": "#eadecc", "parts": [["ears", "Mouse ears"], ["tail", "Mouse tail"]], "only": false},
   {"num": "XVII", "title": "The Chariot", "color": "Azure", "power": "SNOW", "hex": "#00aaff", "stage": "#ccdfea", "parts": [["ears", "Bear ears"], ["tail", "Bear tail"]], "only": false},
-  {"num": "XVIII", "title": "The Empress", "color": "Amaranth", "power": "GUM", "hex": "#ff0095", "stage": "#eaccdd", "parts": [["ears", "Rabbit ears"], ["tail", "Rabbit tail"]], "only": false},
+  {"num": "XVIII", "title": "The Empress", "color": "Amaranth", "power": "BRAINS", "hex": "#ff0095", "stage": "#eaccdd", "parts": [["ears", "Rabbit ears"], ["tail", "Rabbit tail"]], "only": false},
   {"num": "XIX", "title": "The Tower", "color": "Persimmon", "power": "MAGMA", "hex": "#ff4c00", "stage": "#ead5cc", "parts": [["armor", "Armor"], ["ears", "Armadillo ears"], ["tail", "Armadillo tail"]], "only": false},
   {"num": "XX", "title": "The Odyssey", "color": "Teal", "power": "STING", "hex": "#00ffc8", "stage": "#cceae3", "parts": [["bell", "Jellyfish cap"], ["legs", "Stingers"]], "only": false},
   {"num": "XXI", "title": "Queen of Pentacles", "color": "Periwinkle", "power": "X-RAYS", "hex": "#bb00ff", "stage": "#e1ccea", "parts": [["wings", "Moth wings"], ["antennae", "Antennae"], ["ruff", "Neck fluff"]], "only": false}

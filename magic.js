@@ -5,7 +5,7 @@ const Magic = (() => {
   // title | color | hex | second hex | magic | animal | stone | flower | how it flies in IIDON
   const ALL = `The Void|Black|#000000|#ffffff|Webs, connection|Spider|Tourmaline|Dahlia|web
 Death|Dark grey|#404040||Smoke, trust|Vulture, bull|Obsidian|Petunia|puff
-The World|White|#ffffff|#000000|Ink, waves, independence|Octopus|Opal|Tulip|drop
+The World|White|#ffffff|#000000|Silk, waves, independence|Butterfly|Opal|Tulip|web
 Birth|Light grey|#bfbfbf||Clouds, faith|Seagull, deer|Pearl|Lotus|puff
 War, the Devil|Red|#ff0000||Blood, regeneration, karma|Fox|Ruby|Rose|heart
 Conquest, the Star|Yellow|#ffff00||Sparks|Bee|Citrine|Mushroom|zing
@@ -18,10 +18,10 @@ The Vagrant|Chartreuse|#aaff00||Slime|Cricket|Peridot|Euphorbia|lump
 Queen of Cups|Indigo|#2a00ff||Potions|Salamander|Sugilite|Indigo|drop
 The Nomad|Amber|#ffc400||Sand|Tortoise|Amber|Cactus|puff
 The Pirate|Cyan|#00ffff||Electricity|Eel|Aquamarine|Delphinium|bolt
-Queen of Hearts|Magenta|#ff00ff||Brains, gamma|Butterfly|Fluorite|Cherry blossom|bolt
+Queen of Hearts|Magenta|#ff00ff||Gum|Pig|Fluorite|Cherry blossom|lump
 The Knight|Ochre|#ffa600||Gold|Mouse|Goldstone|Marigold|coin
 The Chariot|Azure|#00aaff||Snow|Bear|Sapphire|Cornflower|flake
-The Empress|Amaranth|#ff0095||Gum|Rabbit|Spinel|Amaranth|lump
+The Empress|Amaranth|#ff0095||Brains, gamma|Rabbit|Spinel|Amaranth|bolt
 The Tower|Persimmon|#ff4c00||Magma|Armadillo|Jasper|Coneflower|spark
 The Odyssey|Teal|#00ffc8||Sting|Jellyfish|Turquoise|Coral|drop
 Queen of Pentacles|Periwinkle|#bb00ff||X-rays|Moth|Morganite|Pansy|bolt

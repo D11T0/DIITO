@@ -115,7 +115,7 @@ const Ent = (() => {
   function under(x, y) { // the place on the ball under a point of the screen
     const r = L.R * L.s, u = (x - L.cx) / r, v = (y - L.cy - r * CP) / r, d = u * u + v * v; if (d > .97) return null; const e = sqrt(1 - d); return unit(add(add(by(X, u), me.u, e * SP - v * CP), F, v * SP + e * CP));
   }
-  const spot = e => { const b = hi.getBoundingClientRect(); return [(e.clientX - b.left) / px, (e.clientY - b.top) / px]; }, dyes = n => n === 0 ? ['#777b90', '#ffffff'] : n === 2 ? ['#000000', '#343446'] : [Stuff.shades(n)[3], Stuff.shades(n)[0], Stuff.shades(n)[2]];
+  const spot = e => { const b = hi.getBoundingClientRect(); return [(e.clientX - b.left) / px, (e.clientY - b.top) / px]; }, dyes = n => n === 0 ? ['#000000', '#343446'] : n === 2 ? ['#777b90', '#ffffff'] : [Stuff.shades(n)[3], Stuff.shades(n)[0], Stuff.shades(n)[2]];
   function squirt(e, list, gap = 0) { // what flies from the palm to where it lands
     e.spray = max(e.spray || 0, .35 + list.length * gap / 1000); let f = e.jet; if (!f || f.t >= f.life) { e.jet = f = W.add(new FX.Fx({ by: e, life: 1, P: [], step() { this.life = this.P.length ? this.t + 1 : 0; this.zz = e.z + (sin(e.a) ** 2 > .9 || cos(e.a) > 0 ? 5 : -5); const ms = performance.now(); this.P = this.P.filter(p => ms < p.at + 230); }, draw(L) {
       const ms = performance.now(), C = dyes(nOf(e)); for (const p of this.P) { if (ms < p.at) continue; p.from ??= e.hand(0); const [x, z] = plane(p.u), q = (ms - p.at) / 230; for (let i = 0; i < 4; i++) { const u = cl(q - i * .07), s = hash(p.c, i); if (q - i * .07 < 0) continue; L.dot([p.from[0] + (x - p.from[0]) * u + (s - .5) * 5 * u, p.from[1] * (1 - u) + sin(u * PI) * 12, p.from[2] + (z - p.from[2]) * u], C[i % C.length], 2.4 - i * .4); } } } })); }
