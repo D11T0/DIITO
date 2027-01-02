@@ -628,3 +628,5 @@ div.bigthing{display:grid;place-items:center;overflow:hidden}.bigthing canvas,.b
 @media (prefers-reduced-motion:reduce){.crowns button::after{animation:none;transform:translateX(150px) skewX(-20deg)}}
 #vhome:not([data-tab=care]) [data-allrooms]{display:none}
 .spins{margin:0 0 12px}
+/* fabrics and prints: two rows with their names in front, each of them slides sideways */
+.cloths .chips{padding:5px}.cloths .chips button>span{font-size:15px;line-height:1}.cloths .chips button{display:grid;place-items:center}.cloths{min-width:0}.cloths>*{min-width:0}

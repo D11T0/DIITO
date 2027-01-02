@@ -32,7 +32,7 @@ const Ent = (() => {
       const q = Fig.frame(l, e.m, e.me || W.ents.length < 9 || Doll.ANIM[e.m].cast ? e.f : e.f - e.f % (W.ents.length < 20 ? 2 : 4), e.dirn || 0, mood); e.shown = !!q; if (!q) return []; const c = e.holo ? holo(q.c, light(e)) : q.c; e.flip = q.flip; this.ox = c.x; this.oy = c.y; return [c, 0, 0, c.width, c.height];
     }
   }
-  const DO = { wave: 1.8, danceA: 4.2, jump: 1.9, snack: 4.4, nap: 6, love: 2.2, laugh: 2.2 }, MOVE = { wave: 'wave', jump: 'yay', snack: 'eat', love: 'yay', laugh: 'yay' }; // emotes, and how long they last
+  const DO = { wave: 2.4, danceA: 4.2, jump: 1.9, snack: 4.4, nap: 6, love: 2.2, laugh: 2.2 }, MOVE = { wave: 'wave', jump: 'yay', snack: 'eat', love: 'yay', laugh: 'yay' }; // emotes, and how long they last
   class Ground extends World {
     add(f) { f.by ??= this.cur; return super.add(f); } // everything remembers who made it, so what happens behind the ball stays there
     tick(e, dt) { this.cur = e; super.tick(e, dt); }
@@ -103,7 +103,7 @@ const Ent = (() => {
   /* ---------- emotes ---------- */
   function emote(e, k) { e.act = k; e.actT = DO[k]; e.icon = k; e.iconT = 2.2; if (k === 'danceA') { e.st.dance = DO[k]; } }
   let bits = []; const spark = (x, z, n, C = RAIN, up = 34) => { const f = { by: me, life: .7, zz: z + 6, draw(L) { const u = this.t / this.life; for (let i = 0; i < n; i++) { const a = i * 2.4 + 1, v = 10 + hash(i) * 20; L.dot([x + cos(a) * v * u, up + sin(a) * v * u - 20 * u * u, z], C[i % C.length], u > .7 ? .8 : 1.5); } } }; W.add(new FX.Fx(f)); };
-  function both(a, b, k) { face(a, b); b.a = b.aim = a.a + PI; const d = k === 'hug' ? 13 : 25; a.close = { o: b, d, t: .9 }; for (const e of [a, b]) { e.act = k === 'hug' ? 'love' : 'wave'; e.actT = k === 'hug' ? 2.4 : 1.1; e.icon = k; e.iconT = 2; } if (k === 'five') setTimeout(() => { if (on) spark((a.x + b.x) / 2, (a.z + b.z) / 2, 12, RAIN, 50); }, 420); }
+  function both(a, b, k) { face(a, b); b.a = b.aim = a.a + PI; const d = k === 'hug' ? 13 : 25; a.close = { o: b, d, t: .9 }; for (const e of [a, b]) { e.act = k === 'hug' ? 'love' : 'wave'; e.actT = 2.4; e.icon = k; e.iconT = 2; } if (k === 'five') setTimeout(() => { if (on) spark((a.x + b.x) / 2, (a.z + b.z) / 2, 12, RAIN, 50); }, 420); }
   const target = (far = 200) => { const o = list.get(aim); if (o && o !== me && near(o.u, me.u) < far * 1.6) return o; let b = null, l = far; for (const e of list.values()) if (e !== me && !e.has('hide')) { const d = near(e.u, me.u) + (e.holo ? 30 : 0); if (d < l) { l = d; b = e; } } return b; };
   function act(k) {
     const ms = performance.now(); if (!me || ms - spoke < 350) return; spoke = ms; if (me.stuck) return api.say('You are stuck.');
