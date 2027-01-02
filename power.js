@@ -6,7 +6,7 @@ const Power = (() => {
   const ALL = [
     { fly: 'string', z: 2, does: 'pull', ms: 10000, say: 'Webbed! They can pull you.' }, // webs
     { fly: 'spray', z: 5, wob: 5, does: 'hide', ms: 6000, say: 'Smoke. Nobody can see you.' }, // smoke
-    { fly: 'string', z: 5, wob: 5, does: 'ink', ms: 6000, hold: 1, mute: 1, dye: ['#0c0c12', .94], say: 'Inked! Stuck for 6 seconds.' }, // ink
+    { fly: 'string', z: 2, does: 'pull', ms: 10000, say: 'Wrapped in silk! They can pull you.' }, // silk
     { fly: 'spray', z: 5, wob: 4, does: 'float', ms: 5000, say: 'Carried off by a cloud.' }, // clouds
     { fly: 'spray', z: 3, arc: 9, does: 'heal', ms: 4000, pace: 1.35, say: 'Healed. You are free.' }, // blood
     { fly: 'spray', z: 2, wob: 6, jag: 4, arc: 4, does: 'hop', ms: 1300, hold: 1, say: 'Zing! Sparks.' }, // sparks
@@ -19,10 +19,10 @@ const Power = (() => {
     { fly: 'ball', z: 6, arc: 20, does: 'size', ms: 7000, say: 'The potion works.' }, // potions
     { fly: 'spray', z: 2, wob: 4, does: 'sink', ms: 3600, hold: 1, leaves: 1, say: 'Sinking in sand.' }, // sand
     { fly: 'bolt', z: 2, does: 'zap', ms: 1500, hold: 1, mute: 1, dye: ['#ffffff', .5], say: 'Zapped! It can spread.' }, // electricity
-    { fly: 'rings', does: 'mirror', ms: 6000, say: 'Mind trick. Left is right.' }, // brains
+    { fly: 'string', z: 4, wob: 2, does: 'leash', ms: 6000, leaves: 1, say: 'Gum. You snap back.' }, // gum
     { fly: 'spray', z: 3, arc: 9, does: 'statue', ms: 4000, hold: 1, mute: 1, dye: ['#ffb400', .8], say: 'Solid gold. Do not move.' }, // gold
     { fly: 'ball', z: 9, arc: 14, does: 'roll', ms: 2000, hold: 1, mute: 1, leaves: 1, say: 'Snowballed!' }, // snow
-    { fly: 'string', z: 4, wob: 2, does: 'leash', ms: 6000, leaves: 1, say: 'Gum. You snap back.' }, // gum
+    { fly: 'rings', does: 'mirror', ms: 6000, say: 'Mind trick. Left is right.' }, // brains
     { fly: 'spray', z: 4, arc: 8, does: 'panic', ms: 3200, mute: 1, pace: 2, dye: ['#ff4c00', .35], leaves: 1, say: 'The floor is lava!' }, // magma
     { fly: 'spray', z: 2, arc: 3, does: 'nap', ms: 3600, hold: 1, mute: 1, say: 'Stung. All numb.' }, // sting
     { fly: 'beam', z: 2, does: 'bones', ms: 6000, dye: ['#07070c', .95], say: 'We can see your bones.' }, // x-rays
@@ -51,13 +51,13 @@ storm|3+14 3+5|air|zap
 snowfall|3+25 3+17|air|slow
 fog|1+3 1+6|air|hide
 wifi|0+9|art|dance
-trampoline|0+18 11+18|art|bounce
-dreamcatcher|0+23|art|nap
-watercolor|2+6|floor|glam
-tattoo|2+26|art|glow
-book|2+22|art|glow
-cotton candy|3+18|art|snack
-idea|14+15 5+15|art|glow
+trampoline|0+15 2+15 11+15|art|bounce
+dreamcatcher|0+23 2+23|art|nap
+watercolor|2+6 6+26|floor|glam
+tattoo|23+26|art|glow
+book|2+22 22+23|art|glow
+cotton candy|3+15|art|snack
+idea|14+18 5+18|art|glow
 disco ball|14+16 9+16|art|dance
 tv|9+21 14+21|art|dance
 glitter|5+26 16+26|air|glam

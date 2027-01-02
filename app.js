@@ -544,7 +544,7 @@ function zapDraw(cv, d, ms) {
     else if (t < FLY) { const [X, Y] = on(u); for (let i = 0; i < 26; i++) { const r = Math.sqrt(i / 26) * 6, w = i * 2.4 + t / 80; dot(C[i % 4], X + cos(w) * r, Y - sin(u * PI) * (S1.arc || 0) * .8 + sin(w) * r, 2); } }
   }
   if (t > FLY) for (let i = 0; i < 26; i++) { const a = (t - FLY - h(i, 8) * 160) / 1000; if (a < 0 || a > .9 || h(i, 6) < a * .7) continue; const w = h(i, 1) * PI * 2, s = 14 + h(i, 3) * 26; dot(C[i % 4], B[0] - q.side * Math.abs(cos(w)) * s * a, Math.min(W[1] + 2, B[1] + sin(w) * s * a + 70 * a * a), i % 3 ? 2 : 3); }
-  x.fillStyle = '#000000'; const rim = Math.max(1, Math.round(e1 / 3.5)); for (const [, X, Y, z] of Q) x.fillRect(X - rim, Y - rim, z + 2 * rim, z + 2 * rim); for (const [c, X, Y, z] of Q) { x.fillStyle = c; x.fillRect(X, Y, z, z); } // a black line around it, so it shows on every wallpaper
+  x.fillStyle = q.n ? '#000000' : '#ffffff'; const rim = Math.max(1, Math.round(e1 / 3.5)); for (const [, X, Y, z] of Q) x.fillRect(X - rim, Y - rim, z + 2 * rim, z + 2 * rim); for (const [c, X, Y, z] of Q) { x.fillStyle = c; x.fillRect(X, Y, z, z); } // a black line around it, or a white one around black webs, so it shows on every wallpaper
 }
 // somebody who faints tips over, lies there for a second and pops back up
 const tumble = t => t < .3 || t >= 1.8 ? [0, 0] : t < .4 ? [Math.PI / 4, -.3] : [Math.PI / 2, -.7];
