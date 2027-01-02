@@ -1097,7 +1097,7 @@ function home1(cv, r, ms, dt, t) {
   for (const d of folk) live1(d, ms, dt); const u = SHOW.u = Math.max(0, Math.min(1, still ? +up : SHOW.u + (up ? dt : -dt) / .5)), L = shows(t), i = folk.indexOf(me1());
   const here = homes().findIndex(a => a.id === S.active), me0 = { cell: Math.max(0, here), x: SPOT, y: 0, z: Z, look: acc().look }, shade = u > .5 ? [{ ...me0, gone: 1 }, ...(me0.look.pal && me0.look.pal !== 'None' ? [{ ...me0, gone: 1, pal: 1, x: SPOT - .77 }] : [])] : [];
   Room.draw(cv, { rooms: dens(), doors: H.doors, eye: [ex, ey], far, lens: [z0, VIEW.x, VIEW.y], folk: [...shade, ...(u ? L.filter((q, n) => n !== i) : L), ...folk.flatMap((d, n) => u && n === i ? [] : palIn(d, homes()[d.home] || whoOf(d), ms, d.anim))], t, still, dark: black() }); if (!u) for (const d of folk) if (d.zap) { if (ms - d.zap.at > ZAP + 100) d.zap = null; else zapDraw(cv, d, performance.now()); }
-  const c = $('[data-star]', V.home); if (!c) return; c.hidden = !u; if (!u || i < 0) return; const N = Fig.BIG, z1 = U1 / Room.UNIT, me = L[i], e = u < 1 ? u * u * (3 - 2 * u) : 1, A = Room.screen(cv, me), B = Room.screen(cv, me0), X = A[0] + (B[0] - A[0]) * e, Y = A[1] + (B[1] - A[1]) * e, top = cv.offsetTop, p = (ms - SHOW.pop) / 1000, z = p < .7 && !still ? 1 - Math.exp(-7 * p) * Math.cos(16 * p) * .4 : 1, S1 = N * s * z1 * z, x = X * s, y = (Y - 189 * z1 * z) * s;
+  const c = $('[data-star]', V.home); if (!c) return; c.hidden = !u; if (!u || i < 0) return; const N = Fig.BIG, z1 = U1 / Room.UNIT, me = L[i], e = u < 1 ? u * u * (3 - 2 * u) : 1, A = Room.screen(cv, me), B = Room.screen(cv, me0), X = A[0] + (B[0] - A[0]) * e, Y = A[1] + (B[1] - A[1]) * e, top = cv.offsetTop, p = (ms - SHOW.pop) / 1000, z = p < .7 && !still ? 1 - Math.exp(-7 * p) * Math.cos(16 * p) * .4 : 1, S0 = N * s * z1 * z, S1 = u === 1 && z === 1 ? even(S0) : S0, x = X * s, y = Y * s - .4375 * S1;
   Object.assign(c.style, { width: S1 + 'px', height: S1 + 'px', left: x - S1 / 2 + 'px', top: top + y - S1 / 2 + 'px' }); Fig.show(c, acc().look, ms < SHOW.until ? SHOW.act : 'idle', ms < SHOW.until && SHOW.from ? (ms - SHOW.from) / 1000 : t, SHOW.dir, false, me.lid); if (homeTab !== 'room') Aura.on(c, AURA.try && ms < AURA.till ? AURA.try : auraOf(acc()), t);
 }
 /* Coming closer: two fingers, or the wheel of a mouse. z: how many times closer, x and y: how far from the middle of the view, in units of the room */
@@ -1117,6 +1117,8 @@ V.home.addEventListener('wheel', e => { if (!e.target.closest('.roomwrap') || !c
 V.home.addEventListener('gesturestart', e => { if (e.target.closest('.roomwrap')) e.preventDefault(); });
 const VIEW = { z: 1, x: 0, y: 0, yaw: 0, pitch: Room.TILT || .3 }; // which way the rooms are turned
 const AURA = { try: '', till: 0 }; // an aura that is being tried on before it is bought
+// a size at which every little square covers the same number of dots on the screen, so nothing shimmers
+const even = w => { const d = window.devicePixelRatio || 1, n = Math.round(w * d / 216); return n > 1 ? n * 216 / d : w; };
 function twinMove(ms, t) { if (ms < twin.until) return [twin.anim, t]; if (!twin.wave) return [twin.mood, twin.from ? (ms - twin.from) / 1000 : t];
   if (!twin.from) { if (!Fig.whenever(twin.look, 'wave') && ms - twin.born < 6000) return ['idle', 0]; twin.from = ms; } const T = (ms - twin.from) / 1000; if (T < Fig.LONG.wave) return ['wave', T]; twin.wave = 0; return [twin.mood, T]; }
 function tick(ms) {
@@ -1125,7 +1127,7 @@ function tick(ms) {
     if (!cv.offsetParent) continue; const r = cv.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || !r.width) continue;
     if (cv.dataset.aurapic) { const a = acc(); Fig.show(cv, alone(a.look), 'idle', t, 0, black()); Aura.on(cv, cv.dataset.aurapic, t); continue; }
     if (cv.dataset.cup) { cup(cv, cv.dataset.cup, ms, dt); continue; }
-    if ('twin' in cv.dataset || 'hero' in cv.dataset) { const h = cv.dataset.hero, p = h && person(h), rim = cv._rim ??= getComputedStyle(cv).color === 'rgb(255, 255, 255)', lid = t % 4.3 < .13 ? 'shut' : 'on'; if (h) Fig.show(cv, h[0] === '?' ? NEWCO[+h[1]] : p ? p.look : Sprite.PLAIN, 'idle', t + h.length + h.charCodeAt(h.length - 1), 0, rim, lid), Aura.on(cv, auraOf(p), t); else Fig.show(cv, twin.look, ...twinMove(ms, t), 0, rim, lid), Aura.on(cv, auraOf(person(who || S.active)), t); continue; }
+    if ('twin' in cv.dataset || 'hero' in cv.dataset) { if (cv._pw !== cv.parentNode.clientWidth && cv.closest('.duo')) { cv._pw = cv.parentNode.clientWidth; cv.style.width = ''; cv.style.maxWidth = 'none'; cv.style.width = even(cv.getBoundingClientRect().width) + 'px'; cv.style.height = 'auto'; } const h = cv.dataset.hero, p = h && person(h), rim = cv._rim ??= getComputedStyle(cv).color === 'rgb(255, 255, 255)', lid = t % 4.3 < .13 ? 'shut' : 'on'; if (h) Fig.show(cv, h[0] === '?' ? NEWCO[+h[1]] : p ? p.look : Sprite.PLAIN, 'idle', t + h.length + h.charCodeAt(h.length - 1), 0, rim, lid), Aura.on(cv, auraOf(p), t); else Fig.show(cv, twin.look, ...twinMove(ms, t), 0, rim, lid), Aura.on(cv, auraOf(person(who || S.active)), t); continue; }
     if (Room.ok) home1(cv, r, ms, dt, t);
   }
 }
@@ -1155,7 +1157,7 @@ V.home.addEventListener('pointerdown', e => {
 V.home.addEventListener('pointermove', e => {
   if (!drag) return; const g = drag, cv = $('[data-room]'), dx = e.clientX - g.x, dy = e.clientY - g.y, far = Math.hypot(dx, dy); if (!cv) return;
   if (g.chip) { if (!g.go && far < 7) return; g.go = 1; g.chip.classList.add('up'); g.chip.style.transform = `translate(${dx}px,${dy}px)`; return; }
-  if (g.turn !== undefined) { g.far = Math.max(g.far, far); const v = ((g.turn + Math.round(dx / 38)) % 8 + 8) % 8; if (v !== SHOW.dir) { SHOW.dir = v; SHOW.rag.poke = Math.sign(dx) * 22; } return; }
+  if (g.turn !== undefined) { g.far = Math.max(g.far, far); const v = ((g.turn + Math.round(dx / 19) / 2) % 8 + 8) % 8; if (v !== SHOW.dir) { SHOW.dir = v; SHOW.rag.poke = Math.sign(dx) * 22; } return; }
   if (g.from) { if (g.room === undefined && far < 9) return; g.room = g.i; const q = Room.slot(cv, e), h = house().at[g.i]; g.spot = [h[0] + q[0] - g.from[0], h[1] + q[1] - g.from[1]]; return; }
   if (!g.d) { // a thing in your own room moves with the finger. Anywhere else, the finger turns the whole house
     if (!g.go && far < 8) return; const own = tabNow() === 'room' && g.p && homes()[g.p.cell] && homes()[g.p.cell].id === S.active && /^(bed|fridge|window|poster|thing\d+)$/.test(g.p.k) ? g.p.k : ''; g.go = 1;

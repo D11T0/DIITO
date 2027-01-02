@@ -29,7 +29,7 @@ const Ent = (() => {
     constructor() { this.anims = ANIMS; this.s = 2; this.ox = this.oy = 0; }
     pic(e) {
       const l = e.acc.look, F = Fig.of(l); this.hand = HANDS[F.b]; const mood = e.has('nap') || e.act === 'nap' ? 'Sleepy' : e.has('hurt') || e.has('zap') || e.has('float') || e.has('panic') ? 'Wow' : e.has('heal') ? 'Grin' : e.has('dance') || e.act === 'laugh' ? 'Laugh' : '';
-      const q = Fig.frame(l, e.m, e.me || W.ents.length < 9 || Doll.ANIM[e.m].cast ? e.f : e.f - e.f % (W.ents.length < 20 ? 2 : 4), e.dirn || 0, mood); e.shown = !!q; if (!q) return []; const c = e.holo ? holo(q.c, light(e)) : q.c; e.flip = q.flip; this.ox = c.x; this.oy = c.y; return [c, 0, 0, c.width, c.height];
+      const q = Fig.frame(l, e.m, e.f, e.dirn || 0, mood); e.shown = !!q; if (!q) return []; const c = e.holo ? holo(q.c, light(e)) : q.c; e.flip = q.flip; this.ox = c.x; this.oy = c.y; return [c, 0, 0, c.width, c.height];
     }
   }
   const DO = { wave: 2.4, danceA: 4.2, jump: 1.9, snack: 4.4, nap: 6, love: 2.2, laugh: 2.2 }, MOVE = { wave: 'wave', jump: 'yay', snack: 'eat', love: 'yay', laugh: 'yay' }; // emotes, and how long they last
