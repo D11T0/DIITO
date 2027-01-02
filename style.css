@@ -627,3 +627,4 @@ div.bigthing{display:grid;place-items:center;overflow:hidden}.bigthing canvas,.b
 .crowns button::after{content:"";position:absolute;inset:0 auto 0 0;width:64px;background:linear-gradient(var(--s),var(--s)) 24px 0/24px 100% no-repeat,linear-gradient(var(--s),var(--s)) 56px 0/8px 100% no-repeat;opacity:.55;transform:translateX(-90px) skewX(-20deg);animation:gleam 3.4s steps(44) var(--d) infinite}@keyframes gleam{0%{transform:translateX(-90px) skewX(-20deg)}55%,100%{transform:translateX(480px) skewX(-20deg)}}
 @media (prefers-reduced-motion:reduce){.crowns button::after{animation:none;transform:translateX(150px) skewX(-20deg)}}
 #vhome:not([data-tab=care]) [data-allrooms]{display:none}
+.spins{margin:0 0 12px}
