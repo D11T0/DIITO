@@ -497,7 +497,7 @@ const Sprite = (() => {
 const Pals = (() => {
   const { min, max, abs, PI, sin, random } = Math, rnd = (a, b) => a + random() * (b - a), LONG = { hop: 1800, dance: 2300, leap: 2000 }, any = () => Object.keys(LONG)[random() * 3 | 0], JOIN = { jump: 'leap', hop: 'hop', danceA: 'dance', squat: 'hop', love: 'hop', faint: 'leap' };
   const begin = (p, k, ms, long) => { p.act = k; p.at = ms; p.until = ms + (long || LONG[k]); };
-  function step(p, me, ms, dt, { wide = 1.95, bed } = {}) {
+  function step(p, me, ms, dt, { wide = 2.65, bed } = {}) {
     const keep = x => max(-wide, min(wide, x)), front = me.z + .22; if (p.x === undefined) Object.assign(p, { x: keep(me.x - .9), y: 0, z: front, todo: [], next: ms + rnd(300, 2000), right: 1 }); p.walk = 0;
     if (p.act) { if (ms < p.until) return p; p.act = ''; p.next = ms + rnd(300, 1500); } const s = p.todo[0];
     if (s) {
