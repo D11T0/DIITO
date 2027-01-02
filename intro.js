@@ -61,7 +61,7 @@ const Intro = (() => {
   const box = document.querySelector('#intro'); if (!box) return {};
   const cv = box.querySelector('canvas'), x = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, root = document.documentElement;
   // when things happen, in milliseconds: the white half, the swirl from and to, the title, the wipe from and to, the title takes off, the app is there
-  const HALF = 260, SWIRL = 560, STILL = 1840, NAME = 1700, WIPE = 2260, CLEAN = 2660, OUT = 2700, END = OUT + 520, { sin, cos, min, max, abs, round, PI, hypot, acos } = Math, TURN = 2 * PI;
+  const HALF = 260, SWIRL = 560, STILL = 1980, NAME = 1740, WIPE = 2260, CLEAN = 2660, OUT = 2700, END = OUT + 520, { sin, cos, min, max, abs, round, PI, hypot, acos } = Math, TURN = 2 * PI;
   const mix = (a, b, u) => a + (b - a) * u, cl = u => max(0, min(1, u)), at = (a, b) => cl((t - a) / (b - a)), glide = u => 1 - (1 - u) ** 4, soft = u => u * u * (3 - 2 * u);
   const over = u => u >= 1 ? 1 : 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2; // shoots past the end, then comes back
   const boing = (from, ms, size) => t < from || t > from + ms ? 0 : size * cos((t - from) / ms * PI * 5) * (1 - (t - from) / ms) ** 2; // a wobble that dies out
@@ -79,10 +79,10 @@ const Intro = (() => {
   function letter(x, i, g, X, foot, tall, c) { // one letter of the title, in its own proportions, tall times as high
     const h = g[3] * tall, w = g[2] * 1.55, grow = min(tall, 1 + (tall - 1) * .25), [v, k] = i === 3 ? [g[5], g[4]] : i % 4 ? [0, 0] : [g[4] - g[0], g[5] - g[1]]; x.fillStyle = c; DIITOS.glyph(x, i, X - w / 2, foot - h, w, h, v * 1.55, k * grow, 0, q);
   }
-  /* The swirl. The line is two arms from the middle, and one is the other turned around. aim: where an arm points, so far from the middle. curl: how much of a yin and yang it is, from a straight line to the whole curve.
-     The ends of the line follow a little later than its middle, the way milk turns in coffee */
-  const fit = () => min(1, (R - 8) / 108, (H / U / 2 - 12) / 108), spin = ms => 1.5 * PI * soft(soft(cl((ms - SWIRL) / (STILL - 130 - SWIRL))) * .35 + cl((ms - SWIRL) / (STILL - 130 - SWIRL)) * .65), curl = ms => soft(cl((ms - SWIRL) / 420)) * soft(cl((STILL - 130 - ms) / 420));
-  const aim = (r, ms) => spin(ms - min(r, 260) * .6) - 2.1 * curl(ms) * (.5 + .5 * cos(PI * min(1, r / (150 * fit())))), arm = ms => { const far = hypot(R, B) * 1.15, P = []; for (let r = 0; r <= far; r += 2) P.push([r, aim(r, ms)]); return P; };
+  /* The swirl. The line is two arms from the middle, and one is the other turned around. aim: where an arm points, so far from the middle. The middle turns first and every ring around it does
+     the same a moment later, so the turn itself winds the line up into an even spiral and lets it out again, without a corner anywhere. curl: how far along the mascots are in their flight */
+  const fit = () => min(1, (R - 8) / 108, (H / U / 2 - 12) / 108), WHIRL = 920, LAG = 500, spin = ms => 1.5 * PI * soft(cl((ms - SWIRL) / WHIRL)), curl = ms => soft(cl((ms - SWIRL) / 300)) * soft(cl((SWIRL + WHIRL + 180 - ms) / 380));
+  const aim = (r, ms) => spin(ms - LAG * (1 - Math.exp(-((r / (125 * fit())) ** 1.5)))), arm = ms => { const far = hypot(R, B) * 1.15, P = []; for (let r = 0; r <= far; r += 2) P.push([r, aim(r, ms)]); return P; };
   function halves(ms, off) { // the white side, and the line along its edge
     const P = arm(ms), E = P[P.length - 1], run = [...P.slice(1).reverse().map(([r, a]) => [off - cos(a) * r, -sin(a) * r]), [off, 0], ...P.slice(1).map(([r, a]) => [off + cos(a) * r, sin(a) * r])];
     x.fillStyle = '#fff'; x.beginPath(); run.forEach(([a, b], n) => n ? x.lineTo(a, b) : x.moveTo(a, b)); for (let k = 0; k <= 24; k++) { const a = E[1] + PI * k / 24, r = E[0] * 1.5; x.lineTo(off + cos(a) * r, sin(a) * r); } x.fill(); rainbow(run);
