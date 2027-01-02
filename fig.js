@@ -45,15 +45,15 @@ const Fig = (() => {
     memo.set(l, q); return q;
   }
   // ---- getting the pictures, one at a time, from the workers
-  const ANIM = {}, LONG = {}; for (const k in Doll.ANIM) { ANIM[k] = { f: Doll.ANIM[k].f }; LONG[k] = Doll.ANIM[k].sec; } LONG.idle = 3.2; LONG.a = LONG.s = LONG.web = 1.4;
-  const WHEN = Doll.WHEN, MOOD = { wave: 'Grin', yay: 'Laugh', sad: 'Sad', sleep: 'Sleepy' }, BOX = new Map(), LASTOK = new Map(), want = new Map(), sent = new Map(), crew = []; let moved = 0, nextId = 1, slow = null; const BOXMAX = 900;
+  const ANIM = {}, LONG = {}; for (const k in Doll.ANIM) { ANIM[k] = { f: Doll.ANIM[k].f }; LONG[k] = Doll.ANIM[k].sec; } LONG.idle = 3.2; LONG.a = LONG.s = LONG.web = LONG.webs = 1.4;
+  const WHEN = Doll.WHEN, MOOD = { wave: 'Grin', yay: 'Laugh', sad: 'Sad', sleep: 'Sleepy' }, BOX = new Map(), LASTOK = new Map(), want = new Map(), sent = new Map(), crew = []; let moved = 0, nextId = 1, slow = null; const BOXMAX = 1100;
   const key = f => f._k || (Object.defineProperty(f, '_k', { value: JSON.stringify(f), configurable: true }), f._k);
   const SRC = (document.querySelector('script[src*="doll.js"]') || {}).src || 'doll.js';
   function hire() { if (crew.length || slow) return; try { for (let i = 0; i < ((navigator.hardwareConcurrency || 2) > 3 ? 2 : 1); i++) { const w = new Worker(SRC), q = { w, n: 0 }; w.onmessage = e => { q.n--; done(e.data.id, e.data.p); pump(); }; w.onerror = () => { if (!slow) { slow = 1; crew.length = 0; for (const [id, j] of sent) { sent.delete(id); want.set(j.k, j); } pump(); } }; crew.push(q); if (INKS) w.postMessage({ inks: INKS }); } } catch (e) { slow = 1; } }
   const edged = (p, k) => { // pixels become a canvas, with the ring around it, which turns white on a black page
     const { w, h, d } = p, c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(d, w, h), 0, 0); const full = i => d[i * 4 + 3] > 0, edge = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!full(i) && (x > 1 && full(i - 2) || x < w - 2 && full(i + 2) || y > 1 && full(i - 2 * w) || y < h - 2 && full(i + 2 * w))) edge.push(i); }
     c.edge = edge; c.x = p.x; c.y = p.y; c.hx0 = p.hx; c.hy0 = min(p.hy, p.top - 4); return c; };
-  function done(id, p) { const j = sent.get(id); if (!j) return; sent.delete(id); moved++; if (j.ok) return j.ok(p); if (!p) return; const c = edged(p); BOX.set(j.k, c); LASTOK.delete(j.k0); LASTOK.set(j.k0, { c, flip: j.flip }); if (LASTOK.size > 90) LASTOK.delete(LASTOK.keys().next().value); while (BOX.size > BOXMAX) BOX.delete(BOX.keys().next().value); }
+  function done(id, p) { const j = sent.get(id); if (!j) return; sent.delete(id); moved++; if (j.ok) return j.ok(p); if (!p) return; const c = edged(p); BOX.set(j.k, c); LASTOK.delete(j.k0); LASTOK.set(j.k0, { c, flip: j.flip, a: j.a }); if (LASTOK.size > 90) LASTOK.delete(LASTOK.keys().next().value); while (BOX.size > BOXMAX) BOX.delete(BOX.keys().next().value); }
   // what is on screen now goes first, and what nobody has asked for again in a while is left out
   function pump() {
     hire(); const t = performance.now(); if (slow) { if (!pump.t && want.size) pump.t = setTimeout(() => { pump.t = 0; const j = best(t); if (j) { let p = null; try { p = Doll.picture(j.F, j.a, j.f, j.yaw, j.face, j.q); } catch (e) { /* nothing to show */ } sent.set(j.id = nextId++, j); done(j.id, p); } pump(); }, 4); return; }
@@ -63,14 +63,17 @@ const Fig = (() => {
   const going = k => { for (const j of sent.values()) if (j.k === k) return true; return false; };
   function ask(j, late) { const o = want.get(j.k), at = performance.now() - (late || 0); if (o) { o.at = max(o.at, at); return; } if (!j.ok && going(j.k)) return; j.at = at; want.set(j.k, j); pump(); }
   // which pictures a move is made of, t seconds in: [move, picture, direction]. Nothing here depends on who it is
-  const CAST = t => { const i = WHEN.findIndex(w => t < w + .07); return i < 0 ? 4 : i; };
   const side = dir => { const d = (dir % 8 + 8) % 8; return d > 4 ? [8 - d, true] : [d, false]; };
-  function pick(a, t, dir) { const A = ANIM[a], f = a === 'a' || a === 's' || a === 'web' ? CAST(t) : floor((t % LONG[a] + LONG[a]) % LONG[a] / LONG[a] * A.f) % A.f; return [A, f, ...side(dir)]; }
+  function pick(a, t, dir) { const A = ANIM[a], f = Doll.ANIM[a].cast ? Doll.cue(t) : floor((t % LONG[a] + LONG[a]) % LONG[a] / LONG[a] * A.f) % A.f; return [A, f, ...side(dir)]; }
   /* one picture of somebody: { c: a canvas, x, y: where it goes from the spot between the feet, flip }. null while it is still being drawn for the first time */
   function frame(l, a, f, dir, ms) { return shot(of(l), l && l.halo, l && l.halo2, a, f, dir, ms); }
-  const job = (F, a, f, dir, mood) => { const [d, flip] = side(dir), face = mood || MOOD[a] || F.face, k0 = key(F); return { k: k0 + a + f + d + face, k0, F, a, f, yaw: d * 45, face, flip }; };
+  const job = (F, a, f, dir, mood) => { const [d, flip] = side(dir), face = mood || MOOD[a] || F.face, k0 = key(F); return { k: k0 + a + f + '|' + d + face, k0, F, a, f, d, yaw: d * 45, face, flip }; };
+  // the rest of a move is drawn ahead of time, in order. Until it is there, the nearest picture of the same move stands in, so nobody ever jumps to something else
+  const AHEAD = new Map(), stem = j => j.k0 + j.a + '|' + j.d + j.face, nth = (j, f) => j.k0 + j.a + f + '|' + j.d + j.face;
+  function whole(j) { const n = ANIM[j.a].f, k = stem(j), t = performance.now(), was = AHEAD.get(k); if (was && t - was < 1500) return; AHEAD.delete(k); AHEAD.set(k, t); if (AHEAD.size > 400) AHEAD.delete(AHEAD.keys().next().value); for (let i = 1; i < n; i++) { const f = (j.f + i) % n, q = nth(j, f); if (!BOX.has(q)) ask({ ...j, f, k: q }, 300 + i); } }
+  function close(j) { const n = ANIM[j.a].f; for (let i = 1; i <= n / 2; i++) { const c = BOX.get(nth(j, (j.f - i + n) % n)) || BOX.get(nth(j, (j.f + i) % n)); if (c) return c; } if (j.face !== j.F.face) { const o = { ...j, face: j.F.face }, c = BOX.get(nth(o, j.f)); if (c) return c; } return null; }
   function shot(F, halo, halo2, a, f, dir, mood) {
-    const j = job(F, a, f, dir, mood); let c = BOX.get(j.k); if (c) { BOX.delete(j.k); BOX.set(j.k, c); } else { ask(j); const w = LASTOK.get(j.k0); if (!w) return null; return { c: ringed(haloed(w.c, halo), halo, halo2), flip: w.flip, bare: w.c, old: 1 }; }
+    const j = job(F, a, f, dir, mood); let c = BOX.get(j.k); whole(j); if (c) { BOX.delete(j.k); BOX.set(j.k, c); } else { ask(j); c = close(j); if (!c) { const w = LASTOK.get(j.k0); if (!w) return null; return { c: ringed(haloed(w.c, halo), halo, halo2), flip: w.flip, bare: w.c, old: 1 }; } }
     haloed(c, halo); return { c: ringed(c, halo, halo2), flip: j.flip, bare: c };
   }
   const haloed = (c, halo) => { if (halo) { c.hx = c.hx0; c.hy = c.hy0; } else c.hx = undefined; return c; };
@@ -95,10 +98,9 @@ const Fig = (() => {
       case 'dangle': return ['hit', t, dir, 0, 'Wow']; case 'climb': return ['yay', t * 1.4, 0, 0]; case 'sleep': case 'bed': return ['idle', 2.3, dir, 0, 'Sleepy']; case 'drink': return ['eat', t, abs(dir) > 1 ? dir > 4 ? 7 : 1 : dir, 0]; case 'nap': return ['idle', 2.3, dir, 0, 'Sleepy'];
     } if (FOODS.test(a)) return ['eat', t, dir > 4 ? 7 : dir > 1 ? 1 : dir, 0]; return ANIM[a] ? [a, t, dir, 0] : ['idle', t, dir, 0];
   }
-  const BLINK = { Calm: 1, Pout: 1, Serious: 1, Sly: 1, Sad: 1 };
-  function now(l, a, t, dir = 0, lid) { const [m, T, d, up, mood] = act(a || 'idle', t, dir), [A, f] = pick(m, T, d), q = frame(l, m, f, d, mood || lid === 'shut' && !MOOD[m] && BLINK[of(l).face] && 'Sleepy'); return q && { ...q, up, m, f, d }; }
-  // where the hand that eats is, in the six pictures of it, for the food: [from the front, turned a little]
-  const BITE = [[[-18,57],[-15,66],[-9,81],[-5,85],[-9,79],[-15,64]],[[10,57],[13,66],[15,81],[15,86],[15,79],[13,64]]];
+  function now(l, a, t, dir = 0, lid) { const [m, T, d, up, mood] = act(a || 'idle', t, dir), [A, f] = pick(m, T, d), q = frame(l, m, f, d, mood); return q && { ...q, up, m, f, d }; }
+  // where the hand that eats is, for the food: [from the front, turned a little]
+  const BITE = Doll.bites();
   /* a whole portrait on 432 squares: a DIITO's own squares are two of them, a friend's are three. That makes a friend exactly as big as it always was */
   const BIG = 432, FOOT = 405, old = { show: Sprite.show, data: Sprite.data };
   // somebody with their friend, on a canvas of 432 squares. False while there is nothing of them to show yet. g._new: 0 when the picture is still the same one

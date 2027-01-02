@@ -46,7 +46,7 @@ class World {
   // which picture of the sheet belongs to this moment
   frame(e) {
     const s = e.skin, c = e.cast; if (!s) return; let m = 'idle', t = e.t, A = s.anims
-    if (c) { const a = A[c.sheet], q = Math.min(1.39, c.q ?? c.t); c.fi = a[1] === 6 ? Math.max(0, WT.findLastIndex(w => w <= q)) : Math.min(a[1] - 1, q / a[2] * a[1] | 0); e.m = c.sheet; e.f = a[0] + c.fi; return }
+    if (c) { const a = A[c.sheet], q = Math.min(1.39, c.q ?? c.t); c.fi = s.cue ? s.cue(q) : a[1] === 6 ? Math.max(0, WT.findLastIndex(w => w <= q)) : Math.min(a[1] - 1, q / a[2] * a[1] | 0); e.m = c.sheet; e.f = a[0] + c.fi; return }
     if (e.has('gold') || e.has('ice') || e.has('web') || e.has('clay')) { e.m = 'idle'; e.f = A.idle[0]; return }
     if (['dizzy', 'scram', 'float', 'panic', 'dance', 'zap', 'bub', 'slip', 'held', 'sink'].some(k => e.has(k)) || e.pup || Math.hypot(e.vx, e.vz) > 90) m = 'hit'; else if (e.go) { m = e.alt && A.alt && !e.has('ride') ? 'alt' : e.has('ride') ? 'idle' : 'run'; t = e.t * Math.min(1.2, Math.max(.75, Math.hypot(e.wx, e.wz) / 74)) } else if (e.alt && e.hover && A.alt) m = 'alt'
     const a = A[m]; e.m = m; e.f = a[0] + (t / a[2] * a[1] | 0) % a[1]
