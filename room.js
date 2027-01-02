@@ -76,7 +76,7 @@ const Room = (() => {
     const far = 15, vh = (up + low) / PX, q = vh / 2 - low / PX, c = Math.cos(pt), s = Math.sin(pt), dy = (z * s * far - q * far + q * z * c) / (c * far - q * s); return [at[0] * DX + x, at[1] * DY - dy, vh * Math.min(wide, 1), vh, far];
   }
   const deep = h => { const n = parseInt(h.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 < 31; }, toward = (h, t, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - k) + parseInt(t.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
-  const auto = (k, hex) => k === 'wall' ? (deep(hex) ? '#b9b9c2' : toward(hex, '#ffffff', .72)) : deep(hex) ? '#77777f' : toward(hex, '#cfc6ba', .35); // the color a wall or floor has until somebody picks one
+  const auto = (k, hex) => k === 'wall' ? (deep(hex) ? '#b9b9c2' : toward(hex, '#fff6ee', .78)) : deep(hex) ? '#77777f' : toward(hex, '#f1e6ea', .58); // the color a wall or floor has until somebody picks one
   const base = { ROYAL, may, HANG, PARTS, START, AT, THINGS, RUG, WALLED, PATTERNS, MANY, TILT, DEEP, fit, half, hung, turn: (a, b) => { yaw = a; pitch = b; }, LANE, UNIT: PX, GATE, S, D, H, DX, DY, ROPE, PW, PH, WORDS, lists, whole, normal, doors, frame, close, clean, write, tidy, chip, auto, gridOf, pack };
   const bad = { ...base, ok: false, shot: () => '', made: () => '', draw() {}, pick: () => null, at: () => null, grab: () => null, hold() {}, slot: () => [0, 0], screen: () => [0, 0] };
   if (!T) return bad; let gl;
