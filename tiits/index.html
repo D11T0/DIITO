@@ -65,7 +65,7 @@ h2{font:400 46px/.82 "Jersey 10",sans-serif;letter-spacing:-.01em}
     <div id="foot"><button id="pick" data-pick="1"></button></div>
   </div>
 </div>
-<script src="../doll.js?v=2998891708"></script><script src="tiits.js"></script><script src="chart.js"></script><script src="fx.js"></script><script src="world.js"></script>
+<script>const DIITOS = { O: {}, II: {} }, Design = { color: () => '' } // what ../sprite.js asks for, for friends and drawings that are not on this page</script><script src="../sprite.js?v=2998892708"></script><script src="tiits.js"></script><script src="chart.js"></script><script src="fx.js"></script><script src="world.js"></script>
 <script>
 {
   const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], { World, Ent, title, KIND } = WORLD
@@ -73,47 +73,46 @@ h2{font:400 46px/.82 "Jersey 10",sans-serif;letter-spacing:-.01em}
   const parts = () => TIITS[S.n].parts.map(p => p[0]).filter(p => (S.on[S.n] || []).includes(p)), txt = (tag, c, t) => Object.assign(document.createElement(tag), { className: c, textContent: t })
   const H = new URLSearchParams(location.hash.slice(1)), APP = H.get('app') && parent !== window, NUMS = k => (H.get(k) || '').split(',').filter(Boolean).map(Number), TAKEN = NUMS('taken'), KEPT = NUMS('kept'); if (APP) { const n = H.get('n'); S.b = +H.get('b') ? 1 : 0; S.c = S.n = n && TIITS[n] ? +n : S.c; $('#leave').hidden = false }
   title($('#truth'), 'TRUTH IIN TAROT')
-  // ---- the DIITO of each TIIT, drawn by ../doll.js while you look. Every animal part is a choice of its own. [skin, hair of IIVE, of ATOM, its color, top of IIVE, of ATOM, color, trim, bottoms of IIVE, of ATOM, color, shoes, color, hat]
+  // ---- the DIITO of each TIIT, drawn by ../sprite.js while you look: [skin, hair of IIVE, of ATOM, its color, top of IIVE, of ATOM, color, bottoms of IIVE, of ATOM, color]
   const DRESS = [
-    ['#57536b', 'Bob', 'Undercut', '#141414', 'CorsetDress', 'LeatherJacket', '#1b1b1b', '#e4e4e4', 'Shorts', 'Jeans', '#1b1b1b', 'PlatformBoots', '#f4f4f4'],
-    ['#8d8a9c', 'Hime', 'SlickBack', '#4a4560', 'SweaterDress', 'Coat', '#9a9a9a', '#e4e4e4', 'Leggings', 'Slim', '#4a4a4a', 'AnkleBoots', '#333333'],
-    ['#f4f2fa', 'BoxBraids', 'Long', '#ffffff', 'Corset', 'Puffer', '#ffffff', '#d4d4d4', 'Flares', 'Slim', '#ffffff', 'GoGo', '#ffffff'],
-    ['#cfd0da', 'Bubbles', 'Curls', '#f3eefc', 'PuffBlouse', 'Sweater', '#ececec', '#b4b4b4', 'PleatedSkirt', 'Wide', '#c4c4c4', 'MaryJanes', '#ffffff'],
-    ['#e88c84', 'Mohawk', 'Spikes', '#c8433f', 'DenimJacket', 'TrackJacket', '#e0605a', '#ffe3c4', 'Shorts', 'Slim', '#4a2c46', 'GoGo', '#fff3e4'],
-    ['#f2e08a', 'Buns', 'FlatTop', '#4a3c62', 'SunDress', 'Jersey', '#ffe08a', '#4a3c62', 'Leggings', 'Shorts', '#4a3c62', 'GoGo', '#fff6dc'],
-    ['#8f9ae6', 'Wave', 'MozowII', '#4d62c8', 'PartyDress', 'Turtleneck', '#93bdf7', '#eaf6ff', 'Shorts', 'Flares', '#6a7fe0', 'GoGo', '#eaf6ff'],
-    ['#f0b184', 'Mane', 'Mane', '#e07a3c', 'Romper', 'Varsity', '#ffb07a', '#fff0d0', 'Shorts', 'Wide', '#c9603c', 'AnkleBoots', '#fff0d0'],
-    ['#9ad69a', 'CrownBraid', 'Pompadour', '#3f7a52', 'SlipDress', 'Blazer', '#a6e0a8', '#fff3d0', 'Shorts', 'Slim', '#3f7a52', 'AnkleBoots', '#fff3d0'],
-    ['#b49ae2', 'Flip', 'Curtain', '#7a52c4', 'Cardigan', 'Cardigan', '#b9a2f7', '#ffe3f2', 'Leggings', 'Flares', '#7a52c4', 'GoGo', '#ffe3f2'],
-    ['#e6957a', 'MessyBun', 'Twists', '#7a3a30', 'Kimono', 'Poncho', '#e8937a', '#ffe8d2', 'Slim', 'Wide', '#8a4a40', 'Sandals', '#ffe8d2'],
-    ['#bfe07a', 'Pixie', 'Fringe', '#5f8a34', 'Overalls', 'Overalls', '#cfe89a', '#fffbe0', 'Overalls', 'Overalls', '#8fbc54', 'RainBoots', '#fff0a0'],
-    ['#8f80dc', 'LongBraid', 'Wolf', '#4a3aa0', 'OffShoulder', 'Flannel', '#a79af0', '#ffc4e4', 'TieredSkirt', 'Flares', '#6a5ccc', 'GoGo', '#ffc4e4'],
-    ['#e8cd84', 'DutchBraids', 'ThickLocs', '#8a6234', 'TeddyCoat', 'Raincoat', '#f0cf86', '#fff6dc', 'Capris', 'Cargos', '#b98a4c', 'CombatBoots', '#8a6234'],
-    ['#94dfe2', 'SidePony', 'Frohawk', '#2a8a9c', 'CropTrack', 'Puffer', '#8fdcd6', '#fff0a0', 'Flares', 'TrackPants', '#3a6f9c', 'MoonBoots', '#fff0a0'],
-    ['#ef9fdc', 'Puffs', 'Curl', '#d65aa8', 'PuffBlouse', 'Polo', '#ffb0d6', '#fff4fb', 'Skirt', 'Flares', '#e878b8', 'GoGo', '#fff4fb'],
-    ['#e6bd78', 'Ringlets', 'Bowl', '#a8702c', 'Varsity', 'DenimJacket', '#f2cf80', '#fff6dc', 'Leggings', 'Slim', '#8a5a2c', 'AnkleBoots', '#fff6dc'],
-    ['#96c8ee', 'TwinTails', 'Afro', '#ffffff', 'Puffer', 'Puffer', '#a9d2f8', '#ffffff', 'PleatedSkirt', 'Joggers', '#6a9ada', 'MoonBoots', '#ffffff'],
-    ['#ee94bc', 'JumboBraid', 'Pompadour', '#c23a78', 'Dress', 'Blazer', '#ff9fc4', '#fff0f4', 'Shorts', 'Slim', '#a83468', 'GoGo', '#fff0f4'],
-    ['#ec9a74', 'HighPuff', 'Buzz', '#7a3424', 'Puffer', 'Hoodie', '#f09a78', '#ffe6c8', 'Slim', 'Slim', '#8a4634', 'CombatBoots', '#ffe6c8'],
-    ['#8fdcc4', 'Bob', 'Mullet', '#2f9a84', 'LaceCorset', 'ZipHoodie', '#9fe8da', '#ffffff', 'Shorts', 'Balloon', '#4ab8a4', 'Platforms', '#ffffff'],
-    ['#d0a4ea', 'Knot', 'LongLocs', '#f4ecff', 'Coat', 'Cardigan', '#c3a8e8', '#fff0d0', 'Leggings', 'Baggy', '#6a4aa8', 'AnkleBoots', '#fff0d0']
+    ['#57536b', 'Bob', 'Undercut', '#141414', 'Cami', 'Jacket', '#1b1b1b', 'Skirt', 'Pants', '#1b1b1b'],
+    ['#8d8a9c', 'Long bangs', 'Slick back', '#4a4560', 'Sweater', 'Suit', '#6a6a6a', 'Pants', 'Pants', '#4a4a4a'],
+    ['#f4f2fa', 'Long waves', 'Long', '#ffffff', 'Plain', 'Puffer', '#ffffff', 'Long skirt', 'Pants', '#ffffff'],
+    ['#cfd0da', 'High pony', 'Curls', '#f3eefc', 'Button up', 'Sweater', '#dcdcdc', 'Skirt', 'Baggy', '#c4c4c4'],
+    ['#e88c84', 'Mohawk', 'Spikes', '#c8433f', 'Jacket', 'Varsity', '#e0605a', 'Shorts', 'Pants', '#4a2c46'],
+    ['#f2e08a', 'Space buns', 'High top', '#4a3c62', 'Stripe', 'Stripe', '#ffd84a', 'Tutu', 'Shorts', '#4a3c62'],
+    ['#8f9ae6', 'Long waves', 'Curl', '#4d62c8', 'Cami', 'Hoodie', '#93bdf7', 'Long skirt', 'Flares', '#6a7fe0'],
+    ['#f0b184', 'Big afro', 'Big afro', '#e07a3c', 'Overalls', 'Varsity', '#ffb07a', 'Shorts', 'Baggy', '#c9603c'],
+    ['#9ad69a', 'Side braid', 'Quiff', '#3f7a52', 'V neck', 'Suit', '#a6e0a8', 'Skirt', 'Pants', '#3f7a52'],
+    ['#b49ae2', 'Side bob', 'Curtains', '#7a52c4', 'Vest', 'Hoodie', '#b9a2f7', 'Pants', 'Flares', '#7a52c4'],
+    ['#e6957a', 'Messy bun', 'Twists', '#7a3a30', 'V neck', 'Tank', '#e8937a', 'Pants', 'Baggy', '#8a4a40'],
+    ['#bfe07a', 'Pixie', 'Fringe', '#5f8a34', 'Overalls', 'Overalls', '#e9f6c4', 'Pants', 'Pants', '#8fbc54'],
+    ['#8f80dc', 'Side braid', 'Wolf cut', '#4a3aa0', 'Cami', 'Argyle', '#a79af0', 'Layered', 'Flares', '#6a5ccc'],
+    ['#e8cd84', 'Braids', 'Locs', '#8a6234', 'Sweater', 'Jacket', '#f0cf86', 'Rolled', 'Cargo', '#b98a4c'],
+    ['#94dfe2', 'Ponytail', 'Frohawk', '#2a8a9c', 'Jacket', 'Puffer', '#8fdcd6', 'Flares', 'Track', '#3a6f9c'],
+    ['#ef9fdc', 'Afro puffs', 'Curl', '#d65aa8', 'Heart', 'Button up', '#ffb0d6', 'Tutu', 'Flares', '#e878b8'],
+    ['#e6bd78', 'Long curls', 'Bowl', '#a8702c', 'Varsity', 'Jacket', '#f2cf80', 'Pants', 'Pants', '#8a5a2c'],
+    ['#96c8ee', 'Pigtails', 'Afro', '#ffffff', 'Puffer', 'Puffer', '#a9d2f8', 'Skirt', 'Sweats', '#6a9ada'],
+    ['#ee94bc', 'Side braid', 'Quiff', '#c23a78', 'Heart', 'Suit', '#ff9fc4', 'Skirt', 'Pants', '#a83468'],
+    ['#ec9a74', 'Afro puffs', 'Buzz', '#7a3424', 'Puffer', 'Hoodie', '#f09a78', 'Pants', 'Pants', '#8a4634'],
+    ['#8fdcc4', 'Bob', 'Mullet', '#2f9a84', 'Cami', 'Hoodie', '#9fe8da', 'Tutu', 'Baggy', '#4ab8a4'],
+    ['#d0a4ea', 'Bun', 'Locs', '#f4ecff', 'Star', 'Star', '#c3a8e8', 'Long skirt', 'Baggy', '#6a4aa8']
   ]
-  const WORN = { ears: n => [[null, , , , 'fox', , , 'lion', , , 'monkey', , , , , 'pig', 'mouse', 'bear', 'rabbit', 'armadillo'][n], 'ears'], eyes: () => ['eyes', 'ears'], feathers: () => ['feathers', 'ears'], antennae: n => [{ 11: 'feelers', 21: 'moth' }[n] || 'antennae', 'ears'], fins: () => ['fins', 'ears'], gills: () => ['gills', 'ears'], snout: () => ['snout', 'ears'], bell: () => ['jelly', 'ears'], wings: n => [{ 1: 'bird', 2: 'butterfly', 3: 'bird', 5: 'bee', 9: 'dragonfly', 21: 'moth' }[n], 'wings'], case: () => ['cricket', 'wings'], shell: () => ['shell', 'wings'], armor: () => ['armor', 'wings'], legs: n => [n ? 'stingers' : 'spider', 'wings'], tail: n => [{ 4: 'fox', 5: 'bee', 6: 'fish', 7: 'lion', 10: 'monkey', 12: 'salamander', 14: 'eel', 15: 'pig', 16: 'mouse', 17: 'bear', 18: 'rabbit', 19: 'armadillo' }[n], 'tail'], ruff: () => [1, 'ruff'], claws: () => [1, 'claws'] }
-  const look = (n, b, on) => { const [skin, h0, h1, hc, t0, t1, tc, t2, b0, b1, bc, sh, sc] = DRESS[n], p = (n, c, c2) => ({ n, c, ...(c2 ? { c2 } : {}) }), parts = { ears: [] }, A = Doll.BEAST[n]; for (const k of on) { const [v, where] = WORN[k](n); if (where === 'ears') parts.ears.push(v); else parts[where] = v } return { b, skin, hair: p(b ? h1 : h0, hc), top: p(b ? t1 : t0, tc, t2), bot: p(b ? b1 : b0, bc, t2), shoe: p(sh, sc), ears: { n: A[0] || '' }, wings: { n: A[1] || '' }, tail: { n: A[2] || '' }, parts } }
-  const SETS = { idle: [0, 32, 3.2], a: [32, 21, 1.4], s: [53, 21, 1.4], run: [74, 16, .667], hit: [90, 16, .8], alt: [106, 18, 1] }, TURN = 62, HAND = {}
+  // the animal parts that are switched on, as things this DIITO can wear: [on the head, on the back]
+  const HEADED = { 4: 'Cat ears', 7: 'Bear ears', 10: 'Bear ears', 15: 'Cat ears', 16: 'Bear ears', 17: 'Bear ears', 18: 'Bunny ears', 19: 'Bunny ears' }, WINGED = { 1: 'Bat wings', 2: 'Butterfly wings', 3: 'Wings', 5: 'Fairy wings', 9: 'Fairy wings', 21: 'Butterfly wings' }, TAILED = { 4: 'Fluffy tail', 6: 'Fin', 14: 'Fin' }
+  const look = (n, b, on) => { const [skin, h0, h1, hairC, t0, t1, topC, l0, l1, legsC] = DRESS[n]; let hat = 'None', cape = 'None'; for (const k of on) { if (k === 'ears' && HEADED[n]) hat = HEADED[n]; if (k === 'antennae') hat = 'Sprout'; if (k === 'tail') cape = TAILED[n] || 'Tail'; if (k === 'shell' || k === 'case' || k === 'armor') cape = 'Shell' } if (on.includes('wings') && WINGED[n]) cape = WINGED[n]; return { ...Sprite.PLAIN, skin, hair: b ? h1 : h0, hairC, top: b ? t1 : t0, topC, legs: b ? l1 : l0, legsC, hat, hatC: skin, cape, capeC: hairC } }
+  // ten pictures a second: [first one, how many, seconds, the move]
+  const SETS = { idle: [0, 37, 3.7, 'idle'], a: [37, 14, 1.4, 'shoot'], s: [51, 14, 1.4, 'shoot'], run: [65, 8, .5, 'walk'], hit: [73, 12, 1.2, 'dangle'], alt: [85, 8, .8, 'walk'] }, OUT = [[-2, 18, 12], [2, 18, 12], [0, 26, 9]], HAND = { a: Array(14).fill(OUT), s: Array(14).fill(OUT) }, Z = 3, N = Sprite.N, tmp = document.createElement('canvas'); tmp.width = tmp.height = N
   class Skin {
-    constructor(n, b, on) { this.F = look(n, b, on); this.n = n; this.anims = SETS; this.cue = Doll.cue; this.s = 2; this.m = new Map; this.hand = HAND[b + (n % 2 || n > 2 ? '' : 'w')] ||= this.hands(n, b) }
-    sheet(k) { return k === 'alt' ? 'fly' : (this.n === 0 || this.n === 2) && (k === 'a' || k === 's') ? k === 'a' ? 'web' : 'webs' : k }
-    // the arms point at the other one, so the hands are turned from how she stands to how she is drawn
-    hands(n, b) { const o = {}; for (const k of ['a', 's']) o[k] = Doll.WHEN.map((_, f) => { Doll.hold({ b, skin: '#f0a0a0' }, this.sheet(k), f, 0); return Doll.last(n === 0 || n === 2, TURN - 42) }); return o }
-    pic(e) { let c = this.m.get(e.f); if (c === undefined) { const k = Object.keys(SETS).find(q => e.f >= SETS[q][0] && e.f < SETS[q][0] + SETS[q][1]), i = e.f - SETS[k][0], cast = k === 'a' || k === 's', p = Doll.picture(this.F, this.sheet(k), i, k === 'run' || k === 'alt' ? 80 : cast ? TURN : 42, 'Calm'); if (p) { c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d').putImageData(new ImageData(p.d, p.w, p.h), 0, 0); c.x = p.x; c.y = p.y } this.m.set(e.f, c || null) } if (!c) return []; this.ox = c.x; this.oy = c.y; return [c, 0, 0, c.width, c.height] }
+    constructor(n, b, on) { this.F = look(n, b, on); this.n = n; this.anims = SETS; this.cue = q => Math.max(0, Math.min(13, q * 10 | 0)); this.s = 2; this.ox = -24 * Z - 2; this.oy = -45 * Z; this.m = new Map; this.hand = HAND }
+    pic(e) { let c = this.m.get(e.f); if (!c) { const k = Object.keys(SETS).find(q => e.f >= SETS[q][0] && e.f < SETS[q][0] + SETS[q][1]), i = e.f - SETS[k][0], side = k === 'run' || k === 'alt' || (k === 'a' || k === 's') && i > 0, im = Sprite.data(this.F, SETS[k][3] === 'shoot' && !i ? 'idle' : SETS[k][3], i / 10, side ? 2 : 1, false, k === 'idle' ? false : 'on'); tmp.getContext('2d').putImageData(im, 0, 0); c = document.createElement('canvas'); c.width = c.height = N * Z; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(tmp, 0, 0, N * Z, N * Z); this.m.set(e.f, c) } return [c, 0, 0, c.width, c.height] }
   }
   // ---- the stage
   const cv = $('#stage canvas'), g = cv.getContext('2d'), L = new FX.Pen(g), W = new World; L.s = 2; L.sp = .105; L.cp = .995; L.cx = 108; L.cy = 160
   const me = new Ent({ x: -31, yaw: 42 * Math.PI / 180, aim: Math.PI / 2 }), foe = new Ent({ x: 31, flip: 1, foe: null }); me.foe = foe; W.ents = [me, foe]; let wait = .5, loaded = ''
   W.note = (e, k, by, s) => { if (s && by && e === foe) $('#tell').textContent = s; else if (e === me && KIND.includes(k)) $('#tell').textContent = s }
   async function dress() {
-    const key = [S.n, S.b, ...parts()].join(); if (key === loaded) return; loaded = key; const n = S.n, b = S.b, on = parts(), c = Doll.hx(DRESS[n][3]); me.n = foe.n = n; me.k = b; me.skin = new Skin(n, b, on); foe.skin = new Skin(n, 1 - b, on); me.alt = on.includes('wings') || on.includes('legs') && n !== 20; me.col = c; foe.col = `rgb(${Doll.hx(DRESS[n][0])})`
+    const key = [S.n, S.b, ...parts()].join(); if (key === loaded) return; loaded = key; const n = S.n, b = S.b, on = parts(), hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), c = hx(DRESS[n][3]); me.n = foe.n = n; me.k = b; me.skin = new Skin(n, b, on); foe.skin = new Skin(n, 1 - b, on); me.alt = on.includes('wings') || on.includes('legs') && n !== 20; me.col = c; foe.col = `rgb(${hx(DRESS[n][0])})`
   }
   const clean = () => { W.fx = []; W.walls = []; W.sh = 0; for (const e of W.ents) { e.st = {}; e.cast = null; e.vx = e.vz = 0; e.mx = 0; e.cd = [0, 0, 0]; e.size = 1; e.y = 0 } me.x = -31; foe.x = 31; me.z = foe.z = 0; me.aim = Math.PI / 2; $('#tell').textContent = '' }
   const fire = () => { clean(); wait = .35; me.next = 1 }

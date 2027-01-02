@@ -28,7 +28,7 @@ const Ent = (() => {
   class Skin {
     constructor() { this.anims = ANIMS; this.s = 2; this.ox = this.oy = 0; }
     pic(e) {
-      const l = e.acc.look, F = Fig.of(l); this.hand = HANDS[F.b]; const mood = e.has('nap') || e.act === 'nap' ? 'Sleepy' : e.has('hurt') || e.has('zap') || e.has('float') || e.has('panic') ? 'Wow' : e.has('heal') ? 'Grin' : e.has('dance') || e.act === 'laugh' ? 'Laugh' : '';
+      const l = e.acc.look; this.hand = Fig.HANDS; const mood = e.has('nap') || e.act === 'nap' ? 'Sleepy' : e.has('hurt') || e.has('zap') || e.has('float') || e.has('panic') ? 'Wow' : e.has('heal') ? 'Grin' : e.has('dance') || e.act === 'laugh' ? 'Laugh' : '';
       const q = Fig.frame(l, e.m, e.f, e.dirn || 0, mood); e.shown = !!q; if (!q) return []; const c = e.holo ? holo(q.c, light(e)) : q.c; e.flip = q.flip; this.ox = c.x; this.oy = c.y; return [c, 0, 0, c.width, c.height];
     }
   }
@@ -44,7 +44,7 @@ const Ent = (() => {
       if (e.safe > 0 && e !== me && who && who !== e && !KIND.includes(k)) return; super.st(e, k, d, who);
     }
     frame(e) {
-      super.frame(e); const c = e.cast; if (c) { c.fi = Doll.cue(c.q ?? c.t); e.m = c.sheet in ANIMS ? c.sheet : 'a'; e.f = c.fi; return; }
+      super.frame(e); const c = e.cast; if (c) { c.fi = Fig.cue(c.q ?? c.t); e.m = c.sheet in ANIMS ? c.sheet : 'a'; e.f = c.fi; return; }
       if (e.act !== e.act1) { e.act1 = e.act; e.t2 = e.t; } if (e.act && e.m === 'idle' && MOVE[e.act]) { const m = MOVE[e.act], a = ANIMS[m]; e.m = m; e.f = floor((max(0, e.t - e.t2) / a[2] % 1) * a[1]); }
       if (e.spray > 0 && !e.go && e.m === 'idle') { e.m = 'a'; e.f = 3; } // the palm stays out while something comes out of it
       if (still && e.m === 'idle') e.f = 0;
@@ -225,7 +225,7 @@ const Ent = (() => {
       e.x1 = e.x; e.z1 = e.z; if (e.close) { const c = e.close; c.t -= dt; const a = e.x - c.o.x, b = e.z - c.o.z, d = hypot(a, b) || 1, k = min(1, dt * 8); e.x += (c.o.x + a / d * c.d - e.x) * k; e.z += (c.o.z + b / d * c.d - e.z) * k; if (c.t < 0) e.close = null; }
       if (e.act) { e.actT -= dt; if (e.actT <= 0) e.act = ''; } e.iconT = max(0, (e.iconT || 0) - dt); e.tear = max(0, (e.tear || 0) - dt); e.crown = max(0, (e.crown || 0) - dt);
     }
-    spraying(ms, dt); Paint.step(ms, still); W.step(dt); const mx = me.x - me.x1, mz = me.z - me.z1; for (const e of W.ents) { if (e !== me) shift(e, e.x - e.x1, e.z - e.z1); { const q = e.a / (PI / 4) - (e.dirn || 0), off = q - 8 * round(q / 8); if (e.dirn === undefined || abs(off) > .34) e.dirn = ((round(e.a / (PI / 8)) / 2 % 8) + 8) % 8; /* sixteen ways to look, so a turn is smooth */ } e.yaw = e.dirn * PI / 4; } for (const e of W.ents) pet(e, dt, ms); mine(mx, mz);
+    spraying(ms, dt); Paint.step(ms, still); W.step(dt); const mx = me.x - me.x1, mz = me.z - me.z1; for (const e of W.ents) { if (e !== me) shift(e, e.x - e.x1, e.z - e.z1); { const q = e.a / (PI / 4) - (e.dirn || 0), off = q - 8 * round(q / 8); if (e.dirn === undefined || abs(off) > .62) e.dirn = ((round(e.a / (PI / 4)) % 8) + 8) % 8; } e.yaw = e.dirn * PI / 4; } for (const e of W.ents) pet(e, dt, ms); mine(mx, mz);
     for (const t of things) if (ms > t.at + 400) for (const e of W.ents) { const a = near(e.u, t.u); if (a > 26) t.in.delete(e.id); else if (a < 15 && !t.in.has(e.id)) { t.in.add(e.id); touch(t, e); } } things = things.filter(t => ms < t.till);
     glitch = max(0, glitch - dt, me.has('scram') ? .1 : 0); api.glitch && api.glitch(glitch > 0);
     if (ms - toldAt > (me.go || !toldP || near(toldP, me.u) > 3 ? 330 : 20000) || me.go !== toldGo && ms - toldAt > 90) tell(); const c = me.cd.map(v => Math.ceil(v * 5)).join(); if (c !== shown) { shown = c; api.cool([[me.cd[0], me.cd[0] / CD[0]]]); }
