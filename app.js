@@ -95,6 +95,8 @@ function norm(a, mine) {
   return halo(b);
 }
 function halo(b) { if (b.honor) b.look = { ...b.look, halo: b.honor.halo, ...(b.honor.halo2 ? { halo2: b.honor.halo2 } : {}) }; return b; }
+// a halo belongs to the person, so all their identities wear it
+function ringAll(L) { const h = L.find(a => a.honor); if (h) L.forEach(a => { if (!a.honor) a.look = { ...a.look, halo: h.honor.halo, ...(h.honor.halo2 ? { halo2: h.honor.halo2 } : {}) }; }); return L; }
 [...SAMPLES, ...S.accounts].forEach(a => { a.honor = honorOf(a.id); halo(a); });
 let posts = [], others = [], clubs = [], ideas = [], reports = [], boss = !cloud, ready = false, queue = [], phones = {}, drafts = {};
 let db, assets, sample, me, saveT, saving = false, again = false;
@@ -194,7 +196,7 @@ async function push() {
   try { await db.doc('people/' + me).set(clone(S)); } catch (e) { toast('That did not save. Check your connection and try again.'); }
   saving = false; if (again) { again = false; push(); }
 }
-function adopt(d) { if (d && d.accounts && d.accounts.length) { S = { comments: {}, ...clone(d) }; S.accounts = S.accounts.filter(a => !/^moz(xxix|xxxi|xxxvi)$/.test(a.id)); if (!S.accounts.some(a => a.id === S.active) && S.accounts[0]) S.active = S.accounts[0].id; S.accounts = S.accounts.map(a => norm(a, true)); } ready = true; queue.splice(0).forEach(f => f(S)); }
+function adopt(d) { if (d && d.accounts && d.accounts.length) { S = { comments: {}, ...clone(d) }; S.accounts = S.accounts.filter(a => !/^moz(xxix|xxxi|xxxvi)$/.test(a.id)); if (!S.accounts.some(a => a.id === S.active) && S.accounts[0]) S.active = S.accounts[0].id; S.accounts = ringAll(S.accounts.map(a => norm(a, true))); } ready = true; queue.splice(0).forEach(f => f(S)); }
 
 let met = false;
 async function connect() {
@@ -205,7 +207,7 @@ async function connect() {
   if (!d || !u) { try { const l = localStorage.getItem('diito'); adopt(l && JSON.parse(l)); } catch (e) { ready = true; } refresh(); Bank.load(); return; }
   db = d; me = await u.id(); if (cloud && !me) { ready = true; } if (cloud && me) try { const go2 = sessionStorage.getItem('newcode') ? () => codeSheet(crew) : crew, shut = setInterval(() => { if (document.documentElement.classList.contains('opening')) return; clearInterval(shut); go2(); }, 100); } catch (e) {}
   db.collection('people').onSnapshot(s => {
-    others = s.docs.filter(x => x.id !== me).map(x => x.data()).filter(Boolean).map(o => ({ active: o.active, votes: obj(o.votes), comments: obj(o.comments), accounts: (Array.isArray(o.accounts) ? o.accounts : []).map(a => norm(a)) }));
+    others = s.docs.filter(x => x.id !== me).map(x => x.data()).filter(Boolean).map(o => ({ active: o.active, votes: obj(o.votes), comments: obj(o.comments), accounts: ringAll((Array.isArray(o.accounts) ? o.accounts : []).map(a => norm(a))) }));
     entTell();
     if (cloud && cloud.user && ready) { syncMine(s.docs.find(x => x.id === me)); return allSame(); }
     if (cloud && !me && !met && others.length) { met = true; if (view === 'explore' || view === '1d') refresh(); } // a visitor's poems get their artists' colors as soon as the artists are known
@@ -221,7 +223,7 @@ async function connect() {
   db.collection('ideas').onSnapshot(s => { ideas = s.docs.map(x => ({ ...x.data(), id: x.id })); bag(); if (view === 'ideas' && !drafts.idea) drawIdeas(); }, () => {});
   if (cloud) db.collection('samples').onSnapshot(s => { touched = Object.fromEntries(s.docs.map(x => [x.id, x.data()])); if (!sheet.open) refresh(); }, () => {});
   if (cloud) db.collection('gear').onSnapshot(s => { gears = Object.fromEntries(s.docs.map(x => [x.id, x.data()])); if (view === 'ent') Ent.crowd(); }, () => {});
-  if (cloud) db.collection('honors').onSnapshot(s => { honors = Object.fromEntries(s.docs.map(x => [x.id, x.data()])); S.accounts = S.accounts.map(a => norm(a, true)); others.forEach(o => { o.accounts = o.accounts.map(a => norm(a)); }); entTell(); if (!sheet.open) refresh(); }, () => {});
+  if (cloud) db.collection('honors').onSnapshot(s => { honors = Object.fromEntries(s.docs.map(x => [x.id, x.data()])); S.accounts = ringAll(S.accounts.map(a => norm(a, true))); others.forEach(o => { o.accounts = ringAll(o.accounts.map(a => norm(a))); }); entTell(); if (!sheet.open) refresh(); }, () => {});
   if (cloud) db.collection('shouts').onSnapshot(s => { shoutsOn = true; shouts = s.docs.map(x => ({ ...x.data(), id: x.id })).filter(q => typeof q.what === 'string' && typeof q.line === 'string'); }, () => {});
   if (cloud) db.collection('reach').onSnapshot(s => { reaches = Object.fromEntries(s.docs.map(x => [x.id, x.data()])); }, () => {});
   if (cloud) db.collection('asks').onSnapshot(s => { canAsk = true; asks = s.docs.map(x => ({ ...x.data(), id: x.id })); if (view === 'wiib') drawWiib(); }, () => {});
@@ -1244,10 +1246,10 @@ async function saveProfile(id) {
   } catch (e) { b.disabled = false; b.textContent = 'Try again'; return err(e.message === 'closed' ? 'Uploads are open only to the designer in this version.' : 'The picture did not upload. Try again.'); }
   const body = +($('#pbody') || {}).value || 0, nid = id || 'u' + uid(), F = { name, num, tag, hex, face, bio: $('#pbio').value.trim(), forms: old ? old.forms : [] }; if (old && $('#pbody') && $('#pbody').value !== '') { F.fig = Fig.tidy({ ...Fig.of(old.look), b: body }); F.look = { ...old.look, fig: F.fig }; } // forms fills up by itself, with every new kind of art that gets posted
   if (cloud) { // the server has the last word on names, so ask it before showing the hero
-    const next = clone(S), h = next.accounts.find(q => q.id === nid); if (h) Magic.befriend(Object.assign(h, F)); else next.accounts.push(acct(nid, name, hex, { ...firstLook(hex), fig: firstFig(body, hex) }, { ...F, fig: firstFig(body, hex) })); unite(next.accounts); spread(next); next.active = nid;
+    const next = clone(S), h = next.accounts.find(q => q.id === nid); if (h) Magic.befriend(Object.assign(h, F)); else next.accounts.push(acct(nid, name, hex, { ...firstLook(hex), fig: firstFig(body, hex) }, { ...F, fig: firstFig(body, hex) })); unite(next.accounts); ringAll(next.accounts); spread(next); next.active = nid;
     try { await db.doc('people/' + me).set(next); } catch (e) { b.disabled = false; b.textContent = 'Try again'; return err(/too_many/.test(e.message) ? 'Four identities is the most for now.' : /taken/.test(e.message) ? `${name} is somebody else's hero name. Pick another.` : /magic_reserved/.test(e.message) ? 'That magic belongs to MOZOW. Pick another.' : /reserved/.test(e.message) ? 'That name is kept for the designer.' : rude(e) ? 'That name or bio has words DIITO does not allow. Try something else.' : 'That did not save. Try again.'); } S = next;
   } else { if (pi) { phones = { me: ph }; if (db) db.doc('data/users/' + me + '/phones').set(clone(phones)).catch(() => toast('Your phone number did not save.')); }
-    mutate(s => { if (pi) s.phone = 1; const a = s.accounts.find(q => q.id === nid); if (a) Magic.befriend(Object.assign(a, F)); else s.accounts.push(acct(nid, name, hex, { ...firstLook(hex), fig: firstFig(body, hex) }, { ...F, fig: firstFig(body, hex) })); unite(s.accounts); spread(s); s.active = nid; }); }
+    mutate(s => { if (pi) s.phone = 1; const a = s.accounts.find(q => q.id === nid); if (a) Magic.befriend(Object.assign(a, F)); else s.accounts.push(acct(nid, name, hex, { ...firstLook(hex), fig: firstFig(body, hex) }, { ...F, fig: firstFig(body, hex) })); unite(s.accounts); ringAll(s.accounts); spread(s); s.active = nid; }); }
   photo = null; drafts = {}; sheet.close(); clearFeeds(); go('you'); if (cloud) badge(); if (!id) { homeTab = 'dress'; go('home'); toast((cloud && S.accounts.length === 1 ? 'DIITO sent you a message.' : 'This is your DIITO.')); } else toast('Saved.');
 }
 
@@ -1723,7 +1725,7 @@ const pair = id => { for (const t of twins(id)) for (const a of [acc(), ...S.acc
 // every new inbox starts with two cards from DIITO. They live in the app, not in the database, and go to the first identity only
 const WELCOME = (() => { const a = new Uint8Array(CW * CH), box = (x, y, w, h) => { for (let j = y; j < y + h; j++) a.fill(1, j * CW + x, j * CW + x + w); }; box(24, 29, 11, 36); box(24, 29, 51, 6); box(24, 59, 51, 6); box(64, 29, 11, 36); box(81, 29, 9, 36); box(96, 29, 9, 36); box(111, 29, 46, 8); box(129, 29, 10, 36); box(163, 29, 6, 36); box(181, 29, 6, 36); box(163, 29, 24, 6); box(163, 59, 24, 6);
   return [{ id: 'diito-1', text: 'Welcome. You are early.', pic: packInk(a), rain: true, at: 1 }, { id: 'diito-2', text: 'This place is for original art. Know someone who makes things? Send them DIITO.', pic: '', at: 2 }, { id: 'diito-3', text: 'Keep DIITO close. Put it on your home screen and it opens like an app.', pic: '', at: 3 }]; })(), installed = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
-const inbox = () => S.accounts.length ? [...WELCOME.filter(m => m.at < 3 || !installed()).map(m => ({ ...m, from: 'diito', to: S.accounts[0].id })), ...(boss ? [] : S.accounts.filter(a => a.honor && a.honor.at).map(a => ({ id: 'diito-halo-' + a.id, from: 'diito', to: a.id, pic: '', rain: true, at: a.honor.at, text: `MOZOW has specially selected you to be ${rank(a)}. ${a.honor.halo2 ? 'Both halos are' : 'The halo is'} yours, and your power is ${Stuff.of(a).toLowerCase()}. Your throne room, your relic and your royal outfit are waiting.${S.accounts.length > 1 ? ' The identity you made yourself is still yours too.' : ''}` }))), ...mail] : mail;
+const inbox = () => S.accounts.length ? [...WELCOME.filter(m => m.at < 3 || !installed()).map(m => ({ ...m, from: 'diito', to: S.accounts[0].id })), ...(boss ? [] : S.accounts.filter(a => a.honor && a.honor.at).map(a => ({ id: 'diito-halo-' + a.id, from: 'diito', to: a.id, pic: '', rain: true, at: a.honor.at, text: `MOZOW has specially selected you to be ${rank(a)}. It's a new, separate identity, and your power is ${Stuff.of(a).toLowerCase()}. ${S.accounts.length > 1 ? 'The character and room you made are still yours and open first. ' : ''}The new one starts blank: a plain outfit and an empty room, yours to design. Switch to ${a.tag} at the top of your room, then open Room for your own throne and your relic, first in the list, or DIITO for the royal clothes and mask. Only you can use that throne and relic. Your ${a.honor.halo2 ? 'halos show' : 'halo shows'} on every identity you have.` }))), ...mail] : mail;
 // a frat's chat is a conversation too: its id is @ and then the frat's id
 const rooms = {}, hallId = id => String(id || '')[0] === '@' ? id.slice(1) : '', hallOf = id => { const f = hallId(id); return f && fratOf(f); }, inHall = f => S.accounts.some(a => a.frat && a.frat.id === f), hallMe = f => [acc(), ...S.accounts].find(a => a.frat && a.frat.id === f), halls = () => [...new Set(S.accounts.filter(a => a.frat).map(a => a.frat.id))].map(fratOf).filter(f => f && f.ok !== false);
 const speaker = () => { const h = hallId(pal), q = !h && pair(pal); return h && hallMe(h) || q && person(q[0]) || acc(); };
