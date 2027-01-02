@@ -357,7 +357,7 @@ a.ic{color:inherit}
 @media(prefers-reduced-motion:reduce){.wr.flip b,.wr.no,.vitals .bad{animation:none}}
 
 /* smaller characters, follower numbers, hashtags, frat chat */
-.duo .twin{width:min(77cqw,400px);height:min(77cqw,400px);right:max(-13.5cqw,-70px);bottom:4px}.duo{height:min(62cqw,324px)}.duo:has(.vitals){height:min(70cqw,364px)}.duo .facebox{left:min(7cqw,38px);bottom:8px;width:min(40cqw,210px)}.duo .visit{margin:0;position:absolute;left:min(7cqw,38px);top:12px;width:min(40cqw,210px);height:min(12.5cqw,54px);min-height:0;z-index:2}.duo:not(:has(.vitals)) .facebox{bottom:14px}
+.duo .twin{width:min(70cqw,364px);height:min(70cqw,364px);right:max(-9.5cqw,-50px);bottom:4px}.duo{height:min(62cqw,324px)}.duo:has(.vitals){height:min(70cqw,364px)}.duo .facebox{left:min(7cqw,38px);bottom:8px;width:min(40cqw,210px)}.duo .visit{margin:0;position:absolute;left:min(7cqw,38px);top:12px;width:min(40cqw,210px);height:min(12.5cqw,54px);min-height:0;z-index:2}.duo:not(:has(.vitals)) .facebox{bottom:14px}
 .nums{display:flex;gap:22px;padding:10px 16px 0;font-size:18px}.nums button,.nums span{display:flex;align-items:baseline;gap:7px;min-height:44px;align-items:center}.nums b{font:400 32px/1 var(--t);-webkit-text-stroke:.03em currentColor}.nums button{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}.nums button b{text-decoration:none;display:inline-block}@media(max-width:350px){.nums{gap:14px;font-size:17px}.nums b{font-size:28px}}
 .tag.hash{box-shadow:none;padding:4px 2px 5px;text-decoration:underline;text-underline-offset:4px}.hl{display:inline;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:4px;padding:0}.post.vid .tag.hash{background:none}
 .wday{flex-direction:column;justify-content:center;gap:4px;padding:8px 16px 16px;text-align:center}.wday .wide{font-size:clamp(54px,17vw,76px);line-height:.85;padding:4px 0}.wday .btn{margin-top:8px;padding:0 34px}
@@ -485,7 +485,7 @@ a.ic{color:inherit}
 #nav{padding-bottom:calc(6px + var(--sb))}
 .side>button:first-child{margin-bottom:14px}
 #rail{top:calc(var(--bar) - 8px)}.view .tools{margin-top:-6px}.mini:not(.dive) #rail{top:calc(var(--sa) + 3px);right:calc(50% + 26px);padding-right:18px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 22px),#0000);mask:linear-gradient(90deg,#000 calc(100% - 22px),#0000)}#rail{transition:transform .3s var(--ease),top .3s var(--ease)}.view .tools{transition:transform .3s var(--ease),padding .3s var(--ease)}
-.duo .twin{bottom:-24px}.duo .twin.tall{width:min(70cqw,364px);height:min(70cqw,364px);right:max(-10cqw,-52px)}
+.duo .twin{bottom:-24px}
 /* words said out loud go over the title of IIDON, never under it */
 .world canvas{z-index:1}.world .say{z-index:0}.world .ic.back{z-index:2}
 
@@ -597,7 +597,7 @@ div.bigthing{display:grid;place-items:center;overflow:hidden}.bigthing canvas,.b
 .handy:has(.tworow){grid-template-columns:minmax(0,1fr)}.handy>b{float:left}.handy{display:flow-root}.handy>b{line-height:44px;max-width:50%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.handy .row{justify-content:flex-end;margin-bottom:6px}.handy .row .btn{flex:0 1 auto;min-height:42px;height:42px;padding:0 12px;font-size:19px}.handy .tworow,.handy .pats{clear:both;margin-top:6px}
 
 #vent:has(.orb){padding-top:0}.orb .say canvas{height:42px;width:auto;margin:0}
-.tryb[data-k] canvas{transform-origin:50% 54%;transform:scale(1.5) translateY(2%)}.tryb:is([data-k=hair],[data-k=hat],[data-k=mask]) canvas{transform-origin:50% 22%;transform:scale(2)}.tryb[data-k=bot] canvas{transform-origin:50% 80%}.tryb[data-k=shoe] canvas{transform-origin:50% 95%;transform:scale(2)}
+.tryb[data-k] canvas{transform-origin:50% 54%;transform:scale(1.5) translateY(2%)}.tryb:is([data-k=hair],[data-k=hat],[data-k=mask]) canvas{transform-origin:50% 22%;transform:scale(2)}.tryb[data-k=bot] canvas{transform-origin:50% 80%}.tryb[data-k=shoe] canvas{transform-origin:50% 95%;transform:scale(2)}.tryb:is([data-k=top],[data-k=bot]) canvas{transform-origin:50% 88%;transform:scale(1.35)}
 #tiitd{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#fff;padding-top:env(safe-area-inset-top)}#tiitd iframe{display:block;width:100%;height:100%;border:0}
 .racks>button:has(canvas[data-pin]),.shapes>button,.tryb{background:#e6e6ea}
 

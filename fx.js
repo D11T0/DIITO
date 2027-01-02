@@ -117,7 +117,7 @@ const webs = (C, k, W_, N_) => [
         this.len = Math.max(32, this.len - dt * 60); this.p = [g.x, g.y + 34 * g.size, g.z]; this.zz = Math.max(me.z, g.z) + 2
         const x = me.x - g.x, z = me.z - g.z, m = Math.hypot(x, z) || 1, over = m - this.len; if (over > 0) { const v = Math.min(1100, over * 46) * dt; W.push(g, x / m * v, z / m * v) } else { const k = Math.exp(-14 * dt); g.vx *= k; g.vz *= k } // no sliding into whoever pulls
         // standing still, the hand stays out with the two fingers down. Walking, the arm swings and the string comes along
-        if (on()) { if (me.cast && me.cast.sheet === 'web' && this.t > .25) me.cast = null } else { if (!me.cast) me.cast = { i: 0, m: 'a', sheet: 'web', t: .85, hold: 1, done: 1, fi: 13 }; if (me.cast.sheet === 'web') { me.cast.hold = Math.max(me.cast.hold, me.cast.t + .3); me.a = me.aim = Math.atan2(-x, -z) } }
+        if (on()) { if (me.cast && me.cast.sheet === 'web' && this.t > .25) me.cast = null } else { if (!me.cast) me.cast = { i: 0, m: 'a', sheet: 'web', t: .85, hold: 1, done: 1, fi: 8 }; if (me.cast.sheet === 'web') { me.cast.hold = Math.max(me.cast.hold, me.cast.t + .3); me.a = me.aim = Math.atan2(-x, -z) } }
       },
       draw(L) {
         if (!this.o || !this.p) return; const e = this.off ? (this.t - this.off) / .35 : 0, P = [], slack = this.got ? Math.max(0, 1 - Math.hypot(this.o[0] - this.p[0], this.o[2] - this.p[2]) / Math.max(20, this.len)) : 0, w = this.got ? Math.max(0, 1 - (this.t - this.hit) * 4) : 1
@@ -321,4 +321,3 @@ class World {
 window.WORLD = { World, Ent, CD, SHOT, say, KIND }
 })()
 /* where the palms and the mouth of IIVE and ATOM are in every picture of a power */
-const HANDS = [0, 1].map(b => Doll.hands(b));
